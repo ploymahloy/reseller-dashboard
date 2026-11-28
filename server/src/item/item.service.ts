@@ -10,7 +10,7 @@ import {
   type ItemSortOrder,
   type ItemQuantitySortField
 } from './item.schema.js';
-import { asMoney } from '@/shared/utils.js';
+import { asMoney, escapeLike } from '@/shared/utils.js';
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
@@ -80,7 +80,7 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
   if (acquisitionId !== undefined) query = query.where((item) => item.acquisition_id.eq(acquisitionId));
 
   const name = filter.name;
-  if (name !== undefined) query = query.where((item) => item.name.eq(name));
+  if (name !== undefined) query = query.where((item) => item.name.ilike(`%${escapeLike(name)}%`));
 
   const sku = filter.sku;
   if (sku !== undefined) query = query.where((item) => item.sku.like(`%${sku}%`));

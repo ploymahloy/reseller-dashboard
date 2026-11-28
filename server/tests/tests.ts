@@ -189,12 +189,12 @@ try {
       byAcquisition.map((item) => item.sku)
     );
 
-    const byName = (await getItems({ name: 'Widget' })).items;
+    const byName = (await getItems({ name: 'wid' })).items;
     check(
       'getItems filters by name',
       byName.some((item) => item.sku === skuA) &&
       !byName.some((item) => item.sku === skuB) &&
-      byName.every((item) => item.name === 'Widget'),
+      byName.every((item) => item.name.toLowerCase().includes('wid')),
       byName.map((item) => item.sku)
     );
 
