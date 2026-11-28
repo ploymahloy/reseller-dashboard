@@ -1,9 +1,12 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 
 import { ItemSortOrder } from '@server/item/item.schema'
 import { cx } from '@/utils/cx'
-import { ChevronDownIcon, Icon } from '@/components/Icon'
-import { controlClass } from '@/components/styles'
+import { Button } from '@/components/Button'
+import { Dialog, DialogBody, DialogClose, DialogDescription, DialogTitle } from '@/components/Dialog'
+import { FilterIcon, Icon, SortIcon } from '@/components/Icon'
+import { Select } from '@/components/Select'
+import { TextField } from '@/components/TextField'
 
 export type ColumnFilter =
   | { type: 'select'; options: ReadonlyArray<{ value: string; label: string }> }
@@ -56,62 +59,6 @@ const columnLabel = (header: ReactNode, id: string): string => (typeof header ==
 const filterValue = (filters: TableFilter[], columnId: string): string =>
   filters.find((filter) => filter.columnId === columnId)?.value ?? ''
 
-const FilterText = ({
-  columnId,
-  label,
-  value,
-  onFilter,
-}: {
-  columnId: string
-  label: string
-  value: string
-  onFilter: (filter: TableFilter) => void
-}) => (
-  <input
-    aria-label={label}
-    placeholder={label}
-    className={cx(controlClass, 'h-9 w-full px-3 sm:w-40')}
-    value={value}
-    onChange={(event) => onFilter({ columnId, value: event.target.value })}
-  />
-)
-
-const FilterSelect = ({
-  columnId,
-  label,
-  options,
-  value,
-  onFilter,
-}: {
-  columnId: string
-  label: string
-  options: ReadonlyArray<{ value: string; label: string }>
-  value: string
-  onFilter: (filter: TableFilter) => void
-}) => (
-  <div className="relative">
-    <select
-      aria-label={label}
-      className={cx(controlClass, 'h-9 w-full appearance-none py-0 pr-9 pl-3 sm:w-auto')}
-      value={value}
-      onChange={(event) => onFilter({ columnId, value: event.target.value })}
-    >
-      <option value="">{`Any ${label.toLowerCase()}`}</option>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
-    <Icon
-      size="sm"
-      className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-fg-muted"
-    >
-      <ChevronDownIcon />
-    </Icon>
-  </div>
-)
-
 const ariaSortFor = (columnId: string, sort: TableSort | undefined): 'ascending' | 'descending' | 'none' => {
   if (sort?.columnId !== columnId) return 'none'
   return sort.order === 'asc' ? 'ascending' : 'descending'
@@ -130,6 +77,8 @@ export const Table = <Row,>({
 }: TableProps<Row>) => {
   const captionId = useId()
   const sortId = useId()
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const filterColumns = columns.filter((column) => column.filter)
   const sortedColumn = columns.find((column) => column.id === sort?.columnId)
   const sortStatus = sort
     ? `Sorted by ${columnLabel(sortedColumn?.header ?? sort.columnId, sort.columnId)}, ${sort.order === 'asc' ? 'ascending' : 'descending'}`
@@ -137,42 +86,74 @@ export const Table = <Row,>({
 
   return (
     <div className="@container w-full min-w-0 max-w-full rounded-lg bg-surface @min-[48rem]:p-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col sm:gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 id={captionId} className="m-0 py-3 text-center sm:text-left text-heading @min-[48rem]:px-4">
           {caption}
         </h1>
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-          {columns.map((column) => {
-            if (!column.filter) return null
-            const label = columnLabel(column.header, column.id)
-            const value = filterValue(filters, column.id)
-            if (column.filter.type === 'text') {
-              return (
-                <FilterText
-                  key={column.id}
-                  columnId={column.id}
-                  label={label}
-                  value={value}
-                  onFilter={onFilter}
-                />
-              )
-            }
-            return (
-              <FilterSelect
-                key={column.id}
-                columnId={column.id}
-                label={label}
-                options={column.filter.options}
-                value={value}
-                onFilter={onFilter}
-              />
-            )
-          })}
-          <div className="relative">
+        <div className="flex w-full items-center gap-2 sm:w-auto sm:justify-end">
+          {filterColumns.length > 0 ? (
+            <>
+              {/* Filter */}
+              <Button
+                variant="outline"
+                className="h-9 min-w-0 flex-1 px-0! sm:size-9 sm:flex-none"
+                aria-label="Filter"
+                aria-pressed={filters.some((filter) => filter.value.trim() !== '')}
+                onClick={() => setFiltersOpen(true)}
+              >
+                <Icon size="md">
+                  <FilterIcon />
+                </Icon>
+              </Button>
+              <Dialog open={filtersOpen} onClose={() => setFiltersOpen(false)}>
+                <div className="flex items-start gap-3 p-4">
+                  <div className="grid min-w-0 flex-1 gap-1">
+                    <DialogTitle>Filter</DialogTitle>
+                    <DialogDescription>Show rows that match these fields.</DialogDescription>
+                  </div>
+                  <DialogClose />
+                </div>
+                <DialogBody className="grid gap-4">
+                  {filterColumns.map((column) => {
+                    const filter = column.filter
+                    if (!filter) return null
+                    const label = columnLabel(column.header, column.id)
+                    const value = filterValue(filters, column.id)
+                    if (filter.type === 'text') {
+                      return (
+                        <TextField
+                          key={column.id}
+                          label={label}
+                          value={value}
+                          onChange={(event) => onFilter({ columnId: column.id, value: event.target.value })}
+                        />
+                      )
+                    }
+                    return (
+                      <Select
+                        key={column.id}
+                        label={label}
+                        value={value}
+                        onChange={(event) => onFilter({ columnId: column.id, value: event.target.value })}
+                      >
+                        <option value="">{`Any ${label.toLowerCase()}`}</option>
+                        {filter.options.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </Select>
+                    )
+                  })}
+                </DialogBody>
+              </Dialog>
+            </>
+          ) : null}
+          <div className="relative h-9 min-w-0 flex-1 sm:size-9 sm:flex-none">
             <select
               id={sortId}
               aria-label="Sort"
-              className={cx(controlClass, 'h-9 w-full appearance-none py-0 pr-9 pl-3 sm:w-auto')}
+              className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 outline-none"
               value={sort ? sortOptionValue(sort.columnId, sort.order) : ''}
               onChange={(event) => {
                 const next = sortFromOption(event.target.value)
@@ -191,12 +172,22 @@ export const Table = <Row,>({
                 ))
               })}
             </select>
-            <Icon
-              size="sm"
-              className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-fg-muted"
+            {/* Sort */}
+            <Button
+              variant="outline"
+              tabIndex={-1}
+              aria-hidden
+              className={cx(
+                'pointer-events-none h-9 w-full px-0! sm:size-9',
+                'peer-hover:bg-neutral-100 peer-active:bg-neutral-200',
+                'dark:peer-hover:bg-neutral-800 dark:peer-active:bg-neutral-700',
+                'peer-focus-visible:border-focus peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-canvas',
+              )}
             >
-              <ChevronDownIcon />
-            </Icon>
+              <Icon size="md">
+                <SortIcon />
+              </Icon>
+            </Button>
           </div>
         </div>
       </div>

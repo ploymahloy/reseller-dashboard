@@ -38,6 +38,25 @@ export const PlusIcon = ({ className, ...props }: IconSvgProps) => {
   )
 }
 
+export const FilterIcon = ({ className, ...props }: IconSvgProps) => {
+  return (
+    <svg {...base} {...props} className={cx('size-full', className)}>
+      <path d="M4 5h16l-6 7.5V19l-4 1.5v-8L4 5z" />
+    </svg>
+  )
+}
+
+export const SortIcon = ({ className, ...props }: IconSvgProps) => {
+  return (
+    <svg {...base} {...props} className={cx('size-full', className)}>
+      <path d="M8 19V5" />
+      <path d="m5 8 3-3 3 3" />
+      <path d="M16 5v14" />
+      <path d="m13 16 3 3 3-3" />
+    </svg>
+  )
+}
+
 export const SearchIcon = ({ className, ...props }: IconSvgProps) => {
   return (
     <svg {...base} {...props} className={cx('size-full', className)}>
