@@ -9,6 +9,7 @@ export { CheckIcon, ChevronDownIcon, CloseIcon, FilterIcon, Icon, MenuIcon, Plus
 export { NavItem, Sidebar, TopBar } from './Nav'
 export { Pagination } from './Pagination'
 export { Radio, RadioGroup } from './Radio'
+export { Range, type RangeValue } from './Range'
 export { Select } from './Select'
 export { Switch } from './Switch'
 export { Tab, TabList, TabPanel, Tabs } from './Tabs'

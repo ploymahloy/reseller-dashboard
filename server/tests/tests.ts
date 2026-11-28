@@ -225,6 +225,15 @@ try {
       byCost.map((item) => item.allocated_cost)
     );
 
+    const byCostRange = (await getItems({ allocated_cost: 0, allocated_cost_max: 0 })).items;
+    check(
+      'getItems filters allocated_cost through the maximum',
+      byCostRange.some((item) => item.sku === skuB) &&
+      !byCostRange.some((item) => item.sku === skuA) &&
+      byCostRange.every((item) => item.allocated_cost <= 0),
+      byCostRange.map((item) => item.allocated_cost)
+    );
+
     const byStatus = (await getItems({ status: 'purchased' })).items;
     check(
       'getItems filters by status',
@@ -301,6 +310,15 @@ try {
       parsedSort.data.order === 'desc' &&
       ItemListQuerySchema.safeParse({ sort: 'created_at', order: 'asc' }).success &&
       !ItemListQuerySchema.safeParse({ order: 'sideways' }).success
+    );
+
+    const parsedCost = ItemListQuerySchema.safeParse({ allocated_cost: '0', allocated_cost_max: '12.50' });
+    check(
+      'ItemListQuerySchema reads an allocated cost range',
+      parsedCost.success &&
+      parsedCost.data.allocated_cost === 0 &&
+      parsedCost.data.allocated_cost_max === 12.5 &&
+      !ItemListQuerySchema.safeParse({ allocated_cost: '0,100' }).success
     );
 
     const parsedUpdate = UpdateItemRequestSchema.parse({ condition: 'new', allocated_cost: '4.5' });

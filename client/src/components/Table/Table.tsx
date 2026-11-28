@@ -5,10 +5,12 @@ import { cx } from '@/utils/cx'
 import { Button } from '@/components/Button'
 import { Dialog, DialogBody, DialogClose, DialogDescription, DialogTitle } from '@/components/Dialog'
 import { FilterIcon, Icon, SortIcon } from '@/components/Icon'
+import { Range, type RangeValue } from '@/components/Range'
 import { Select } from '@/components/Select'
 import { TextField } from '@/components/TextField'
 
 export type ColumnFilter =
+  | { type: 'range'; min: number; max: number }
   | { type: 'select'; options: ReadonlyArray<{ value: string; label: string }> }
   | { type: 'text' }
 
@@ -58,6 +60,13 @@ const columnLabel = (header: ReactNode, id: string): string => (typeof header ==
 
 const filterValue = (filters: TableFilter[], columnId: string): string =>
   filters.find((filter) => filter.columnId === columnId)?.value ?? ''
+
+const rangeValue = (value: string, min: number, max: number): RangeValue => {
+  const [rawLow, rawHigh] = value.split(',')
+  const low = Number(rawLow)
+  const high = Number(rawHigh)
+  return [Number.isFinite(low) ? low : min, Number.isFinite(high) ? high : max]
+}
 
 const ariaSortFor = (columnId: string, sort: TableSort | undefined): 'ascending' | 'descending' | 'none' => {
   if (sort?.columnId !== columnId) return 'none'
@@ -129,26 +138,42 @@ export const Table = <Row,>({
                         />
                       )
                     }
-                    return (
-                      <Select
-                        key={column.id}
-                        label={label}
-                        value={value}
-                        onChange={(event) => onFilter({ columnId: column.id, value: event.target.value })}
-                      >
-                        <option value="">{`Any ${label.toLowerCase()}`}</option>
-                        {filter.options.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </Select>
-                    )
+                    if (filter.type === 'range') {
+                      return (
+                        <Range
+                          key={column.id}
+                          label={label}
+                          min={filter.min}
+                          max={filter.max}
+                          value={rangeValue(value, filter.min, filter.max)}
+                          onChange={([low, high]) => onFilter({ columnId: column.id, value: `${low},${high}` })}
+                        />
+                      )
+                    }
+                    if (filter.type === 'select') {
+                      return (
+                        <Select
+                          key={column.id}
+                          label={label}
+                          value={value}
+                          onChange={(event) => onFilter({ columnId: column.id, value: event.target.value })}
+                        >
+                          <option value="">{`Any ${label.toLowerCase()}`}</option>
+                          {filter.options.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </Select>
+                      )
+                    }
                   })}
                 </DialogBody>
               </Dialog>
             </>
-          ) : null}
+          ) : (
+            null
+          )}
           <div className="relative h-9 min-w-0 flex-1 sm:size-9 sm:flex-none">
             <select
               id={sortId}

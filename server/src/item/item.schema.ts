@@ -82,6 +82,7 @@ export const ItemFilterSchema = z.object({
   sku: z.string().trim().min(1).optional(),
   condition: ItemCondition.optional(),
   allocated_cost: z.coerce.number().nonnegative().optional(),
+  allocated_cost_max: z.coerce.number().nonnegative().optional(),
   status: ItemStatus.optional(),
   created_at: ItemSchema.shape.created_at.optional(),
   updated_at: ItemSchema.shape.updated_at.optional()

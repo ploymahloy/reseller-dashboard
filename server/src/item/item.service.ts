@@ -91,6 +91,9 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
   const allocatedCost = filter.allocated_cost;
   if (allocatedCost !== undefined) query = query.where((item) => item.allocated_cost.gte(allocatedCost.toFixed(2)));
 
+  const allocatedCostMax = filter.allocated_cost_max;
+  if (allocatedCostMax !== undefined) query = query.where((item) => item.allocated_cost.lte(allocatedCostMax.toFixed(2)));
+
   const status = filter.status;
   if (status !== undefined) query = query.where((item) => item.status.eq(status));
 
