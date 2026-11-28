@@ -77,7 +77,7 @@ export const Table = <Row,>({
 }: TableProps<Row>) => {
   const captionId = useId()
   const sortId = useId()
-  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [isFilterDialogOpen, setFilterDialogOpen] = useState(false)
   const filterColumns = columns.filter((column) => column.filter)
   const sortedColumn = columns.find((column) => column.id === sort?.columnId)
   const sortStatus = sort
@@ -99,13 +99,13 @@ export const Table = <Row,>({
                 className="h-9 min-w-0 flex-1 px-0! sm:size-9 sm:flex-none"
                 aria-label="Filter"
                 aria-pressed={filters.some((filter) => filter.value.trim() !== '')}
-                onClick={() => setFiltersOpen(true)}
+                onClick={() => setFilterDialogOpen(true)}
               >
-                <Icon size="md">
+                <Icon className="size-6 md:size-7">
                   <FilterIcon />
                 </Icon>
               </Button>
-              <Dialog open={filtersOpen} onClose={() => setFiltersOpen(false)}>
+              <Dialog open={isFilterDialogOpen} onClose={() => setFilterDialogOpen(false)}>
                 <div className="flex items-start gap-3 p-4">
                   <div className="grid min-w-0 flex-1 gap-1">
                     <DialogTitle>Filter</DialogTitle>
@@ -184,7 +184,7 @@ export const Table = <Row,>({
                 'peer-focus-visible:border-focus peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-canvas',
               )}
             >
-              <Icon size="md">
+              <Icon className="size-6 md:size-7">
                 <SortIcon />
               </Icon>
             </Button>
