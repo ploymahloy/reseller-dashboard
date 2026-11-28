@@ -72,6 +72,15 @@ export const InventoryPage = () => {
     }
 
     for (const filter of filters) {
+      const column = columns.find((entry) => entry.id === filter.columnId);
+
+      if (column?.filter?.type === "range") {
+        const [min, max] = filter.value.split(",");
+        if (min !== undefined && Number.isFinite(Number(min))) params.set(filter.columnId, min);
+        if (max !== undefined && Number.isFinite(Number(max))) params.set(`${filter.columnId}_max`, max);
+        continue;
+      }
+
       const value = filter.value.trim();
       if (value !== "") params.set(filter.columnId, value);
     }
