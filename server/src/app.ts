@@ -9,8 +9,8 @@ export const createApp = () => {
   // TODO: Add proper CORS configuration
   app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
   app.use(express.json());
-  app.use('/acquisition', acquisitionRouter);
+  app.use('/acquisitions', acquisitionRouter);
   app.use('/items', itemRouter);
-  app.use('/supplier', supplierRouter);
+  app.use('/suppliers', supplierRouter);
   return app;
 };
