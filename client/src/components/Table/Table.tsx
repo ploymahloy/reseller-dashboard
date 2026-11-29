@@ -94,9 +94,9 @@ export const Table = <Row,>({
     : ''
 
   return (
-    <div className="@container w-full min-w-0 max-w-full rounded-lg bg-surface @min-[48rem]:p-8">
+    <div className="@container w-full min-w-0 max-w-full rounded-lg bg-surface @3xl:p-8">
       <div className="flex flex-col sm:gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 id={captionId} className="m-0 py-3 text-center sm:text-left text-heading @min-[48rem]:px-4">
+        <h1 id={captionId} className="m-0 py-3 text-center sm:text-left text-heading @3xl:px-4">
           {caption}
         </h1>
         <div className="flex w-full items-center gap-2 sm:w-auto sm:justify-end">
@@ -223,17 +223,17 @@ export const Table = <Row,>({
       <table
         role="table"
         aria-labelledby={captionId}
-        className="block w-full font-sans text-body text-fg @min-[48rem]:table @min-[48rem]:table-fixed @min-[48rem]:border-collapse"
+        className="block w-full font-sans text-body text-fg @3xl:table @3xl:table-fixed @3xl:border-collapse"
       >
-        <colgroup className="hidden @min-[48rem]:table-column-group">
+        <colgroup className="hidden @3xl:table-column-group">
           {columns.map((column) => (
             <col key={column.id} style={{ width: column.width }} />
           ))}
         </colgroup>
-        <thead role="rowgroup" className="block @min-[48rem]:table-header-group">
+        <thead role="rowgroup" className="block @3xl:table-header-group">
           <tr
             role="row"
-            className="sr-only border-b border-border text-label text-fg-muted @min-[48rem]:not-sr-only @min-[48rem]:table-row"
+            className="sr-only border-b border-border text-label text-fg-muted @3xl:not-sr-only @3xl:table-row"
           >
             {columns.map((column) => {
               const alignRight = column.align === 'right'
@@ -251,15 +251,15 @@ export const Table = <Row,>({
             })}
           </tr>
         </thead>
-        <tbody role="rowgroup" className="block @min-[48rem]:table-row-group">
+        <tbody role="rowgroup" className="block @3xl:table-row-group">
           {rows.length === 0 ? (
-            <tr role="row" className="block @min-[48rem]:table-row">
+            <tr role="row" className="block @3xl:table-row">
               <td
                 role="cell"
                 colSpan={columns.length}
                 aria-colspan={columns.length}
                 aria-live="polite"
-                className="block px-0 py-6 text-center text-fg-muted @min-[48rem]:table-cell @min-[48rem]:px-4"
+                className="block px-0 py-6 text-center text-fg-muted @3xl:table-cell @3xl:px-4"
               >
                 {empty}
               </td>
@@ -269,7 +269,7 @@ export const Table = <Row,>({
               <tr
                 key={getRowKey(row)}
                 role="row"
-                className="block border-b border-border py-1 @min-[48rem]:table-row @min-[48rem]:py-0"
+                className="block border-b border-border py-1 @3xl:table-row @3xl:py-0"
               >
                 {columns.map((column) => (
                   <td
@@ -277,15 +277,15 @@ export const Table = <Row,>({
                     role="cell"
                     className={cx(
                       'flex min-w-0 items-baseline justify-between gap-3 py-2',
-                      '@min-[48rem]:table-cell @min-[48rem]:px-4 @min-[48rem]:py-3',
+                      '@3xl:table-cell @3xl:px-4 @3xl:py-3',
                       column.align === 'right'
-                        ? '@min-[48rem]:text-right @min-[48rem]:tabular-nums'
-                        : '@min-[48rem]:text-left',
+                        ? '@3xl:text-right @3xl:tabular-nums'
+                        : '@3xl:text-left',
                     )}
                   >
                     <span
                       aria-hidden="true"
-                      className="min-w-0 text-label text-fg-muted wrap-break-word @min-[48rem]:hidden"
+                      className="min-w-0 text-label text-fg-muted wrap-break-word @3xl:hidden"
                     >
                       {column.header}
                     </span>
