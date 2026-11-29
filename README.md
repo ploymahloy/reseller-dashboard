@@ -1,2 +1,139 @@
-### Loading product roadmap...
-███████████████▒▒▒▒▒ 
+# Reseller Dashboard
+
+**Inventory and profit tracking for liquidation resellers.**
+
+Reseller Dashboard is a web app for businesses that buy liquidation inventory in bulk (pallets, truckloads, and mystery lots of returned or overstock goods) and resell it item by item. It follows every unit from the lot it came in to the sale it ends in, so a reseller always knows what they have, what it cost, and where it is.
+
+> **Status:** Pre-launch, in active development. The core inventory workflow works end to end. The product is not yet publicly available. See [Roadmap](#roadmap).
+
+![Inventory screen showing a paginated table of items with name, acquisition, SKU, cost, condition, and status columns](docs/images/inventory.png)
+
+## The problem
+
+Liquidation resellers buy a lot for one price, then sell its contents across marketplaces one item at a time. Most of them track this in spreadsheets or apps that have data concurrency issues; both are detrimental to the reseller's business model:
+
+- **Cost basis gets lost.** A $1,200 pallet plus $150 of freight becomes 80 individual items, and it is hard to know what each one actually cost, which means it is hard to know what each sale actually earned.
+- **Items fall through the cracks.** Between receiving, inspecting, cleaning, listing, selling, and shipping, units sit forgotten on shelves or get listed twice.
+- **Suppliers can't be compared.** Without per-lot results, there's no reliable way to tell which suppliers and lot types are worth buying again.
+- **Specialized software provides convenient features that fail.** Even the leading reseller software options have significant problems with managing the state complexity of the business model's data.
+
+## How it works
+
+Reseller Dashboard models the business the way resellers already think about it:
+
+1. **Suppliers.** The liquidators and marketplaces a business buys from.
+2. **Acquisitions.** Each bulk purchase, with its price, freight cost, purchase date, notes, and the supplier's manifest.
+3. **Items.** Every unit broken out of an acquisition, carrying its share of the lot's cost, its condition (new through salvage), and its SKU.
+4. **Pipeline.** Each item moves through a status workflow (purchased, inspecting, prep required, ready to list, listed, sold, shipped, completed), with returned, unlisted, and scrapped states for the exceptions.
+
+Because every item stays linked to the purchase it came from, cost and profit roll up from the individual unit to the lot to the supplier.
+
+## What's built
+
+- **Inventory view.** A searchable, sortable, paginated table of every item in the business. Users can filter by name, SKU, acquisition, condition, status, and cost range, and the filter options adapt to what is actually in their inventory.
+- **Inventory and acquisition backend.** Recording a purchase creates the acquisition and all of its items in one all-or-nothing transaction, and items can be updated as they move through the pipeline.
+- **Design system.** A library of accessible, responsive UI components and design tokens that the rest of the product is built on, documented in Storybook.
+
+The Acquisitions and Listings screens are next. They are routed in the app but not yet built.
+
+## Roadmap
+
+**MVP**
+
+- [ ] Acquisitions screen: record a purchase and break it into items
+- [ ] Automatic cost allocation across a lot's items, including freight
+- [ ] Listings screen: manage items that are ready to list or already listed
+- [ ] Move items through the pipeline directly from the Inventory table
+- [ ] "List item" quick action in the navigation bar
+
+**Launch**
+
+- [ ] User accounts and authentication
+- [ ] Per-business data isolation (multi-tenancy)
+- [ ] Production server build and environment-based CORS configuration
+- [ ] Hosted production and staging environments
+- [ ] CI pipeline running type checks, lint, and tests on every change
+
+**After launch**
+
+- [ ] Profit reporting by item, acquisition, and supplier
+- [ ] Marketplace integrations to sync listings and sales
+- [ ] Bulk import of supplier manifests
+
+## Engineering
+
+### Tech stack
+
+| Layer | Tools |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router |
+| Backend | Node.js, Express 5, TypeScript, Zod |
+| Database | PostgreSQL, Prisma ORM (contract-based schema and versioned migrations) |
+| Design system | Storybook 10 with accessibility checks, Vitest browser tests with Playwright |
+| Tooling | npm workspaces, oxlint, tsx |
+
+### Architecture
+
+```
+reseller-dashboard/
+├── client/                 React single-page app
+│   └── src/
+│       ├── api/            Typed request layer returning a Result type
+│       ├── components/     Design system components, each with Storybook stories
+│       ├── layout/         App shell and navigation
+│       ├── pages/          Route-level screens
+│       └── tokens/         Color, spacing, and typography tokens
+└── server/                 Express API
+    ├── migrations/         Versioned database migrations and schema snapshots
+    ├── tests/              Integration tests against a real database
+    └── src/
+        ├── acquisition/    One folder per domain: router, schema, service
+        ├── item/
+        ├── supplier/
+        ├── prisma/         Database schema (contract.prisma) and client
+        └── shared/
+```
+
+The server is organized by domain, and each domain is split into three layers:
+
+- `*.router.ts` handles HTTP: parsing input, calling the service, and translating errors into status codes.
+- `*.schema.ts` defines Zod schemas and the TypeScript types inferred from them.
+- `*.service.ts` holds the business logic and database queries.
+
+The client imports the server's Zod-derived types and enums directly, so the frontend and the API share one definition of every request and response.
+
+### Data model
+
+```
+Supplier 1 ──── * Acquisition 1 ──── * Item
+```
+
+Because the product's numbers are financial, data integrity is enforced in the database, not just the application:
+
+- Money is stored as `NUMERIC(12, 2)` so costs never pick up floating-point rounding errors
+- `CHECK` constraints reject blank names and SKUs and negative money values
+- Item condition and status are native Postgres enums
+- Foreign keys use `ON DELETE RESTRICT`, so purchase history can never be orphaned
+- Triggers keep `updated_at` accurate regardless of which code path writes a row
+- Indexes cover the inventory screen's common filters (`LOWER(sku)`, `status`, and `acquisition_id` with `status`)
+
+### API
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/supplier` | List suppliers |
+| `POST` | `/supplier` | Create a supplier |
+| `POST` | `/acquisition` | Create an acquisition and its items in one transaction |
+| `GET` | `/items` | Paginated, sortable, filterable item list |
+| `GET` | `/items/quantities` | Item counts per SKU |
+| `PATCH` | `/items/:id` | Update an item, such as advancing its status |
+
+`GET /items` accepts `page`, `page_size` (max 100), `sort`, `order`, and a filter for any item field, plus `allocated_cost_max` for range queries. Along with the page of items, it returns the total count, the highest cost, and the statuses and conditions present in the data, so the UI can build filters that match the user's actual inventory.
+
+Validation failures return `400`, and database constraint violations are mapped to specific responses (for example, a duplicate supplier returns `409` and a missing supplier returns `404`) instead of a generic server error.
+
+### Quality
+
+- **Integration tests against a real database.** The server suite runs against Postgres rather than mocks. Every write happens inside a transaction that is rolled back at the end, and the suite then verifies the data matches its starting state. The tests cover case-insensitive supplier matching, search wildcard escaping, money precision, item updates, and duplicate handling.
+- **Component tests.** Design system components are tested in a real headless browser through Storybook and Vitest, with automated accessibility checks.
+- **Strict TypeScript** across the client and server, including `noUncheckedIndexedAccess`.
