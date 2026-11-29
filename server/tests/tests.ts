@@ -370,6 +370,28 @@ try {
       cheapPage.total_items === 2,
       cheapPage
     );
+    check(
+      'getItems reports statuses and conditions across every page',
+      cheapPage.items.length === 1 &&
+      cheapPage.available_statuses.length === 2 &&
+      cheapPage.available_statuses.includes('purchased') &&
+      cheapPage.available_statuses.includes('listed') &&
+      cheapPage.available_conditions.length === 2 &&
+      cheapPage.available_conditions.includes('used_good') &&
+      cheapPage.available_conditions.includes('new'),
+      { statuses: cheapPage.available_statuses, conditions: cheapPage.available_conditions }
+    );
+    const namedOptions = await getItems({ acquisition_id: acquisition.id, name: 'Widget' });
+    check(
+      'available statuses and conditions follow the other filters',
+      namedOptions.items.length === 1 &&
+      namedOptions.items[0]?.sku === skuA &&
+      namedOptions.available_statuses.length === 1 &&
+      namedOptions.available_statuses[0] === 'purchased' &&
+      namedOptions.available_conditions.length === 1 &&
+      namedOptions.available_conditions[0] === 'used_good',
+      { statuses: namedOptions.available_statuses, conditions: namedOptions.available_conditions }
+    );
     const cappedCost = await getItems({
       acquisition_id: acquisition.id,
       allocated_cost_max: 0,

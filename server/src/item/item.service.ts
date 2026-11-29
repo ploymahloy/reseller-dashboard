@@ -113,6 +113,9 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
       .where((item) => item.updated_at.lt(end));
   };
 
+  const availableStatuses = await query.distinct('status').all().then((rows) => rows.map((row) => row.status));
+  const availableConditions = await query.distinct('condition').all().then((rows) => rows.map((row) => row.condition));
+
   const highest = await query.aggregate((agg) => ({
     highest_allocated_cost: agg.max('allocated_cost')
   }));
@@ -130,7 +133,15 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
   const paginated = filter.page !== undefined || filter.page_size !== undefined;
   if (!paginated) {
     const items = asItems(await (sorted ?? query).all());
-    return { items, page: 1, page_size: items.length, total_items: items.length, highest_allocated_cost: highestAllocatedCost };
+    return {
+      items,
+      page: 1,
+      page_size: items.length,
+      total_items: items.length,
+      highest_allocated_cost: highestAllocatedCost,
+      available_statuses: availableStatuses,
+      available_conditions: availableConditions,
+    };
   }
 
   const page = Math.max(1, filter.page ?? 1);
@@ -144,7 +155,9 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
     page,
     page_size: pageSize,
     total_items: counted.total_items,
-    highest_allocated_cost: highestAllocatedCost
+    highest_allocated_cost: highestAllocatedCost,
+    available_statuses: availableStatuses,
+    available_conditions: availableConditions,
   };
 };
 

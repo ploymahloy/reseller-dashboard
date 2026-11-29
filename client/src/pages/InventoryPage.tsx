@@ -51,6 +51,8 @@ export const InventoryPage = () => {
   const [pageSize, setPageSize] = useState(10);
   const [totalItems, setTotalItems] = useState(0);
   const [highestAllocatedCost, setHighestAllocatedCost] = useState(0);
+  const [availableStatuses, setAvailableStatuses] = useState<Partial<ItemStatus>[]>([]);
+  const [availableConditions, setAvailableConditions] = useState<Partial<ItemCondition>[]>([]);
 
   // Request states
   const [isLoading, setIsLoading] = useState(true);
@@ -95,6 +97,8 @@ export const InventoryPage = () => {
         setData([]);
         setTotalItems(0);
         setHighestAllocatedCost(0);
+        setAvailableStatuses([]);
+        setAvailableConditions([]);
         setError(result.error);
         setIsLoading(false);
         return;
@@ -103,6 +107,8 @@ export const InventoryPage = () => {
       setData(result.data.items);
       setTotalItems(result.data.total_items);
       setHighestAllocatedCost(result.data.highest_allocated_cost);
+      setAvailableStatuses(result.data.available_statuses);
+      setAvailableConditions(result.data.available_conditions);
       setError(null);
       setIsLoading(false);
     });
@@ -125,8 +131,34 @@ export const InventoryPage = () => {
         : <p>{filters.length > 0 ? "No items match these filters" : "No items"}</p>;
 
   const tableColumns = columns.map((column) => {
-    if (column.id !== "allocated_cost" || column.filter?.type !== "range") return column;
-    return { ...column, filter: { ...column.filter, max: highestAllocatedCost } };
+    if (column.id === "allocated_cost" && column.filter?.type === "range") {
+      return { ...column, filter: { ...column.filter, max: highestAllocatedCost } };
+    }
+    if (column.id === "condition" && column.filter?.type === "select") {
+      return {
+        ...column,
+        filter: {
+          ...column.filter,
+          options: availableConditions.map((value) => ({
+            value,
+            label: ItemConditionLabel[value],
+          })),
+        },
+      };
+    }
+    if (column.id === "status" && column.filter?.type === "select") {
+      return {
+        ...column,
+        filter: {
+          ...column.filter,
+          options: availableStatuses.map((value) => ({
+            value,
+            label: ItemStatusLabel[value],
+          })),
+        },
+      };
+    }
+    return column;
   });
 
   return (
