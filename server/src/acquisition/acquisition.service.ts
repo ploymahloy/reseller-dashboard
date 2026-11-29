@@ -61,3 +61,5 @@ export const createAcquisition = async (body: CreateAcquisitionRequest) => {
     return { acquisition, items };
   });
 };
+
+export const getAcquisitions = async () => db.orm.public.Acquisition.all();

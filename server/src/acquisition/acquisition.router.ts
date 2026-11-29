@@ -3,9 +3,19 @@ import { Router, type Request, type Response } from 'express';
 
 import { isSupplierNotFoundError } from '@/supplier/supplier.service.js';
 import { CreateAcquisitionRequest } from './acquisition.schema.js';
-import { createAcquisition } from './acquisition.service.js';
+import { createAcquisition, getAcquisitions } from './acquisition.service.js';
 
 export const acquisitionRouter = Router();
+
+acquisitionRouter.get('/', async (_req: Request, res: Response) => {
+  try {
+    const page = await getAcquisitions();
+    res.status(200).json(page);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Failed to return acquisition list.' });
+  }
+});
 
 acquisitionRouter.post('/', async (req: Request, res: Response) => {
   const parsed = CreateAcquisitionRequest.safeParse(req.body);
