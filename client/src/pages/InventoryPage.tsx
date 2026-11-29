@@ -50,6 +50,7 @@ export const InventoryPage = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [totalItems, setTotalItems] = useState(0);
+  const [highestAllocatedCost, setHighestAllocatedCost] = useState(0);
 
   // Request states
   const [isLoading, setIsLoading] = useState(true);
@@ -93,6 +94,7 @@ export const InventoryPage = () => {
       if (!result.ok) {
         setData([]);
         setTotalItems(0);
+        setHighestAllocatedCost(0);
         setError(result.error);
         setIsLoading(false);
         return;
@@ -100,6 +102,7 @@ export const InventoryPage = () => {
 
       setData(result.data.items);
       setTotalItems(result.data.total_items);
+      setHighestAllocatedCost(result.data.highest_allocated_cost);
       setError(null);
       setIsLoading(false);
     });
@@ -121,11 +124,16 @@ export const InventoryPage = () => {
         ? <p>An error occurred while loading the items. Please refresh the page.</p>
         : <p>{filters.length > 0 ? "No items match these filters" : "No items"}</p>;
 
+  const tableColumns = columns.map((column) => {
+    if (column.id !== "allocated_cost" || column.filter?.type !== "range") return column;
+    return { ...column, filter: { ...column.filter, max: highestAllocatedCost } };
+  });
+
   return (
     <div className="bg-white rounded-lg p-4">
       <Table
         caption="Inventory"
-        columns={columns}
+        columns={tableColumns}
         empty={spinnerOrMessage}
         getRowKey={(item) => item.id}
         rows={data}

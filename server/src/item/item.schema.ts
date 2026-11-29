@@ -110,6 +110,7 @@ export type ItemPage = {
   page: number;
   page_size: number;
   total_items: number;
+  highest_allocated_cost: number;
 };
 
 export const ItemQuantitySortField = z.enum(['name', 'sku', 'quantity']);

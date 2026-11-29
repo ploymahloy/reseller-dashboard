@@ -88,12 +88,6 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
   const condition = filter.condition;
   if (condition !== undefined) query = query.where((item) => item.condition.eq(condition));
 
-  const allocatedCost = filter.allocated_cost;
-  if (allocatedCost !== undefined) query = query.where((item) => item.allocated_cost.gte(allocatedCost.toFixed(2)));
-
-  const allocatedCostMax = filter.allocated_cost_max;
-  if (allocatedCostMax !== undefined) query = query.where((item) => item.allocated_cost.lte(allocatedCostMax.toFixed(2)));
-
   const status = filter.status;
   if (status !== undefined) query = query.where((item) => item.status.eq(status));
 
@@ -119,12 +113,24 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
       .where((item) => item.updated_at.lt(end));
   };
 
+  const highest = await query.aggregate((agg) => ({
+    highest_allocated_cost: agg.max('allocated_cost')
+  }));
+
+  const highestAllocatedCost = highest.highest_allocated_cost === null ? 0 : asMoney(highest.highest_allocated_cost);
+
+  const allocatedCost = filter.allocated_cost;
+  if (allocatedCost !== undefined) query = query.where((item) => item.allocated_cost.gte(allocatedCost.toFixed(2)));
+
+  const allocatedCostMax = filter.allocated_cost_max;
+  if (allocatedCostMax !== undefined) query = query.where((item) => item.allocated_cost.lte(allocatedCostMax.toFixed(2)));
+
   const sorted = sortItems(query, filter.sort, filter.order ?? 'asc');
 
   const paginated = filter.page !== undefined || filter.page_size !== undefined;
   if (!paginated) {
     const items = asItems(await (sorted ?? query).all());
-    return { items, page: 1, page_size: items.length, total_items: items.length };
+    return { items, page: 1, page_size: items.length, total_items: items.length, highest_allocated_cost: highestAllocatedCost };
   }
 
   const page = Math.max(1, filter.page ?? 1);
@@ -137,7 +143,8 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
     items: asItems(rows),
     page,
     page_size: pageSize,
-    total_items: counted.total_items
+    total_items: counted.total_items,
+    highest_allocated_cost: highestAllocatedCost
   };
 };
 

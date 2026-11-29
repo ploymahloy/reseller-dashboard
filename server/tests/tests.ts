@@ -355,6 +355,33 @@ try {
       costPage.total_items === 2 && costPage.items.length === 1 && costPage.items[0]?.sku === skuA,
       costPage
     );
+    const cheapPage = await getItems({
+      acquisition_id: acquisition.id,
+      sort: 'allocated_cost',
+      order: 'asc',
+      page: 1,
+      page_size: 1
+    });
+    check(
+      'getItems reports the highest allocated cost across every page',
+      cheapPage.items[0]?.sku === skuB &&
+      cheapPage.items[0]?.allocated_cost === 0 &&
+      cheapPage.highest_allocated_cost === 12.5 &&
+      cheapPage.total_items === 2,
+      cheapPage
+    );
+    const cappedCost = await getItems({
+      acquisition_id: acquisition.id,
+      allocated_cost_max: 0,
+      page: 1,
+      page_size: 1
+    });
+    check(
+      'highest allocated cost stays above the cost filter',
+      cappedCost.items.every((item) => item.allocated_cost <= 0) &&
+      cappedCost.highest_allocated_cost === 12.5,
+      cappedCost
+    );
 
     const earlier = new Date('2020-01-01T00:00:00.000Z');
     const moved = await tx.orm.public.Item.where((item) => item.id.eq(listedA.id)).update({ created_at: earlier });

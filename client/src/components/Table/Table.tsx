@@ -10,7 +10,7 @@ import { Select } from '@/components/Select'
 import { TextField } from '@/components/TextField'
 
 export type ColumnFilter =
-  | { type: 'range'; min: number; max: number }
+  | { type: 'range'; min: number; max: number; step?: number }
   | { type: 'select'; options: ReadonlyArray<{ value: string; label: string }> }
   | { type: 'text' }
 
@@ -145,6 +145,7 @@ export const Table = <Row,>({
                           label={label}
                           min={filter.min}
                           max={filter.max}
+                          step={filter.step}
                           value={rangeValue(value, filter.min, filter.max)}
                           onChange={([low, high]) => onFilter({ columnId: column.id, value: `${low},${high}` })}
                         />
