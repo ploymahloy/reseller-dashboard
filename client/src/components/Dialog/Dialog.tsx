@@ -70,12 +70,12 @@ export const DialogTitle = ({ className, children, ...props }: ComponentProps<'h
   )
 }
 
-export const DialogDescription = ({ className, children, ...props }: ComponentProps<'p'>) => {
+export const DialogDescription = ({ className, children, ...props }: ComponentProps<'div'>) => {
   const { descriptionId } = useDialog()
   return (
-    <p {...props} id={descriptionId} className={cx('text-body text-fg-muted', className)}>
+    <div {...props} id={descriptionId} className={cx('text-body text-fg-muted', className)}>
       {children}
-    </p>
+    </div>
   )
 }
 

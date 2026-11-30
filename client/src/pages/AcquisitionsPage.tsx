@@ -1,23 +1,50 @@
 import { type JSX, useEffect, useState } from "react";
 
 import { request } from "@/api/request";
-import { type Acquisition } from "@server/acquisition/acquisition.schema";
-import { Icon, SpinnerIcon, Table, type Column } from "@/components";
+import { type Acquisition, type ManifestJsonb } from "@server/acquisition/acquisition.schema";
+import { Button, Icon, FileIcon, SpinnerIcon, Table, type Column, Dialog, DialogBody, DialogDescription, DialogTitle } from "@/components";
 import { formatCost } from "@server/shared/utils";
 
 const columns: Array<Column<Acquisition>> = [
-  { id: "id", header: "ID", cell: (acquisition) => acquisition.id },
   { id: "supplier_name", header: "Supplier Name", cell: (acquisition) => acquisition.supplier_name },
-  { id: "purchase_date", header: "Purchase Date", cell: (acquisition) => acquisition.purchase_date },
-  { id: "purchase_price", header: "Purchase Price", cell: (acquisition) => acquisition.purchase_price },
-  { id: "freight_cost", header: "Freight Cost", cell: (acquisition) => formatCost(acquisition.freight_cost) },
-  { id: "manifest", header: "Manifest", cell: (acquisition) => JSON.stringify(acquisition.manifest) },
-  { id: "notes", header: "Notes", cell: (acquisition) => acquisition.notes ?? "" },
+  { id: "purchase_date", header: "Purchase Date", width: "120px", cell: (acquisition) => acquisition.purchase_date },
+  { id: "purchase_price", header: "Purchase Price", align: "right", width: "120px", cell: (acquisition) => formatCost(acquisition.purchase_price) },
+  { id: "freight_cost", header: "Freight Cost", align: "right", width: "120px", cell: (acquisition) => formatCost(acquisition.freight_cost) },
+  { id: "notes", header: "Notes", cell: (acquisition) => acquisition.notes ?? "" }
 ];
 
 export const AcquisitionsPage = () => {
+  // Add reactive manifest column to columns array
+  const tableColumns: Array<Column<Acquisition>> = [
+    { id: "id", header: "ID", width: "80px", cell: (acquisition) => acquisition.id },
+    {
+      id: "manifest",
+      header: "Manifest",
+      align: "center",
+      width: "120px",
+      cell: (acquisition) => {
+        if (acquisition.manifest) {
+          return (
+            <Button variant="outline" onClick={() => setSelectedManifest(acquisition.manifest)}>
+              <Icon><FileIcon /></Icon>
+              <span className="sr-only">View manifest</span>
+            </Button>
+          );
+        }
+        return (
+          <>
+            <span className="text-fg-muted">N/A</span>
+            <span className="sr-only">No manifest available.</span>
+          </>
+        );
+      }
+    },
+    ...columns
+  ];
+
   // Data state
   const [data, setData] = useState<Acquisition[]>([]);
+  const [selectedManifest, setSelectedManifest] = useState<ManifestJsonb | null>(null);
 
   // Request states
   const [isLoading, setIsLoading] = useState(true);
@@ -62,14 +89,26 @@ export const AcquisitionsPage = () => {
         : <p>No acquisitions</p>;
 
   return (
-    <div className="bg-white rounded-lg p-4">
-      <Table
-        caption="Acquisitions"
-        columns={columns}
-        empty={spinnerOrMessage}
-        getRowKey={(acquisition) => acquisition.id}
-        rows={data}
-      />
-    </div>
+    <>
+      {selectedManifest && (
+        <Dialog open onClose={() => setSelectedManifest(null)} className="w-max">
+          <DialogBody>
+            <DialogTitle className="text-center">Manifest</DialogTitle>
+            <DialogDescription>
+              <pre className="whitespace-pre-wrap">{JSON.stringify(selectedManifest, null, 2)}</pre>
+            </DialogDescription>
+          </DialogBody>
+        </Dialog>
+      )}
+      <div className="bg-white rounded-lg p-4">
+        <Table
+          caption="Acquisitions"
+          columns={tableColumns}
+          empty={spinnerOrMessage}
+          getRowKey={(acquisition) => acquisition.id}
+          rows={data}
+        />
+      </div>
+    </>
   );
 };

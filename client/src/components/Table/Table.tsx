@@ -18,7 +18,7 @@ export type Column<Row> = {
   id: string
   header: ReactNode
   cell: (row: Row) => ReactNode
-  align?: 'left' | 'right'
+  align?: 'left' | 'right' | 'center'
   width?: string
   filter?: ColumnFilter
 }
@@ -243,9 +243,9 @@ export const Table = <Row,>({
                   role="columnheader"
                   scope="col"
                   aria-sort={ariaSortFor(column.id, sort)}
-                  className={cx('px-4 py-3', alignRight ? 'text-right tabular-nums' : 'text-left')}
+                  className={cx('px-4 py-3', alignRight ? 'text-right tabular-nums' : column.align === 'center' ? 'text-center' : 'text-left')}
                 >
-                  <span>{column.header}</span>
+                  <span className={column.align === 'center' ? 'text-center' : 'text-left'}>{column.header}</span>
                 </th>
               )
             })}
@@ -280,7 +280,9 @@ export const Table = <Row,>({
                       '@3xl:table-cell @3xl:px-4 @3xl:py-3',
                       column.align === 'right'
                         ? '@3xl:text-right @3xl:tabular-nums'
-                        : '@3xl:text-left',
+                        : column.align === 'center'
+                          ? '@3xl:text-center'
+                          : '@3xl:text-left',
                     )}
                   >
                     <span
@@ -292,7 +294,7 @@ export const Table = <Row,>({
                     <span
                       className={cx(
                         'min-w-0 wrap-break-word',
-                        column.align === 'right' ? 'text-right tabular-nums' : 'text-left',
+                        column.align === 'right' ? 'text-right tabular-nums' : column.align === 'center' ? 'text-center' : 'text-left',
                       )}
                     >
                       {column.cell(row)}
