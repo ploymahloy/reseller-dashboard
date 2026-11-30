@@ -2,6 +2,8 @@
 
 **Inventory and profit tracking for liquidation resellers.**
 
+![Inventory screen showing a paginated table of items with name, acquisition, SKU, cost, condition, and status columns](docs/images/inventory.png)
+
 Reseller Dashboard is a web app for businesses that buy liquidation inventory in bulk (pallets, truckloads, and mystery lots of returned or overstock goods) and resell it item by item. It follows every unit from the lot it came in to the sale it ends in, so a reseller always knows what they have, what it cost, and where it is.
 
 ## Background/Inspiration
@@ -11,8 +13,6 @@ I have been wanting to launch a product for years, but never truly "believed" in
 In addition to being a product that is genuinely useful, I need more full stack apps in my portfolio. I have two projects pinned in my GitHub but their scale and UI aren't up to my standards and they were more for developing my backend skills. Those will be buffed and self-hosted on my Lenovo ThinkCentre alongside this app.
 
 > **Status:** Pre-launch, in active development. The core inventory workflow works end to end. The product is not yet publicly available. See [Roadmap](#roadmap).
-
-![Inventory screen showing a paginated table of items with name, acquisition, SKU, cost, condition, and status columns](docs/images/inventory.png)
 
 ## The problem
 
