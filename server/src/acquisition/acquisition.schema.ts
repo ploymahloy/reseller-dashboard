@@ -32,7 +32,6 @@ export const CreateAcquisitionRequest = Acquisition.omit({
   freight_cost: z.number().nonnegative({ error: 'Freight cost cannot be negative.' }).optional(),
   manifest: ManifestJsonbSchema.nullable().optional(),
   notes: z.string().nullable().optional(),
-  items: z.array(CreateItemRequest).min(1)
 });
 
 export type CreateAcquisitionRequest = z.infer<typeof CreateAcquisitionRequest>;

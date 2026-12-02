@@ -54,11 +54,7 @@ export const createAcquisition = async (body: CreateAcquisitionRequest) => {
   return db.transaction(async (tx) => {
     const supplierName = await getSupplierName(tx, body.supplier_name);
     const acquisition = await insertAcquisition(tx, body, supplierName);
-    const items = [];
-    for (const item of body.items) {
-      items.push(await insertItem(tx, acquisition.id, item));
-    }
-    return { acquisition, items };
+    return acquisition;
   });
 };
 
