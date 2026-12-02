@@ -102,21 +102,6 @@
               }
             },
             "relations": {
-              "items": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "acquisition_id"
-                  ]
-                },
-                "to": {
-                  "model": "Item",
-                  "namespace": "public"
-                }
-              },
               "supplier": {
                 "cardinality": "N:1",
                 "nullable": false,

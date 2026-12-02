@@ -48,7 +48,6 @@ model Acquisition {
   notes          String?
   created_at     DateTime(precision: 6)           @default(now()) @onCreate(now())
   updated_at     DateTime(precision: 6)           @default(now()) @onCreate(now()) @onUpdate(now())
-  items          Item[]
 
   @@check(expression: sql`purchase_price >= 0`, name: "acquisition_purchase_price_nonnegative")
   @@check(expression: sql`freight_cost >= 0`, name: "acquisition_freight_cost_nonnegative")

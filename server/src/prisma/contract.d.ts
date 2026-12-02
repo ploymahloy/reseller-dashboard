@@ -393,9 +393,8 @@ export namespace Models {
     purchase_price: FieldOutputTypes['public']['Acquisition']['purchase_price'];
     supplier_name: FieldOutputTypes['public']['Acquisition']['supplier_name'];
     updated_at: FieldOutputTypes['public']['Acquisition']['updated_at'];
-    items: public_Item[];
     supplier: public_Supplier;
-    readonly [RelationKeys]?: 'items' | 'supplier';
+    readonly [RelationKeys]?: 'supplier';
   };
   export type public_Item = {
     acquisition_id: FieldOutputTypes['public']['Item']['acquisition_id'];
@@ -805,14 +804,6 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
-              readonly items: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Item' };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['acquisition_id'];
-                };
-              };
               readonly supplier: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;

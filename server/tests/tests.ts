@@ -132,13 +132,9 @@ try {
       purchase_price: 10.1,
       freight_cost: 2.5,
       notes: 'probe',
-      manifest: [{ lot: 'A', qty: 2, skip: undefined }],
-      items: [
-        { name: 'Widget', sku: skuA, condition: 'used_good', allocated_cost: 12.5, status: 'purchased' },
-        { name: 'Gadget', sku: skuB, condition: 'new', allocated_cost: 0, status: 'listed' }
-      ]
+      manifest: [{ lot: 'A', qty: 2, skip: undefined }]
     });
-    const { acquisition, items } = createdAcquisition;
+    const acquisition = createdAcquisition;
     check('createAcquisition stores the canonical supplier name', acquisition.supplier_name === canonical);
     check(
       'createAcquisition returns money as numbers',
@@ -153,15 +149,24 @@ try {
       Array.isArray(manifest) && manifest.length === 1 && manifest[0]?.lot === 'A' && manifest[0]?.qty === 2 && !('skip' in manifest[0]),
       manifest
     );
-    check('createAcquisition returns both items', items.length === 2 && items[0]?.sku === skuA && items[1]?.sku === skuB);
-    check(
-      'created items return money and enums',
-      items[0]?.allocated_cost === 12.5 &&
-      items[0]?.condition === 'used_good' &&
-      items[0]?.status === 'purchased' &&
-      items[1]?.allocated_cost === 0 &&
-      items[1]?.status === 'listed'
-    );
+
+    await tx.orm.public.Item.create({
+      acquisition_id: acquisition.id,
+      name: 'Widget',
+      sku: skuA,
+      condition: 'used_good',
+      allocated_cost: '12.50',
+      status: 'purchased'
+    });
+
+    await tx.orm.public.Item.create({
+      acquisition_id: acquisition.id,
+      name: 'Gadget',
+      sku: skuB,
+      condition: 'new',
+      allocated_cost: '0.00',
+      status: 'listed'
+    });
 
     const listed = (await getItems()).items;
     const listedA = listed.find((item) => item.sku === skuA);
