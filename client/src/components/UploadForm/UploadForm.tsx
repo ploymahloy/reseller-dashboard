@@ -1,14 +1,15 @@
 import { useState, useEffect } from "react";
 
-import { Field, FieldError, FieldLabel, Select, Textarea, Button } from "@/components"
+import { Field, FieldError, FieldLabel, Select, Textarea, Button, TextField, FieldHint } from "@/components"
 import { controlClass } from "@/components/styles";
 import { cx } from "@/utils";
 import { request } from "@/api/request";
 import type { Acquisition } from "@server/acquisition/acquisition.schema";
-import type { Supplier } from "@server/supplier/supplier.schema";
+import type { CreateSupplierRequest, Supplier } from "@server/supplier/supplier.schema";
 
 const UploadType = {
-    Acquisition: "acquisition"
+    Acquisition: "acquisition",
+    Supplier: "supplier"
 } as const;
 
 type UploadType = (typeof UploadType)[keyof typeof UploadType];
@@ -131,6 +132,51 @@ const AcquisitionForm = () => {
     );
 };
 
+const SupplierForm = () => {
+    const [formData, setFormData] = useState<CreateSupplierRequest | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState<Error | null>(null);
+
+    useEffect(() => {
+        if (formData === null) return;
+
+        return request<Supplier>(`/suppliers`, {
+            method: 'POST',
+            body: formData,
+            setLoading: setIsSubmitting,
+        }).then((result) => {
+            if (!result.ok) {
+                setSubmitError(result.error.message === 'HTTP 409'
+                    ? new Error('Supplier already exists.')
+                    : result.error);
+                return;
+            }
+
+            setSubmitError(null);
+        });
+    }, [formData]);
+
+    const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const name = String(data.get('supplier_name') ?? '').trim();
+        setFormData({ name });
+    };
+
+    return (
+        <form onSubmit={handleSubmit}>
+            <Field className="mb-2">
+                <TextField label="Supplier name" name="supplier_name" required />
+                <FieldHint>Double-check spelling! This is the name of the supplier that will be used to upload the items.</FieldHint>
+            </Field>
+            {submitError && <FieldError className="mb-2">{submitError.message}</FieldError>}
+            <Button type="submit" className="w-full">
+                {isSubmitting ? <div className="spinner" /> : 'Upload'}
+            </Button>
+        </form>
+    );
+};
+
 export const UploadForm = () => {
     const [uploadType, setUploadType] = useState<UploadType | ''>('');
     return (
@@ -143,9 +189,11 @@ export const UploadForm = () => {
                 >
                     <option value="" disabled>Select</option>
                     <option value={UploadType.Acquisition}>Acquisition</option>
+                    <option value={UploadType.Supplier}>Supplier</option>
                 </Select>
             )}
             {uploadType === UploadType.Acquisition && <AcquisitionForm />}
+            {uploadType === UploadType.Supplier && <SupplierForm />}
         </>
     );
 };
