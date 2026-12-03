@@ -46,7 +46,7 @@ The Acquisitions and Listings screens are next. They are routed in the app but n
 
 **MVP**
 
-- [ ] Acquisitions screen: record a purchase and break it into items
+- [x] Acquisitions screen: record a purchase
 - [ ] Automatic cost allocation across a lot's items, including freight
 - [ ] Listings screen: manage items that are ready to list or already listed
 - [ ] Move items through the pipeline directly from the Inventory table

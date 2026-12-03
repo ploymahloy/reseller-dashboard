@@ -17,3 +17,4 @@ export { Table, type Column, type ColumnFilter, type TableSort, type TableFilter
 export { TextField } from './TextField'
 export { Textarea } from './Textarea'
 export { Toast } from './Toast'
+export { UploadForm } from './UploadForm'

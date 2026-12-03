@@ -1,13 +1,7 @@
-import type { JSX, ReactNode } from "react";
+import { useState, type JSX, type ReactNode } from "react";
 import { NavLink, useMatch } from "react-router";
-import { Button, Icon, NavItem, PlusIcon, TopBar } from "@/components";
 
-const actionButton: JSX.Element = (
-    <Button>
-        <Icon><PlusIcon /></Icon>
-        List item
-    </Button>
-)
+import { Button, Dialog, DialogBody, DialogDescription, DialogTitle, Icon, NavItem, PlusIcon, TopBar, UploadForm } from "@/components";
 
 type RoutedNavItemProps = {
     to: string
@@ -26,13 +20,31 @@ const RoutedNavItem = ({ to, end = false, children }: RoutedNavItemProps) => {
 }
 
 export const Navbar = () => {
+    const [isUploadDialogOpen, setDialogOpen] = useState(false);
+
+    const actionButton: JSX.Element = (
+        <Button onClick={() => setDialogOpen(true)}>
+            <Icon><PlusIcon /></Icon>
+            Upload
+        </Button>
+    )
     return (
-        <TopBar wordmark="Reseller Dashboard" label="Primary" actions={actionButton}>
-            <RoutedNavItem to="/inventory" end>
-                Inventory
-            </RoutedNavItem>
-            <RoutedNavItem to="/acquisitions">Acquisitions</RoutedNavItem>
-            <RoutedNavItem to="/listings">Listings</RoutedNavItem>
-        </TopBar>
+        <>
+            <Dialog open={isUploadDialogOpen} onClose={() => setDialogOpen(false)}>
+                <DialogBody>
+                    <DialogTitle className="text-center text-3xl sm:text-2xl">Upload</DialogTitle>
+                    <DialogDescription>
+                        <UploadForm />
+                    </DialogDescription>
+                </DialogBody>
+            </Dialog >
+            <TopBar wordmark="Reseller Dashboard" label="Primary" actions={actionButton}>
+                <RoutedNavItem to="/inventory" end>
+                    Inventory
+                </RoutedNavItem>
+                <RoutedNavItem to="/acquisitions">Acquisitions</RoutedNavItem>
+                <RoutedNavItem to="/listings">Listings</RoutedNavItem>
+            </TopBar>
+        </>
     )
 }
