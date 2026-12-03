@@ -51,27 +51,16 @@ export const AcquisitionsPage = () => {
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    const controller = new AbortController();
-    setIsLoading(true);
-
-    request<Acquisition[]>(`/acquisitions`, { signal: controller.signal }).then((result) => {
-      if (!result.ok && "aborted" in result) {
-        return;
-      }
-
+    return request<Acquisition[]>(`/acquisitions`, { setLoading: setIsLoading }).then((result) => {
       if (!result.ok) {
         setData([]);
         setError(result.error);
-        setIsLoading(false);
         return;
       }
 
       setData(result.data);
       setError(null);
-      setIsLoading(false);
     });
-
-    return () => controller.abort();
   }, []);
 
   const spinnerOrMessage: JSX.Element =

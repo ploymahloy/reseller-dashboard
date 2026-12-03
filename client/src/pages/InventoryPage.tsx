@@ -61,9 +61,6 @@ export const InventoryPage = () => {
   const [filters, setFilters] = useState<TableFilter[]>([]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    setIsLoading(true);
-
     const params = new URLSearchParams({
       page: page.toString(),
       page_size: pageSize.toString()
@@ -88,11 +85,7 @@ export const InventoryPage = () => {
       if (value !== "") params.set(filter.columnId, value);
     }
 
-    request<ItemPage>(`/items?${params}`, { signal: controller.signal }).then((result) => {
-      if (!result.ok && "aborted" in result) {
-        return;
-      }
-
+    return request<ItemPage>(`/items?${params}`, { setLoading: setIsLoading }).then((result) => {
       if (!result.ok) {
         setData([]);
         setTotalItems(0);
@@ -100,7 +93,6 @@ export const InventoryPage = () => {
         setAvailableStatuses([]);
         setAvailableConditions([]);
         setError(result.error);
-        setIsLoading(false);
         return;
       }
 
@@ -110,10 +102,7 @@ export const InventoryPage = () => {
       setAvailableStatuses(result.data.available_statuses);
       setAvailableConditions(result.data.available_conditions);
       setError(null);
-      setIsLoading(false);
     });
-
-    return () => controller.abort();
   }, [page, pageSize, sort, filters]);
 
   const spinnerOrMessage: JSX.Element =

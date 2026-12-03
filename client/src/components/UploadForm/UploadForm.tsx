@@ -27,58 +27,30 @@ const AcquisitionForm = () => {
     useEffect(() => {
         if (formData === null) return;
 
-        const controller = new AbortController();
-        let ignore = false;
-        setIsSubmitting(true);
-
-        request<Acquisition>(`/acquisitions`, {
+        return request<Acquisition>(`/acquisitions`, {
             method: 'POST',
             body: formData,
-            signal: controller.signal
-        })
-            .then((result) => {
-                if (ignore || (!result.ok && "aborted" in result)) return;
+            setLoading: setIsSubmitting,
+        }).then((result) => {
+            if (!result.ok) {
+                setSubmitError(result.error);
+                return;
+            }
 
-                if (!result.ok) {
-                    setSubmitError(result.error);
-                    setIsSubmitting(false);
-                    return;
-                }
-
-                setSubmitError(null);
-                setIsSubmitting(false);
-            });
-
-        return () => {
-            ignore = true;
-            controller.abort();
-        };
+            setSubmitError(null);
+        });
     }, [formData]);
 
     useEffect(() => {
-        const controller = new AbortController();
-        let ignore = false;
-        setIsLoading(true);
+        return request<Supplier['name'][]>(`/suppliers`, { setLoading: setIsLoading }).then((result) => {
+            if (!result.ok) {
+                setLoadError(result.error);
+                return;
+            }
 
-        request<Supplier['name'][]>(`/suppliers`, { signal: controller.signal })
-            .then((result) => {
-                if (ignore || (!result.ok && "aborted" in result)) return;
-
-                if (!result.ok) {
-                    setLoadError(result.error);
-                    setIsLoading(false);
-                    return;
-                }
-
-                setSuppliers(result.data);
-                setLoadError(null);
-                setIsLoading(false);
-            });
-
-        return () => {
-            ignore = true;
-            controller.abort();
-        };
+            setSuppliers(result.data);
+            setLoadError(null);
+        });
     }, []);
 
     const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
