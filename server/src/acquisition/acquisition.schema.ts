@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { CreateItemRequest } from '@/item/item.schema.js';
+import { AcquisitionItemLine, MAX_ITEMS_PER_ACQUISITION } from '@/item/item.schema.js';
 import { JsonPrimitiveSchema, SafeCoercedDateSchema } from '@/shared/schema.js';
 import { SupplierName } from '@/supplier/supplier.schema.js';
 
@@ -32,6 +32,10 @@ export const CreateAcquisitionRequest = Acquisition.omit({
   freight_cost: z.number().nonnegative({ error: 'Freight cost cannot be negative.' }).optional(),
   manifest: ManifestJsonbSchema.nullable().optional(),
   notes: z.string().nullable().optional(),
-});
+  items: z.array(AcquisitionItemLine).optional(),
+}).refine(
+  (body) => (body.items ?? []).reduce((total, line) => total + line.quantity, 0) <= MAX_ITEMS_PER_ACQUISITION,
+  { error: `An acquisition cannot have more than ${MAX_ITEMS_PER_ACQUISITION} items in total.`, path: ['items'] }
+);
 
 export type CreateAcquisitionRequest = z.infer<typeof CreateAcquisitionRequest>;

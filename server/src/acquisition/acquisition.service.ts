@@ -1,4 +1,4 @@
-import type { CreateItemRequest } from '@/item/item.schema.js';
+import { createItems, expandItemLines } from '@/item/item.service.js';
 import { db, type Tx } from '@/prisma/db.js';
 
 import { getSupplierName } from '@/supplier/supplier.service.js';
@@ -34,27 +34,12 @@ const insertAcquisition = async (tx: Tx, body: CreateAcquisitionRequest, supplie
   };
 };
 
-const insertItem = async (tx: Tx, acquisitionId: number, item: CreateItemRequest) => {
-  const row = await tx.orm.public.Item.create({
-    acquisition_id: acquisitionId,
-    name: item.name,
-    sku: item.sku,
-    condition: item.condition,
-    allocated_cost: money(item.allocated_cost),
-    status: item.status
-  });
-
-  return {
-    ...row,
-    allocated_cost: asMoney(row.allocated_cost)
-  };
-};
-
 export const createAcquisition = async (body: CreateAcquisitionRequest) => {
   return db.transaction(async (tx) => {
     const supplierName = await getSupplierName(tx, body.supplier_name);
     const acquisition = await insertAcquisition(tx, body, supplierName);
-    return acquisition;
+    const items = await createItems(tx, expandItemLines(body.items ?? [], acquisition.id));
+    return { ...acquisition, items };
   });
 };
 

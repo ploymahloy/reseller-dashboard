@@ -1,4 +1,4 @@
-import { db } from '@/prisma/db.js';
+import { db, Tx } from '@/prisma/db.js';
 
 import {
   type Item,
@@ -9,6 +9,7 @@ import {
   type ItemPage,
   type ItemSortOrder,
   type ItemQuantitySortField,
+  type AcquisitionItemLine,
   CreateItemRequest
 } from './item.schema.js';
 import { asMoney, escapeLike } from '@/shared/utils.js';
@@ -219,4 +220,29 @@ export const createItem = async (data: CreateItemRequest): Promise<Item> => {
     ...newitem,
     allocated_cost: asMoney(newitem.allocated_cost)
   });
+};
+
+export const expandItemLines = (lines: AcquisitionItemLine[], acquisitionId: number): CreateItemRequest[] =>
+  lines.flatMap(({ quantity, allocated_cost: lineTotal, ...fields }) => {
+    const totalCents = Math.round(lineTotal * 100);
+    const baseCents = Math.floor(totalCents / quantity);
+    const remainder = totalCents - baseCents * quantity;
+
+    return Array.from({ length: quantity }, (_, index) => ({
+      ...fields,
+      acquisition_id: acquisitionId,
+      allocated_cost: (baseCents + (index < remainder ? 1 : 0)) / 100
+    }));
+  });
+
+export const createItems = async (tx: Tx, items: CreateItemRequest[]): Promise<Item[]> => {
+  const created: Item[] = [];
+  for (const item of items) {
+    const row = await tx.orm.public.Item.create({
+      ...item,
+      allocated_cost: item.allocated_cost.toFixed(2),
+    });
+    created.push(ItemSchema.parse({ ...row, allocated_cost: asMoney(row.allocated_cost) }));
+  }
+  return created;
 };

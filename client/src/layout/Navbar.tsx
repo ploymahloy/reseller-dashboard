@@ -28,6 +28,7 @@ export const Navbar = () => {
             Upload
         </Button>
     )
+
     return (
         <>
             <Dialog open={isUploadDialogOpen} onClose={() => setDialogOpen(false)}>

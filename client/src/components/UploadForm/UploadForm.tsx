@@ -1,12 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
-import { Field, FieldError, FieldLabel, Select, Textarea, Button, TextField, FieldHint } from "@/components"
+import { Field, FieldError, FieldLabel, Select, Textarea, Button, TextField, FieldHint, Icon, PlusIcon, CloseIcon } from "@/components"
 import { controlClass } from "@/components/styles";
 import { cx } from "@/utils";
 import { request } from "@/api/request";
-import type { Acquisition } from "@server/acquisition/acquisition.schema";
+import type { Acquisition, CreateAcquisitionRequest } from "@server/acquisition/acquisition.schema";
 import type { CreateSupplierRequest, Supplier } from "@server/supplier/supplier.schema";
-import type { Item } from "@server/item/item.schema";
+import { ItemCondition, ItemConditionLabel, MAX_ITEMS_PER_ACQUISITION, type Item } from "@server/item/item.schema";
+import { formatCost } from "@server/shared/utils";
 
 const UploadType = {
     Acquisition: "acquisition",
@@ -16,8 +17,113 @@ const UploadType = {
 
 type UploadType = (typeof UploadType)[keyof typeof UploadType];
 
+type AcquisitionPayload = Omit<CreateAcquisitionRequest, 'purchase_date'> & { purchase_date: string };
+
+type ItemLineDraft = {
+    key: number;
+    name: string;
+    sku: string;
+    condition: Item['condition'] | '';
+    quantity: string;
+    allocated_cost: string;
+};
+
+const emptyItemLine = (key: number): ItemLineDraft => ({
+    key,
+    name: '',
+    sku: '',
+    condition: '',
+    quantity: '1',
+    allocated_cost: '',
+});
+
+const lineQuantity = (line: ItemLineDraft) => {
+    const quantity = Number(line.quantity);
+    return Number.isInteger(quantity) && quantity > 0 ? quantity : 0;
+};
+
+const splitHint = (line: ItemLineDraft) => {
+    const quantity = lineQuantity(line);
+    const totalCents = Math.round(Number(line.allocated_cost) * 100);
+    if (quantity < 2 || line.allocated_cost === '' || !Number.isFinite(totalCents)) return undefined;
+
+    const each = formatCost(Math.floor(totalCents / quantity) / 100);
+    const remainder = totalCents % quantity;
+    return remainder === 0
+        ? `${quantity} items at ${each} each`
+        : `${quantity} items at ${each} each, plus 1 cent on the first ${remainder}`;
+};
+
+const ItemLineRow = ({
+    line,
+    index,
+    onChange,
+    onRemove,
+}: {
+    line: ItemLineDraft;
+    index: number;
+    onChange: (patch: Partial<ItemLineDraft>) => void;
+    onRemove: () => void;
+}) => (
+    <div className="mb-2 rounded-md border border-border p-3">
+        <div className="mb-2 flex items-center justify-between">
+            <span className="text-label text-fg">Item {index + 1}</span>
+            <Button variant="ghost" aria-label={`Remove item ${index + 1}`} onClick={onRemove}>
+                <Icon size="sm"><CloseIcon /></Icon>
+            </Button>
+        </div>
+        <Field className="mb-2">
+            <TextField label="Item name" required value={line.name} onChange={(event) => onChange({ name: event.target.value })} />
+        </Field>
+        <Field className="mb-2">
+            <TextField label="SKU" required value={line.sku} onChange={(event) => onChange({ sku: event.target.value })} />
+        </Field>
+        <Field className="mb-2">
+            <Select
+                label="Condition"
+                required
+                value={line.condition}
+                onChange={(event) => onChange({ condition: event.target.value as Item['condition'] })}
+            >
+                <option value="" disabled>Select</option>
+                {ItemCondition.options.map((condition) => (
+                    <option key={condition} value={condition}>{ItemConditionLabel[condition]}</option>
+                ))}
+            </Select>
+        </Field>
+        <div className="sm:grid sm:grid-cols-2 sm:gap-2">
+            <Field className="mb-2">
+                <TextField
+                    label="Quantity"
+                    required
+                    inputMode="numeric"
+                    pattern="^[1-9]\d*$"
+                    autoComplete="off"
+                    value={line.quantity}
+                    onChange={(event) => onChange({ quantity: event.target.value })}
+                />
+            </Field>
+            <Field className="mb-2">
+                <TextField
+                    label="Line total"
+                    required
+                    inputMode="decimal"
+                    pattern="^\d+(\.\d{0,2})?$"
+                    placeholder="0.00"
+                    autoComplete="off"
+                    value={line.allocated_cost}
+                    onChange={(event) => onChange({ allocated_cost: event.target.value })}
+                    hint={splitHint(line)}
+                />
+            </Field>
+        </div>
+    </div>
+);
+
 const AcquisitionForm = () => {
-    const [formData, setFormData] = useState<Acquisition | null>(null); // TODO: useState<CreateAcquisitionRequest | null>
+    const [formData, setFormData] = useState<AcquisitionPayload | null>(null);
+    const [itemLines, setItemLines] = useState<ItemLineDraft[]>([]);
+    const nextLineKey = useRef(0);
     const [suppliers, setSuppliers] = useState<string[]>([]);
     const [supplierName, setSupplierName] = useState<Supplier['name'] | ''>('');
 
@@ -56,16 +162,43 @@ const AcquisitionForm = () => {
         });
     }, []);
 
+    const totalItems = itemLines.reduce((total, line) => total + lineQuantity(line), 0);
+    const tooManyItems = totalItems > MAX_ITEMS_PER_ACQUISITION;
+
+    const addItemLine = () => {
+        setItemLines((lines) => [...lines, emptyItemLine(nextLineKey.current++)]);
+    };
+
+    const updateItemLine = (key: number, patch: Partial<ItemLineDraft>) => {
+        setItemLines((lines) => lines.map((line) => (line.key === key ? { ...line, ...patch } : line)));
+    };
+
+    const removeItemLine = (key: number) => {
+        setItemLines((lines) => lines.filter((line) => line.key !== key));
+    };
+
     const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
+        if (tooManyItems) return;
+
         const formData = new FormData(e.currentTarget);
         const data = Object.fromEntries(formData);
-        const typedData = {
-            ...data,
+        const payload: AcquisitionPayload = {
+            supplier_name: String(data.supplier_name),
+            purchase_date: String(data.purchase_date),
             purchase_price: parseFloat(data.purchase_price as string),
             freight_cost: parseFloat(data.freight_cost as string),
-        }
+            notes: String(data.notes ?? ''),
+            items: itemLines.map((line) => ({
+                name: line.name,
+                sku: line.sku,
+                condition: line.condition as Item['condition'],
+                status: 'purchased' as const,
+                quantity: Number(line.quantity),
+                allocated_cost: Number(line.allocated_cost),
+            })),
+        };
 
-        setFormData(typedData as Acquisition);
+        setFormData(payload);
     };
 
     return (
@@ -121,9 +254,33 @@ const AcquisitionForm = () => {
             <Field className="mb-2">
                 <Textarea label="Notes" name="notes" />
             </Field>
+            <div className="mb-2">
+                <div className="mb-2 flex items-center justify-between">
+                    <h3 className="text-label text-fg">Items</h3>
+                    {totalItems > 0 && <FieldHint>{totalItems} total</FieldHint>}
+                </div>
+                {itemLines.map((line, index) => (
+                    <ItemLineRow
+                        key={line.key}
+                        line={line}
+                        index={index}
+                        onChange={(patch) => updateItemLine(line.key, patch)}
+                        onRemove={() => removeItemLine(line.key)}
+                    />
+                ))}
+                <Button variant="outline" className="w-full" onClick={addItemLine}>
+                    <Icon size="sm"><PlusIcon /></Icon>
+                    Add item
+                </Button>
+                {tooManyItems && (
+                    <FieldError className="mt-2">
+                        An acquisition can have at most {MAX_ITEMS_PER_ACQUISITION} items in total.
+                    </FieldError>
+                )}
+            </div>
             {loadError && <FieldError className="mb-2">{loadError.message}</FieldError>}
             {submitError && <FieldError className="mb-2">{submitError.message}</FieldError>}
-            <Button type="submit" className="w-full">
+            <Button type="submit" className="w-full" disabled={tooManyItems}>
                 {isLoading || isSubmitting
                     ? <div className="spinner" />
                     : supplierName === ''

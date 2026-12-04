@@ -74,6 +74,14 @@ export const CreateItemRequest = ItemSchema.omit({
 
 export type CreateItemRequest = z.infer<typeof CreateItemRequest>;
 
+export const MAX_ITEMS_PER_ACQUISITION = 500;
+
+export const AcquisitionItemLine = CreateItemRequest
+  .omit({ acquisition_id: true })
+  .extend({ quantity: z.number().int().min(1).max(MAX_ITEMS_PER_ACQUISITION).default(1) });
+
+export type AcquisitionItemLine = z.infer<typeof AcquisitionItemLine>;
+
 export const ItemFilterSchema = z.object({
   id: z.coerce.number().optional(),
   acquisition_id: z.coerce.number().optional(),

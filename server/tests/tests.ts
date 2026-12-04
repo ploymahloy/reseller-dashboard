@@ -1,8 +1,9 @@
 import { SqlQueryError } from '@prisma/orm-family-sql/errors';
 
-import { createAcquisition } from '@/acquisition/acquisition.service.js';
+import { CreateAcquisitionRequest } from '@/acquisition/acquisition.schema.js';
+import { createAcquisition, getAcquisitions } from '@/acquisition/acquisition.service.js';
 import { ItemListQuerySchema, UpdateItemRequestSchema } from '@/item/item.schema.js';
-import { getItemQuantities, getItems, updateItem } from '@/item/item.service.js';
+import { expandItemLines, getItemQuantities, getItems, updateItem } from '@/item/item.service.js';
 import { db, type Tx } from '@/prisma/db.js';
 import {
   createSupplier,
@@ -57,6 +58,8 @@ const decoy = `100ZZZ_off_${stamp}`;
 const skuA = `sku-a-${stamp}`;
 const skuB = `sku-b-${stamp}`;
 const skuFragment = `a-${stamp}`;
+const skuBulk = `sku-bulk-${stamp}`;
+const skuBulkFail = `sku-bulk-fail-${stamp}`;
 
 const sameUtcDay = (left: Date, right: Date) =>
   left.getUTCFullYear() === right.getUTCFullYear() &&
@@ -518,6 +521,109 @@ try {
       'the duplicate insert did not keep a second supplier',
       namesAfterDuplicate.filter((name) => name.toLowerCase() === canonical.toLowerCase()).length === 1
     );
+
+    const lineBase = { name: 'Kirkland Peanuts', condition: 'new' as const, status: 'purchased' as const };
+
+    const single = expandItemLines([{ ...lineBase, sku: skuBulk, quantity: 1, allocated_cost: 12.34 }], 7);
+    check(
+      'expandItemLines keeps a quantity-1 line as one row',
+      single.length === 1 && single[0]?.allocated_cost === 12.34 && single[0].acquisition_id === 7,
+      single
+    );
+
+    const thirds = expandItemLines([{ ...lineBase, sku: skuBulk, quantity: 3, allocated_cost: 10 }], 7);
+    check(
+      'expandItemLines spreads leftover cents over the first rows',
+      thirds.map((row) => row.allocated_cost).join() === '3.34,3.33,3.33',
+      thirds
+    );
+
+    const tubs = expandItemLines([{ ...lineBase, sku: skuBulk, quantity: 15, allocated_cost: 37.45 }], 7);
+    const tubCents = tubs.reduce((total, row) => total + Math.round(row.allocated_cost * 100), 0);
+    check('expandItemLines expands a quantity-15 line into 15 rows', tubs.length === 15, tubs.length);
+    check('expandItemLines rows sum exactly to the line total', tubCents === 3745, tubCents);
+    check(
+      'expandItemLines rows stay within one cent of each other',
+      Math.max(...tubs.map((row) => row.allocated_cost)) - Math.min(...tubs.map((row) => row.allocated_cost)) < 0.011
+    );
+
+    const free = expandItemLines([{ ...lineBase, sku: skuBulk, quantity: 4, allocated_cost: 0 }], 7);
+    check('expandItemLines supports a zero-cost line', free.length === 4 && free.every((row) => row.allocated_cost === 0), free);
+
+    const bulkRequest = {
+      supplier_name: canonical,
+      purchase_date: new Date('2026-11-21T15:00:00.000Z'),
+      purchase_price: 40,
+      notes: `bulk-${stamp}`
+    };
+
+    const bulk = await createAcquisition({
+      ...bulkRequest,
+      items: [
+        { ...lineBase, sku: skuBulk, quantity: 15, allocated_cost: 37.45 },
+        { name: 'Paper Towels', sku: `${skuBulk}-pt`, condition: 'new', status: 'purchased', quantity: 1, allocated_cost: 2.55 }
+      ]
+    });
+    const bulkPeanuts = bulk.items.filter((item) => item.sku === skuBulk);
+    check('createAcquisition returns every expanded item', bulk.items.length === 16 && bulkPeanuts.length === 15, bulk.items.length);
+    check(
+      'createAcquisition links the items to the new acquisition',
+      bulk.items.every((item) => item.acquisition_id === bulk.id && item.status === 'purchased')
+    );
+    check(
+      'createAcquisition stores item costs that sum to the line total',
+      Math.round(bulkPeanuts.reduce((total, item) => total + item.allocated_cost, 0) * 100) === 3745,
+      bulkPeanuts.map((item) => item.allocated_cost)
+    );
+    const peanutQuantity = (await getItemQuantities()).find((row) => row.sku === skuBulk);
+    check('getItemQuantities counts the expanded rows as the quantity', peanutQuantity?.quantity === 15, peanutQuantity);
+
+    const noItems = await createAcquisition({ ...bulkRequest, notes: `bulk-none-${stamp}` });
+    check('createAcquisition without items returns an empty items list', noItems.items.length === 0, noItems.items);
+
+    const overCap = CreateAcquisitionRequest.safeParse({
+      ...bulkRequest,
+      items: [
+        { ...lineBase, sku: skuBulk, quantity: 300, allocated_cost: 1 },
+        { ...lineBase, sku: skuBulk, quantity: 201, allocated_cost: 1 }
+      ]
+    });
+    check('a total quantity over the cap fails validation', !overCap.success);
+    const atCap = CreateAcquisitionRequest.safeParse({
+      ...bulkRequest,
+      items: [{ ...lineBase, sku: skuBulk, quantity: 500, allocated_cost: 1 }]
+    });
+    check('a total quantity at the cap passes validation', atCap.success);
+    const defaultQuantity = CreateAcquisitionRequest.safeParse({
+      ...bulkRequest,
+      items: [{ ...lineBase, sku: skuBulk, allocated_cost: 1 }]
+    });
+    check(
+      'a line without a quantity defaults to 1',
+      defaultQuantity.success && defaultQuantity.data.items?.[0]?.quantity === 1
+    );
+
+    const failingNote = `bulk-fail-${stamp}`;
+    await tx.execute(tx.raw.sql`SAVEPOINT acquisition_items_failure`.affectedCount().build());
+    try {
+      await createAcquisition({
+        ...bulkRequest,
+        notes: failingNote,
+        items: [
+          { ...lineBase, sku: skuBulkFail, quantity: 2, allocated_cost: 5 },
+          { ...lineBase, sku: skuBulkFail, quantity: 1, allocated_cost: -1 }
+        ]
+      });
+      throw new Error('negative item cost insert succeeded');
+    } catch (error) {
+      if (error instanceof Error && error.message === 'negative item cost insert succeeded') throw error;
+      check('a failing item raises a check violation', SqlQueryError.is(error) && error.sqlState === '23514', error);
+      await tx.execute(tx.raw.sql`ROLLBACK TO SAVEPOINT acquisition_items_failure`.affectedCount().build());
+    }
+    const afterFailure = await getAcquisitions();
+    check('a failing item leaves no acquisition behind', !afterFailure.some((row) => row.notes === failingNote));
+    const failedQuantity = (await getItemQuantities()).find((row) => row.sku === skuBulkFail);
+    check('a failing item leaves no earlier items behind', failedQuantity === undefined, failedQuantity);
 
     throw new RollbackCheck();
   });
