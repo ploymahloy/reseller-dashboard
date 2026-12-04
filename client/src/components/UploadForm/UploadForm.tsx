@@ -134,11 +134,35 @@ const AcquisitionForm = () => {
     );
 };
 
+const formatCreateDate = (value: Date | string) => {
+    const date = value instanceof Date ? value : new Date(value);
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const year = String(date.getFullYear());
+    return `${month}/${day}/${year}`;
+};
+
+const acquisitionOptionLabel = (acquisition: Acquisition) =>
+    `${acquisition.id} (${acquisition.supplier_name} - ${formatCreateDate(acquisition.created_at)})`;
+
 const ItemForm = () => {
     const [formData, setFormData] = useState<Partial<Item> | null>(null);
+    const [acquisitions, setAcquisitions] = useState<Acquisition[]>([]);
+    const [acquisitionId, setAcquisitionId] = useState('');
     const [itemCondition, setItemCondition] = useState<Item['condition'] | ''>('');
+    const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<Error | null>(null);
+
+    useEffect(() => {
+        return request<Acquisition[]>(`/acquisitions`, { setLoading: setIsLoading }).then((result) => {
+            if (!result.ok) {
+                return;
+            }
+
+            setAcquisitions(result.data);
+        });
+    }, []);
 
     useEffect(() => {
         if (formData === null) return;
@@ -173,7 +197,22 @@ const ItemForm = () => {
     return (
         <form onSubmit={handleSubmit}>
             <Field className="mb-2">
-                <TextField label="Acquisition ID" name="acquisition_id" required />
+                <Select
+                    label="Acquisition ID"
+                    name="acquisition_id"
+                    required
+                    value={acquisitionId}
+                    onChange={(event) => setAcquisitionId(event.target.value)}
+                >
+                    <option value="" disabled>Select</option>
+                    {acquisitions.length > 0
+                        ? acquisitions.map((acquisition) => (
+                            <option key={acquisition.id} value={acquisition.id}>
+                                {acquisitionOptionLabel(acquisition)}
+                            </option>
+                        ))
+                        : <option value="" disabled>No acquisitions found</option>}
+                </Select>
             </Field>
             <Field className="mb-2">
                 <TextField label="Item name" name="name" required />
@@ -197,7 +236,7 @@ const ItemForm = () => {
             </Field>
             {submitError && <FieldError className="mb-2">{submitError.message}</FieldError>}
             <Button type="submit" className="w-full">
-                {isSubmitting ? <div className="spinner" /> : 'Upload'}
+                {isLoading || isSubmitting ? <div className="spinner" /> : 'Upload'}
             </Button>
         </form>
     );
