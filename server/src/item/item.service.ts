@@ -8,7 +8,8 @@ import {
   type ItemListQuery,
   type ItemPage,
   type ItemSortOrder,
-  type ItemQuantitySortField
+  type ItemQuantitySortField,
+  CreateItemRequest
 } from './item.schema.js';
 import { asMoney, escapeLike } from '@/shared/utils.js';
 
@@ -204,5 +205,18 @@ export const updateItem = async (id: Item['id'], data: Partial<Item>): Promise<I
   return ItemSchema.parse({
     ...updatedItem,
     allocated_cost: asMoney(updatedItem.allocated_cost)
+  });
+};
+
+export const createItem = async (data: CreateItemRequest): Promise<Item> => {
+  const newitem = await db.orm.public.Item.create({
+    ...data,
+    allocated_cost: data.allocated_cost.toFixed(2)
+  });
+
+  if (newitem === null) throw new Error('Failed to create item');
+  return ItemSchema.parse({
+    ...newitem,
+    allocated_cost: asMoney(newitem.allocated_cost)
   });
 };

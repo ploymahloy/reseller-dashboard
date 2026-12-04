@@ -68,7 +68,6 @@ export type UpdateItemRequest = z.infer<typeof UpdateItemRequestSchema>;
 
 export const CreateItemRequest = ItemSchema.omit({
   id: true,
-  acquisition_id: true,
   created_at: true,
   updated_at: true
 });

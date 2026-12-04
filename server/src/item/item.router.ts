@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
-import { getItems, getItemQuantities, updateItem } from './item.service.js';
-import { ItemListQuerySchema, ItemQuantityQuerySchema, UpdateItemRequestSchema } from './item.schema.js';
+import { getItems, getItemQuantities, updateItem, createItem } from './item.service.js';
+import { ItemListQuerySchema, ItemQuantityQuerySchema, UpdateItemRequestSchema, CreateItemRequest } from './item.schema.js';
 
 export const itemRouter = Router();
 
@@ -47,5 +47,16 @@ itemRouter.patch('/:id', async (req: Request, res: Response) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Failed to update item.' });
+  }
+});
+
+itemRouter.post('/', async (req: Request, res: Response) => {
+  try {
+    const data = CreateItemRequest.parse(req.body);
+    const item = await createItem(data);
+    res.status(200).json(item);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Failed to create item.' });
   }
 });

@@ -6,16 +6,18 @@ import { cx } from "@/utils";
 import { request } from "@/api/request";
 import type { Acquisition } from "@server/acquisition/acquisition.schema";
 import type { CreateSupplierRequest, Supplier } from "@server/supplier/supplier.schema";
+import type { Item } from "@server/item/item.schema";
 
 const UploadType = {
     Acquisition: "acquisition",
+    Item: "item",
     Supplier: "supplier"
 } as const;
 
 type UploadType = (typeof UploadType)[keyof typeof UploadType];
 
 const AcquisitionForm = () => {
-    const [formData, setFormData] = useState<Acquisition | null>(null);
+    const [formData, setFormData] = useState<Acquisition | null>(null); // TODO: useState<CreateAcquisitionRequest | null>
     const [suppliers, setSuppliers] = useState<string[]>([]);
     const [supplierName, setSupplierName] = useState<Supplier['name'] | ''>('');
 
@@ -132,6 +134,75 @@ const AcquisitionForm = () => {
     );
 };
 
+const ItemForm = () => {
+    const [formData, setFormData] = useState<Partial<Item> | null>(null);
+    const [itemCondition, setItemCondition] = useState<Item['condition'] | ''>('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState<Error | null>(null);
+
+    useEffect(() => {
+        if (formData === null) return;
+
+        return request<Item>(`/items`, {
+            method: 'POST',
+            body: formData,
+            setLoading: setIsSubmitting,
+        }).then((result) => {
+            if (!result.ok) {
+                setSubmitError(result.error);
+                return;
+            }
+
+            setSubmitError(null);
+        });
+    }, [formData]);
+
+    const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
+        const formData = new FormData(event.currentTarget);
+        const data = Object.fromEntries(formData);
+
+        setFormData({
+            acquisition_id: Number(data.acquisition_id),
+            name: String(data.name),
+            sku: String(data.sku),
+            condition: String(data.condition) as Item['condition'],
+            allocated_cost: Number(data.allocated_cost)
+        });
+    };
+
+    return (
+        <form onSubmit={handleSubmit}>
+            <Field className="mb-2">
+                <TextField label="Acquisition ID" name="acquisition_id" required />
+            </Field>
+            <Field className="mb-2">
+                <TextField label="Item name" name="name" required />
+            </Field>
+            <Field className="mb-2">
+                <TextField label="SKU" name="sku" required />
+            </Field>
+            <Field className="mb-2">
+                <Select label="Condition" name="condition" value={itemCondition} onChange={(event) => setItemCondition(event.target.value as Item['condition'])} required>
+                    <option value="" disabled>Select</option>
+                    <option value="new">New</option>
+                    <option value="like_new">Like New</option>
+                    <option value="refurbished">Refurbished</option>
+                    <option value="used_good">Used - Good</option>
+                    <option value="used_fair">Used - Fair</option>
+                    <option value="salvage">Salvage</option>
+                </Select>
+            </Field>
+            <Field className="mb-2">
+                <TextField label="Allocated cost" name="allocated_cost" required />
+            </Field>
+            {submitError && <FieldError className="mb-2">{submitError.message}</FieldError>}
+            <Button type="submit" className="w-full">
+                {isSubmitting ? <div className="spinner" /> : 'Upload'}
+            </Button>
+        </form>
+    );
+};
+
 const SupplierForm = () => {
     const [formData, setFormData] = useState<CreateSupplierRequest | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -188,10 +259,12 @@ export const UploadForm = () => {
                 >
                     <option value="" disabled>Select</option>
                     <option value={UploadType.Acquisition}>Acquisition</option>
+                    <option value={UploadType.Item}>Item</option>
                     <option value={UploadType.Supplier}>Supplier</option>
                 </Select>
             )}
             {uploadType === UploadType.Acquisition && <AcquisitionForm />}
+            {uploadType === UploadType.Item && <ItemForm />}
             {uploadType === UploadType.Supplier && <SupplierForm />}
         </>
     );
