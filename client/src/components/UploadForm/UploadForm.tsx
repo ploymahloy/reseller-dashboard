@@ -157,7 +157,6 @@ const SupplierForm = () => {
     }, [formData]);
 
     const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
-        event.preventDefault();
         const data = new FormData(event.currentTarget);
         const name = String(data.get('supplier_name') ?? '').trim();
         setFormData({ name });
