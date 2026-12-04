@@ -247,8 +247,13 @@ const SupplierForm = () => {
     );
 };
 
-export const UploadForm = () => {
+export const UploadForm = ({ open }: { open: boolean }) => {
     const [uploadType, setUploadType] = useState<UploadType | ''>('');
+
+    useEffect(() => {
+        if (!open) setUploadType('');
+    }, [open]);
+
     return (
         <>
             {uploadType === '' && (

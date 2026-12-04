@@ -34,10 +34,10 @@ export const Navbar = () => {
                 <DialogBody>
                     <DialogTitle className="text-center text-3xl sm:text-2xl">Upload</DialogTitle>
                     <DialogDescription>
-                        <UploadForm />
+                        <UploadForm open={isUploadDialogOpen} />
                     </DialogDescription>
                 </DialogBody>
-            </Dialog >
+            </Dialog>
             <TopBar wordmark="Reseller Dashboard" label="Primary" actions={actionButton}>
                 <RoutedNavItem to="/inventory" end>
                     Inventory
