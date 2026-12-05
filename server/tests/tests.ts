@@ -2,6 +2,7 @@ import { SqlQueryError } from '@prisma/orm-family-sql/errors';
 
 import { CreateAcquisitionRequest } from '@/acquisition/acquisition.schema.js';
 import { createAcquisition, getAcquisitions } from '@/acquisition/acquisition.service.js';
+import { LINE_TOTALS_EXCEED_LANDED_COST, LINE_TOTALS_LEAVE_A_SHORTFALL } from '@/item/allocate.js';
 import { ItemListQuerySchema, UpdateItemRequestSchema } from '@/item/item.schema.js';
 import { expandItemLines, getItemQuantities, getItems, updateItem } from '@/item/item.service.js';
 import { db, type Tx } from '@/prisma/db.js';
@@ -650,12 +651,12 @@ try {
     check('a total quantity over the cap fails validation', !overCap.success);
     const atCap = CreateAcquisitionRequest.safeParse({
       ...bulkRequest,
-      items: [{ ...lineBase, sku: skuBulk, quantity: 500, allocated_cost: 1 }]
+      items: [{ ...lineBase, sku: skuBulk, quantity: 500, allocated_cost: 40 }]
     });
     check('a total quantity at the cap passes validation', atCap.success);
     const defaultQuantity = CreateAcquisitionRequest.safeParse({
       ...bulkRequest,
-      items: [{ ...lineBase, sku: skuBulk, allocated_cost: 1 }]
+      items: [{ ...lineBase, sku: skuBulk, allocated_cost: 40 }]
     });
     check(
       'a line without a quantity defaults to 1',
@@ -667,6 +668,7 @@ try {
     try {
       await createAcquisition({
         ...bulkRequest,
+        purchase_price: 4,
         notes: failingNote,
         items: [
           { ...lineBase, sku: skuBulkFail, quantity: 2, allocated_cost: 5 },
@@ -683,6 +685,82 @@ try {
     check('a failing item leaves no acquisition behind', !afterFailure.acquisitions.some((row) => row.notes === failingNote));
     const failedQuantity = (await getItemQuantities()).find((row) => row.sku === skuBulkFail);
     check('a failing item leaves no earlier items behind', failedQuantity === undefined, failedQuantity);
+
+    const even = await createAcquisition({
+      ...bulkRequest,
+      purchase_price: 10,
+      freight_cost: 2.5,
+      notes: `alloc-even-${stamp}`,
+      items: [
+        { ...lineBase, sku: `${skuBulk}-even-a`, quantity: 1 },
+        { ...lineBase, sku: `${skuBulk}-even-b`, quantity: 1 }
+      ]
+    });
+    const evenCents = Math.round(even.items.reduce((total, item) => total + item.allocated_cost, 0) * 100);
+    check(
+      'createAcquisition splits purchase price and freight evenly across blank lines',
+      even.items.map((item) => item.allocated_cost).join() === '6.25,6.25' && evenCents === 1250,
+      even.items.map((item) => item.allocated_cost)
+    );
+
+    const mixed = await createAcquisition({
+      ...bulkRequest,
+      purchase_price: 10,
+      freight_cost: 0,
+      notes: `alloc-mixed-${stamp}`,
+      items: [
+        { ...lineBase, sku: `${skuBulk}-mixed-explicit`, quantity: 1, allocated_cost: 3.33 },
+        { ...lineBase, sku: `${skuBulk}-mixed-a`, quantity: 1 },
+        { ...lineBase, sku: `${skuBulk}-mixed-b`, quantity: 1 }
+      ]
+    });
+    check(
+      'createAcquisition keeps an explicit line and gives leftover cents to the earliest blank units',
+      mixed.items.map((item) => item.allocated_cost).join() === '3.33,3.34,3.33',
+      mixed.items.map((item) => item.allocated_cost)
+    );
+
+    const explicitZero = await createAcquisition({
+      ...bulkRequest,
+      purchase_price: 10,
+      freight_cost: 0,
+      notes: `alloc-zero-${stamp}`,
+      items: [
+        { ...lineBase, sku: `${skuBulk}-zero`, quantity: 1, allocated_cost: 0 },
+        { ...lineBase, sku: `${skuBulk}-rest`, quantity: 1 }
+      ]
+    });
+    check(
+      'an explicit zero stays zero and the blank line takes the landed cost',
+      explicitZero.items.map((item) => item.allocated_cost).join() === '0,10',
+      explicitZero.items.map((item) => item.allocated_cost)
+    );
+
+    const issueMessages = (result: ReturnType<typeof CreateAcquisitionRequest.safeParse>) =>
+      result.success ? [] : result.error.issues.map((issue) => issue.message);
+
+    const overAllocated = CreateAcquisitionRequest.safeParse({
+      ...bulkRequest,
+      purchase_price: 10,
+      freight_cost: 2.5,
+      items: [{ ...lineBase, sku: skuBulk, quantity: 1, allocated_cost: 13 }]
+    });
+    check(
+      'line totals above purchase price plus freight fail validation',
+      issueMessages(overAllocated).includes(LINE_TOTALS_EXCEED_LANDED_COST),
+      issueMessages(overAllocated)
+    );
+
+    const shortfall = CreateAcquisitionRequest.safeParse({
+      ...bulkRequest,
+      purchase_price: 10,
+      items: [{ ...lineBase, sku: skuBulk, quantity: 1, allocated_cost: 4 }]
+    });
+    check(
+      'line totals below the landed cost fail when every line has a total',
+      issueMessages(shortfall).includes(LINE_TOTALS_LEAVE_A_SHORTFALL),
+      issueMessages(shortfall)
+    );
 
     throw new RollbackCheck();
   });

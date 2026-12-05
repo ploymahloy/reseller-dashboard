@@ -79,8 +79,11 @@ export type CreateItemRequest = z.infer<typeof CreateItemRequest>;
 export const MAX_ITEMS_PER_ACQUISITION = 500;
 
 export const AcquisitionItemLine = CreateItemRequest
-  .omit({ acquisition_id: true })
-  .extend({ quantity: z.number().int().min(1).max(MAX_ITEMS_PER_ACQUISITION).default(1) });
+  .omit({ acquisition_id: true, allocated_cost: true })
+  .extend({
+    quantity: z.number().int().min(1).max(MAX_ITEMS_PER_ACQUISITION).default(1),
+    allocated_cost: z.number().nonnegative({ error: 'Allocated cost cannot be negative.' }).optional()
+  });
 
 export type AcquisitionItemLine = z.infer<typeof AcquisitionItemLine>;
 

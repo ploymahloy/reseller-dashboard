@@ -1,3 +1,4 @@
+import { type AllocatedLine } from '@/item/allocate.js';
 import { db, Tx } from '@/prisma/db.js';
 
 import {
@@ -222,7 +223,10 @@ export const createItem = async (data: CreateItemRequest): Promise<Item> => {
   });
 };
 
-export const expandItemLines = (lines: AcquisitionItemLine[], acquisitionId: number): CreateItemRequest[] =>
+export const expandItemLines = (
+  lines: ReadonlyArray<AllocatedLine<AcquisitionItemLine>>,
+  acquisitionId: number
+): CreateItemRequest[] =>
   lines.flatMap(({ quantity, allocated_cost: lineTotal, ...fields }) => {
     const totalCents = Math.round(lineTotal * 100);
     const baseCents = Math.floor(totalCents / quantity);

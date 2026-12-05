@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { allocateAcquisitionCosts, AllocationError } from '@/item/allocate.js';
 import { AcquisitionItemLine, MAX_ITEMS_PER_ACQUISITION } from '@/item/item.schema.js';
 import { JsonPrimitiveSchema, SafeCoercedDateSchema, SortOrder } from '@/shared/schema.js';
 import { SupplierName } from '@/supplier/supplier.schema.js';
@@ -36,7 +37,18 @@ export const CreateAcquisitionRequest = Acquisition.omit({
 }).refine(
   (body) => (body.items ?? []).reduce((total, line) => total + line.quantity, 0) <= MAX_ITEMS_PER_ACQUISITION,
   { error: `An acquisition cannot have more than ${MAX_ITEMS_PER_ACQUISITION} items in total.`, path: ['items'] }
-);
+).superRefine((body, ctx) => {
+  try {
+    allocateAcquisitionCosts(body.purchase_price, body.freight_cost ?? 0, body.items ?? []);
+  } catch (error) {
+    if (!(error instanceof AllocationError)) throw error;
+    ctx.addIssue({
+      code: 'custom',
+      message: error.message,
+      path: ['items']
+    });
+  }
+});
 
 export type CreateAcquisitionRequest = z.infer<typeof CreateAcquisitionRequest>;
 

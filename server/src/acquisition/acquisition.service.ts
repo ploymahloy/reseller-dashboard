@@ -1,3 +1,4 @@
+import { allocateAcquisitionCosts } from '@/item/allocate.js';
 import { createItems, expandItemLines } from '@/item/item.service.js';
 import { db, type Tx } from '@/prisma/db.js';
 
@@ -56,7 +57,8 @@ export const createAcquisition = async (body: CreateAcquisitionRequest) => {
   return db.transaction(async (tx) => {
     const supplierName = await getSupplierName(tx, body.supplier_name);
     const acquisition = await insertAcquisition(tx, body, supplierName);
-    const items = await createItems(tx, expandItemLines(body.items ?? [], acquisition.id));
+    const pricedLines = allocateAcquisitionCosts(body.purchase_price, body.freight_cost ?? 0, body.items ?? []);
+    const items = await createItems(tx, expandItemLines(pricedLines, acquisition.id));
     return { ...acquisition, items };
   });
 };

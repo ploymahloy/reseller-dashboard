@@ -1,6 +1,7 @@
 import { SqlQueryError } from '@prisma/orm-family-sql/errors';
 import { Router, type Request, type Response } from 'express';
 
+import { AllocationError } from '@/item/allocate.js';
 import { isSupplierNotFoundError } from '@/supplier/supplier.service.js';
 import { AcquisitionListQuerySchema, CreateAcquisitionRequest } from './acquisition.schema.js';
 import { createAcquisition, getAcquisitions } from './acquisition.service.js';
@@ -29,6 +30,11 @@ acquisitionRouter.post('/', async (req: Request, res: Response) => {
     const created = await createAcquisition(parsed.data);
     res.status(201).json(created);
   } catch (error) {
+    if (error instanceof AllocationError) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+
     if (isSupplierNotFoundError(error)) {
       res.status(404).json({ error: 'Supplier does not exist.' });
       return;
