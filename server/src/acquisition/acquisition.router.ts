@@ -2,14 +2,15 @@ import { SqlQueryError } from '@prisma/orm-family-sql/errors';
 import { Router, type Request, type Response } from 'express';
 
 import { isSupplierNotFoundError } from '@/supplier/supplier.service.js';
-import { CreateAcquisitionRequest } from './acquisition.schema.js';
+import { AcquisitionListQuerySchema, CreateAcquisitionRequest } from './acquisition.schema.js';
 import { createAcquisition, getAcquisitions } from './acquisition.service.js';
 
 export const acquisitionRouter = Router();
 
-acquisitionRouter.get('/', async (_req: Request, res: Response) => {
+acquisitionRouter.get('/', async (req: Request, res: Response) => {
   try {
-    const page = await getAcquisitions();
+    const query = AcquisitionListQuerySchema.parse(req.query);
+    const page = await getAcquisitions(query);
     res.status(200).json(page);
   } catch (error) {
     console.error(error);

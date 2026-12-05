@@ -2,7 +2,7 @@ import { type JSX, useEffect, useState } from "react";
 
 import { request } from "@/api/request";
 import { type Acquisition, type ManifestJsonb } from "@server/acquisition/acquisition.schema";
-import { Button, Icon, FileIcon, SpinnerIcon, Table, type Column, Dialog, DialogBody, DialogDescription, DialogTitle } from "@/components";
+import { Button, Icon, FileIcon, SpinnerIcon, Table, type Column, type TableSort, Dialog, DialogBody, DialogDescription, DialogTitle } from "@/components";
 import { formatCost } from "@server/shared/utils";
 
 const columns: Array<Column<Acquisition>> = [
@@ -49,9 +49,18 @@ export const AcquisitionsPage = () => {
   // Request states
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const [sort, setSort] = useState<TableSort | undefined>(undefined);
 
   useEffect(() => {
-    return request<Acquisition[]>(`/acquisitions`, { setLoading: setIsLoading }).then((result) => {
+    const params = new URLSearchParams();
+
+    if (sort) {
+      params.set("sort", sort.columnId);
+      params.set("order", sort.order);
+    }
+
+    const query = params.toString();
+    return request<Acquisition[]>(`/acquisitions${query ? `?${query}` : ""}`, { setLoading: setIsLoading }).then((result) => {
       if (!result.ok) {
         setData([]);
         setError(result.error);
@@ -61,7 +70,7 @@ export const AcquisitionsPage = () => {
       setData(result.data);
       setError(null);
     });
-  }, []);
+  }, [sort]);
 
   const spinnerOrMessage: JSX.Element =
     isLoading
@@ -96,6 +105,10 @@ export const AcquisitionsPage = () => {
           empty={spinnerOrMessage}
           getRowKey={(acquisition) => acquisition.id}
           rows={data}
+          sort={sort}
+          onSort={({ columnId, order }) => {
+            setSort({ columnId, order });
+          }}
         />
       </div>
     </>

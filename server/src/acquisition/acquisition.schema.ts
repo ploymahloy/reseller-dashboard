@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { AcquisitionItemLine, MAX_ITEMS_PER_ACQUISITION } from '@/item/item.schema.js';
-import { JsonPrimitiveSchema, SafeCoercedDateSchema } from '@/shared/schema.js';
+import { JsonPrimitiveSchema, SafeCoercedDateSchema, SortOrder } from '@/shared/schema.js';
 import { SupplierName } from '@/supplier/supplier.schema.js';
 
 export const ManifestRowSchema = z.record(z.string().min(1), JsonPrimitiveSchema.optional());
@@ -39,3 +39,13 @@ export const CreateAcquisitionRequest = Acquisition.omit({
 );
 
 export type CreateAcquisitionRequest = z.infer<typeof CreateAcquisitionRequest>;
+
+export const AcquisitionSortField = Acquisition.keyof();
+export type AcquisitionSortField = z.infer<typeof AcquisitionSortField>;
+
+export const AcquisitionListQuerySchema = z.object({
+  sort: AcquisitionSortField.optional(),
+  order: SortOrder.optional()
+});
+
+export type AcquisitionListQuery = z.infer<typeof AcquisitionListQuerySchema>;

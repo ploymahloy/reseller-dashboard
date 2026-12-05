@@ -2,7 +2,8 @@ import { createItems, expandItemLines } from '@/item/item.service.js';
 import { db, type Tx } from '@/prisma/db.js';
 
 import { getSupplierName } from '@/supplier/supplier.service.js';
-import type { CreateAcquisitionRequest } from './acquisition.schema.js';
+import type { SortOrder } from '@/shared/schema.js';
+import type { AcquisitionListQuery, CreateAcquisitionRequest } from './acquisition.schema.js';
 import { asMoney } from '@/shared/utils.js';
 
 const money = (value: number) => value.toFixed(2);
@@ -43,4 +44,53 @@ export const createAcquisition = async (body: CreateAcquisitionRequest) => {
   });
 };
 
-export const getAcquisitions = async () => db.orm.public.Acquisition.all();
+const direction = <Result>(column: { asc(): Result; desc(): Result }, order: SortOrder): Result =>
+  order === 'desc' ? column.desc() : column.asc();
+
+const sortAcquisitions = (
+  query: typeof db.orm.public.Acquisition,
+  sort: AcquisitionListQuery['sort'],
+  order: SortOrder
+): typeof db.orm.public.Acquisition => {
+  switch (sort) {
+    case 'supplier_name':
+      return query
+        .orderBy((acquisition) => direction(acquisition.supplier_name, order))
+        .orderBy((acquisition) => direction(acquisition.id, order));
+    case 'purchase_date':
+      return query
+        .orderBy((acquisition) => direction(acquisition.purchase_date, order))
+        .orderBy((acquisition) => direction(acquisition.id, order));
+    case 'purchase_price':
+      return query
+        .orderBy((acquisition) => direction(acquisition.purchase_price, order))
+        .orderBy((acquisition) => direction(acquisition.id, order));
+    case 'freight_cost':
+      return query
+        .orderBy((acquisition) => direction(acquisition.freight_cost, order))
+        .orderBy((acquisition) => direction(acquisition.id, order));
+    case 'notes':
+      return query
+        .orderBy((acquisition) => direction(acquisition.notes, order))
+        .orderBy((acquisition) => direction(acquisition.id, order));
+    case 'created_at':
+      return query
+        .orderBy((acquisition) => direction(acquisition.created_at, order))
+        .orderBy((acquisition) => direction(acquisition.id, order));
+    case 'updated_at':
+      return query
+        .orderBy((acquisition) => direction(acquisition.updated_at, order))
+        .orderBy((acquisition) => direction(acquisition.id, order));
+    case 'id':
+      return query.orderBy((acquisition) => direction(acquisition.id, order));
+    default:
+      return query
+        .orderBy((acquisition) => direction(acquisition.id, order))
+        .orderBy((acquisition) => direction(acquisition.created_at, order));
+  }
+};
+
+export const getAcquisitions = async (filter: AcquisitionListQuery = {}) => {
+  const query = sortAcquisitions(db.orm.public.Acquisition, filter.sort, filter.order ?? 'asc');
+  return query.all();
+};
