@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import { SortOrder } from '@server/shared/schema'
 import { cx } from '@/utils/cx'
@@ -46,6 +46,12 @@ export type TableProps<Row> = {
   onFilter?: (filter: TableFilter) => void
 }
 
+type TableLayout = 'stacked' | 'table'
+
+const DEFAULT_COLUMN_WIDTH = 120
+/** Horizontal padding applied in table mode (`p-8` → 2rem each side). */
+const TABLE_PADDING_X = 64
+
 const sortOptionValue = (columnId: string, order: SortOrder): string => `${columnId}:${order}`
 
 const sortFromOption = (value: string): TableSort | undefined => {
@@ -74,6 +80,15 @@ const ariaSortFor = (columnId: string, sort: TableSort | undefined): 'ascending'
   return sort.order === 'asc' ? 'ascending' : 'descending'
 }
 
+const parseColumnWidth = (width: string | undefined): number => {
+  if (!width) return DEFAULT_COLUMN_WIDTH
+  const parsed = Number.parseFloat(width)
+  return Number.isFinite(parsed) ? parsed : DEFAULT_COLUMN_WIDTH
+}
+
+const requiredTableWidth = (columns: Array<{ width?: string }>): number =>
+  columns.reduce((sum, column) => sum + parseColumnWidth(column.width), 0) + TABLE_PADDING_X
+
 export const Table = <Row,>({
   columns,
   rows,
@@ -87,17 +102,44 @@ export const Table = <Row,>({
 }: TableProps<Row>) => {
   const captionId = useId()
   const sortId = useId()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [layout, setLayout] = useState<TableLayout>('stacked')
   const [isFilterDialogOpen, setFilterDialogOpen] = useState(false)
   const filterColumns = columns.filter((column) => column.filter)
   const sortedColumn = columns.find((column) => column.id === sort?.columnId)
   const sortStatus = sort
     ? `Sorted by ${columnLabel(sortedColumn?.header ?? sort.columnId, sort.columnId)}, ${sort.order === 'asc' ? 'ascending' : 'descending'}`
     : ''
+  const requiredWidth = requiredTableWidth(columns)
+
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+
+    const measure = () => {
+      setLayout(root.clientWidth >= requiredWidth ? 'table' : 'stacked')
+    }
+
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [requiredWidth])
 
   return (
-    <div className="@container w-full min-w-0 max-w-full rounded-lg bg-surface @3xl:p-8">
+    <div
+      ref={rootRef}
+      data-layout={layout}
+      className={cx(
+        'group @container w-full min-w-0 max-w-full overflow-x-hidden rounded-lg bg-surface',
+        'data-[layout=table]:p-8',
+      )}
+    >
       <div className="flex flex-col sm:gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 id={captionId} className="m-0 py-3 text-center sm:text-left text-heading @3xl:px-4">
+        <h1
+          id={captionId}
+          className="m-0 py-3 text-center text-heading sm:text-left group-data-[layout=table]:px-4"
+        >
           {caption}
         </h1>
         <div className="flex w-full items-center gap-2 sm:w-auto sm:justify-end">
@@ -224,17 +266,17 @@ export const Table = <Row,>({
       <table
         role="table"
         aria-labelledby={captionId}
-        className="block w-full font-sans text-body text-fg @3xl:table @3xl:table-fixed @3xl:border-collapse"
+        className="block w-full font-sans text-body text-fg group-data-[layout=table]:table group-data-[layout=table]:table-fixed group-data-[layout=table]:border-collapse"
       >
-        <colgroup className="hidden @3xl:table-column-group">
+        <colgroup className="hidden group-data-[layout=table]:table-column-group">
           {columns.map((column) => (
             <col key={column.id} style={{ width: column.width }} />
           ))}
         </colgroup>
-        <thead role="rowgroup" className="block @3xl:table-header-group">
+        <thead role="rowgroup" className="block group-data-[layout=table]:table-header-group">
           <tr
             role="row"
-            className="sr-only border-b border-border text-label text-fg-muted @3xl:not-sr-only @3xl:table-row"
+            className="sr-only border-b border-border text-label text-fg-muted group-data-[layout=table]:not-sr-only group-data-[layout=table]:table-row"
           >
             {columns.map((column) => {
               const alignRight = column.align === 'right'
@@ -252,15 +294,15 @@ export const Table = <Row,>({
             })}
           </tr>
         </thead>
-        <tbody role="rowgroup" className="block @3xl:table-row-group">
+        <tbody role="rowgroup" className="block group-data-[layout=table]:table-row-group">
           {rows.length === 0 ? (
-            <tr role="row" className="block @3xl:table-row">
+            <tr role="row" className="block group-data-[layout=table]:table-row">
               <td
                 role="cell"
                 colSpan={columns.length}
                 aria-colspan={columns.length}
                 aria-live="polite"
-                className="block px-0 py-6 text-center text-fg-muted @3xl:table-cell @3xl:px-4"
+                className="block px-0 py-6 text-center text-fg-muted group-data-[layout=table]:table-cell group-data-[layout=table]:px-4"
               >
                 {empty}
               </td>
@@ -270,7 +312,7 @@ export const Table = <Row,>({
               <tr
                 key={getRowKey(row)}
                 role="row"
-                className="block border-b border-border py-1 @3xl:table-row @3xl:py-0"
+                className="block border-b border-border py-1 group-data-[layout=table]:table-row group-data-[layout=table]:py-0"
               >
                 {columns.map((column) => (
                   <td
@@ -278,17 +320,17 @@ export const Table = <Row,>({
                     role="cell"
                     className={cx(
                       'flex min-w-0 items-baseline justify-between gap-3 py-2',
-                      '@3xl:table-cell @3xl:px-4 @3xl:py-3',
+                      'group-data-[layout=table]:table-cell group-data-[layout=table]:px-4 group-data-[layout=table]:py-3',
                       column.align === 'right'
-                        ? '@3xl:text-right @3xl:tabular-nums'
+                        ? 'group-data-[layout=table]:text-right group-data-[layout=table]:tabular-nums'
                         : column.align === 'center'
-                          ? '@3xl:text-center'
-                          : '@3xl:text-left',
+                          ? 'group-data-[layout=table]:text-center'
+                          : 'group-data-[layout=table]:text-left',
                     )}
                   >
                     <span
                       aria-hidden="true"
-                      className="min-w-0 text-label text-fg-muted wrap-break-word @3xl:hidden"
+                      className="min-w-0 text-label text-fg-muted wrap-break-word group-data-[layout=table]:hidden"
                     >
                       {column.header}
                     </span>
