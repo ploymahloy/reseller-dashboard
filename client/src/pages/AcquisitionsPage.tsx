@@ -8,7 +8,7 @@ import { formatCost } from "@server/shared/utils";
 const columns: Array<Column<Acquisition>> = [
   { id: "supplier_name", header: "Supplier Name", cell: (acquisition) => acquisition.supplier_name },
   { id: "purchase_date", header: "Purchase Date", width: "120px", cell: (acquisition) => acquisition.purchase_date },
-  { id: "purchase_price", header: "Purchase Price", align: "right", width: "120px", cell: (acquisition) => formatCost(acquisition.purchase_price) },
+  { id: "purchase_price", header: "Purchase Price", align: "right", width: "130px", cell: (acquisition) => formatCost(acquisition.purchase_price) },
   { id: "freight_cost", header: "Freight Cost", align: "right", width: "120px", cell: (acquisition) => formatCost(acquisition.freight_cost) },
   { id: "notes", header: "Notes", cell: (acquisition) => acquisition.notes ?? "" }
 ];
