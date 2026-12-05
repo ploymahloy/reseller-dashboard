@@ -3,11 +3,25 @@ import { db, type Tx } from '@/prisma/db.js';
 
 import { getSupplierName } from '@/supplier/supplier.service.js';
 import type { SortOrder } from '@/shared/schema.js';
-import type { AcquisitionListQuery, CreateAcquisitionRequest } from './acquisition.schema.js';
-import { asMoney } from '@/shared/utils.js';
+import {
+  Acquisition,
+  type AcquisitionListQuery,
+  type AcquisitionPage,
+  type CreateAcquisitionRequest
+} from './acquisition.schema.js';
+import { asMoney, escapeLike } from '@/shared/utils.js';
 
 const money = (value: number) => value.toFixed(2);
 const purchaseDate = (value: Date) => value.toISOString().slice(0, 10);
+
+const asAcquisitions = (rows: ReadonlyArray<{ purchase_price: string; freight_cost: string }>): Acquisition[] =>
+  rows.map((row) =>
+    Acquisition.parse({
+      ...row,
+      purchase_price: asMoney(row.purchase_price),
+      freight_cost: asMoney(row.freight_cost)
+    })
+  );
 
 const manifestJson = (rows: CreateAcquisitionRequest['manifest']) => {
   if (rows == null) return null;
@@ -90,7 +104,65 @@ const sortAcquisitions = (
   }
 };
 
-export const getAcquisitions = async (filter: AcquisitionListQuery = {}) => {
-  const query = sortAcquisitions(db.orm.public.Acquisition, filter.sort, filter.order ?? 'asc');
-  return query.all();
+export const getAcquisitions = async (filter: AcquisitionListQuery = {}): Promise<AcquisitionPage> => {
+  let query = db.orm.public.Acquisition;
+
+  const id = filter.id;
+  if (id !== undefined) query = query.where((acquisition) => acquisition.id.eq(id));
+
+  const supplierName = filter.supplier_name;
+  if (supplierName !== undefined) {
+    query = query.where((acquisition) => acquisition.supplier_name.ilike(`%${escapeLike(supplierName)}%`));
+  }
+
+  const purchaseDateFilter = filter.purchase_date;
+  if (purchaseDateFilter !== undefined) {
+    const start = purchaseDate(purchaseDateFilter);
+    const endDate = new Date(purchaseDateFilter);
+    endDate.setUTCDate(endDate.getUTCDate() + 1);
+    const end = purchaseDate(endDate);
+    query = query
+      .where((acquisition) => acquisition.purchase_date.gte(start))
+      .where((acquisition) => acquisition.purchase_date.lt(end));
+  }
+
+  const notes = filter.notes;
+  if (notes !== undefined) query = query.where((acquisition) => acquisition.notes.ilike(`%${escapeLike(notes)}%`));
+
+  const highest = await query.aggregate((agg) => ({
+    highest_purchase_price: agg.max('purchase_price'),
+    highest_freight_cost: agg.max('freight_cost')
+  }));
+
+  const highestPurchasePrice = highest.highest_purchase_price === null ? 0 : asMoney(highest.highest_purchase_price);
+  const highestFreightCost = highest.highest_freight_cost === null ? 0 : asMoney(highest.highest_freight_cost);
+
+  const purchasePrice = filter.purchase_price;
+  if (purchasePrice !== undefined) {
+    query = query.where((acquisition) => acquisition.purchase_price.gte(purchasePrice.toFixed(2)));
+  }
+
+  const purchasePriceMax = filter.purchase_price_max;
+  if (purchasePriceMax !== undefined) {
+    query = query.where((acquisition) => acquisition.purchase_price.lte(purchasePriceMax.toFixed(2)));
+  }
+
+  const freightCost = filter.freight_cost;
+  if (freightCost !== undefined) {
+    query = query.where((acquisition) => acquisition.freight_cost.gte(freightCost.toFixed(2)));
+  }
+
+  const freightCostMax = filter.freight_cost_max;
+  if (freightCostMax !== undefined) {
+    query = query.where((acquisition) => acquisition.freight_cost.lte(freightCostMax.toFixed(2)));
+  }
+
+  const sorted = sortAcquisitions(query, filter.sort, filter.order ?? 'asc');
+  const rows = await sorted.all();
+
+  return {
+    acquisitions: asAcquisitions(rows),
+    highest_purchase_price: highestPurchasePrice,
+    highest_freight_cost: highestFreightCost
+  };
 };

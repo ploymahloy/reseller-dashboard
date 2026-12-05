@@ -43,9 +43,28 @@ export type CreateAcquisitionRequest = z.infer<typeof CreateAcquisitionRequest>;
 export const AcquisitionSortField = Acquisition.keyof();
 export type AcquisitionSortField = z.infer<typeof AcquisitionSortField>;
 
-export const AcquisitionListQuerySchema = z.object({
+export const AcquisitionFilterSchema = z.object({
+  id: z.coerce.number().optional(),
+  supplier_name: z.string().trim().min(1).optional(),
+  purchase_date: Acquisition.shape.purchase_date.optional(),
+  purchase_price: z.coerce.number().nonnegative().optional(),
+  purchase_price_max: z.coerce.number().nonnegative().optional(),
+  freight_cost: z.coerce.number().nonnegative().optional(),
+  freight_cost_max: z.coerce.number().nonnegative().optional(),
+  notes: z.string().trim().min(1).optional()
+});
+
+export type AcquisitionFilter = z.infer<typeof AcquisitionFilterSchema>;
+
+export const AcquisitionListQuerySchema = AcquisitionFilterSchema.extend({
   sort: AcquisitionSortField.optional(),
   order: SortOrder.optional()
 });
 
 export type AcquisitionListQuery = z.infer<typeof AcquisitionListQuerySchema>;
+
+export type AcquisitionPage = {
+  acquisitions: Acquisition[];
+  highest_purchase_price: number;
+  highest_freight_cost: number;
+};

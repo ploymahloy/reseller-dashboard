@@ -621,7 +621,7 @@ try {
       await tx.execute(tx.raw.sql`ROLLBACK TO SAVEPOINT acquisition_items_failure`.affectedCount().build());
     }
     const afterFailure = await getAcquisitions();
-    check('a failing item leaves no acquisition behind', !afterFailure.some((row) => row.notes === failingNote));
+    check('a failing item leaves no acquisition behind', !afterFailure.acquisitions.some((row) => row.notes === failingNote));
     const failedQuantity = (await getItemQuantities()).find((row) => row.sku === skuBulkFail);
     check('a failing item leaves no earlier items behind', failedQuantity === undefined, failedQuantity);
 
