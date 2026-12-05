@@ -21,6 +21,7 @@ export type Column<Row> = {
   align?: 'left' | 'right' | 'center'
   width?: string
   filter?: ColumnFilter
+  sortable?: boolean
 }
 
 export type TableSort = {
@@ -189,7 +190,7 @@ export const Table = <Row,>({
               <option value="" disabled>
                 Sort
               </option>
-              {columns.flatMap((column) => {
+              {columns.filter((column) => column.sortable !== false).flatMap((column) => {
                 const label = columnLabel(column.header, column.id)
                 return SortOrder.options.map((order) => (
                   <option key={sortOptionValue(column.id, order)} value={sortOptionValue(column.id, order)}>
@@ -242,7 +243,7 @@ export const Table = <Row,>({
                   key={column.id}
                   role="columnheader"
                   scope="col"
-                  aria-sort={ariaSortFor(column.id, sort)}
+                  aria-sort={column.sortable === false ? undefined : ariaSortFor(column.id, sort)}
                   className={cx('px-4 py-3', alignRight ? 'text-right tabular-nums' : column.align === 'center' ? 'text-center' : 'text-left')}
                 >
                   <span className={column.align === 'center' ? 'text-center' : 'text-left'}>{column.header}</span>
