@@ -22,6 +22,7 @@ export const AcquisitionsPage = () => {
       header: "Manifest",
       align: "center",
       width: "120px",
+      sortable: false,
       cell: (acquisition) => {
         if (acquisition.manifest) {
           return (
