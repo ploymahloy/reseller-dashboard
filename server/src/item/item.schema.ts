@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { SortOrder } from '@/shared/schema.js';
+
 export const ItemCondition = z.enum(['new', 'like_new', 'refurbished', 'used_good', 'used_fair', 'salvage']);
 
 export type ItemCondition = z.infer<typeof ItemCondition>;
@@ -100,14 +102,11 @@ export type ItemFilter = z.infer<typeof ItemFilterSchema>;
 export const ItemSortField = ItemSchema.keyof();
 export type ItemSortField = z.infer<typeof ItemSortField>;
 
-export const ItemSortOrder = z.enum(['asc', 'desc']);
-export type ItemSortOrder = z.infer<typeof ItemSortOrder>;
-
 export const ItemListQuerySchema = ItemFilterSchema.extend({
   page: z.coerce.number().int().positive().optional(),
   page_size: z.coerce.number().int().positive().max(100).optional(),
   sort: ItemSortField.optional(),
-  order: ItemSortOrder.optional()
+  order: SortOrder.optional()
 });
 
 export type ItemListQuery = z.infer<typeof ItemListQuerySchema>;
@@ -127,7 +126,7 @@ export type ItemQuantitySortField = z.infer<typeof ItemQuantitySortField>;
 
 export const ItemQuantityQuerySchema = z.object({
   sortOnColumn: ItemQuantitySortField.optional(),
-  order: ItemSortOrder.optional()
+  order: SortOrder.optional()
 });
 
 export const ItemQuantitySchema = z.object({

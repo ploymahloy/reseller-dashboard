@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 
-import { ItemSortOrder } from '@server/item/item.schema'
+import { SortOrder } from '@server/shared/schema'
 import { cx } from '@/utils/cx'
 import { Button } from '@/components/Button'
 import { Dialog, DialogBody, DialogClose, DialogDescription, DialogTitle } from '@/components/Dialog'
@@ -25,7 +25,7 @@ export type Column<Row> = {
 
 export type TableSort = {
   columnId: string
-  order: ItemSortOrder
+  order: SortOrder
 }
 
 export type TableFilter = {
@@ -45,13 +45,13 @@ export type TableProps<Row> = {
   onFilter?: (filter: TableFilter) => void
 }
 
-const sortOptionValue = (columnId: string, order: ItemSortOrder): string => `${columnId}:${order}`
+const sortOptionValue = (columnId: string, order: SortOrder): string => `${columnId}:${order}`
 
 const sortFromOption = (value: string): TableSort | undefined => {
   const splitAt = value.lastIndexOf(':')
   if (splitAt <= 0) return undefined
   const columnId = value.slice(0, splitAt)
-  const order = ItemSortOrder.safeParse(value.slice(splitAt + 1))
+  const order = SortOrder.safeParse(value.slice(splitAt + 1))
   if (!order.success) return undefined
   return { columnId, order: order.data }
 }
@@ -191,7 +191,7 @@ export const Table = <Row,>({
               </option>
               {columns.flatMap((column) => {
                 const label = columnLabel(column.header, column.id)
-                return ItemSortOrder.options.map((order) => (
+                return SortOrder.options.map((order) => (
                   <option key={sortOptionValue(column.id, order)} value={sortOptionValue(column.id, order)}>
                     {`${label} ${order === 'asc' ? 'ascending' : 'descending'}`}
                   </option>

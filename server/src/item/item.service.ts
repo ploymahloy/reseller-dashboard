@@ -7,11 +7,11 @@ import {
   ItemSchema,
   type ItemListQuery,
   type ItemPage,
-  type ItemSortOrder,
   type ItemQuantitySortField,
   type AcquisitionItemLine,
   CreateItemRequest
 } from './item.schema.js';
+import { type SortOrder } from '@/shared/schema.js';
 import { asMoney, escapeLike } from '@/shared/utils.js';
 
 const DEFAULT_PAGE_SIZE = 50;
@@ -28,14 +28,14 @@ const asItems = (rows: ReadonlyArray<{ allocated_cost: string }>): Item[] =>
 const compareInOrder = <Value>(
   left: Value,
   right: Value,
-  order: ItemSortOrder,
+  order: SortOrder,
   by: (left: Value, right: Value) => number
 ) => (order === 'desc' ? by(right, left) : by(left, right));
 
-const direction = <Result>(column: { asc(): Result; desc(): Result }, order: ItemSortOrder): Result =>
+const direction = <Result>(column: { asc(): Result; desc(): Result }, order: SortOrder): Result =>
   order === 'desc' ? column.desc() : column.asc();
 
-const sortItems = (query: typeof db.orm.public.Item, sort: ItemListQuery['sort'], order: ItemSortOrder): typeof db.orm.public.Item | null => {
+const sortItems = (query: typeof db.orm.public.Item, sort: ItemListQuery['sort'], order: SortOrder): typeof db.orm.public.Item | null => {
   switch (sort) {
     case 'allocated_cost':
       return query
@@ -165,7 +165,7 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
 
 export const getItemQuantities = async (
   sortOnColumn: ItemQuantitySortField = 'sku',
-  order: ItemSortOrder = 'asc'
+  order: SortOrder = 'asc'
 ): Promise<ItemQuantity[]> => {
   const rows = await db.orm.public.Item
     .groupBy('sku')
