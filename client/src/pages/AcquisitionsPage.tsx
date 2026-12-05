@@ -3,12 +3,12 @@ import { type JSX, useEffect, useState } from "react";
 import { request } from "@/api/request";
 import { type Acquisition, type AcquisitionPage, type ManifestJsonb } from "@server/acquisition/acquisition.schema";
 import { Button, Icon, FileIcon, SpinnerIcon, Table, type Column, type TableSort, type TableFilter, Dialog, DialogBody, DialogDescription, DialogTitle } from "@/components";
-import { formatCost } from "@server/shared/utils";
+import { formatCost, formatDate } from "@server/shared/utils";
 
 const columns: Array<Column<Acquisition>> = [
   { id: "id", header: "ID", width: "80px", filter: { type: "text" }, cell: (acquisition) => acquisition.id },
   { id: "supplier_name", header: "Supplier Name", filter: { type: "text" }, cell: (acquisition) => acquisition.supplier_name },
-  { id: "purchase_date", header: "Purchase Date", width: "120px", filter: { type: "text" }, cell: (acquisition) => acquisition.purchase_date },
+  { id: "purchase_date", header: "Purchase Date", width: "190px", filter: { type: "text" }, cell: (acquisition) => formatDate(acquisition.purchase_date) },
   {
     id: "purchase_price",
     header: "Purchase Price",
