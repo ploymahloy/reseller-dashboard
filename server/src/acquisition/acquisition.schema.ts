@@ -57,6 +57,8 @@ export const AcquisitionFilterSchema = z.object({
 export type AcquisitionFilter = z.infer<typeof AcquisitionFilterSchema>;
 
 export const AcquisitionListQuerySchema = AcquisitionFilterSchema.extend({
+  page: z.coerce.number().int().positive().optional(),
+  page_size: z.coerce.number().int().positive().max(100).optional(),
   sort: AcquisitionSortField.optional(),
   order: SortOrder.optional()
 });
@@ -65,6 +67,9 @@ export type AcquisitionListQuery = z.infer<typeof AcquisitionListQuerySchema>;
 
 export type AcquisitionPage = {
   acquisitions: Acquisition[];
+  page: number;
+  page_size: number;
+  total_items: number;
   highest_purchase_price: number;
   highest_freight_cost: number;
 };

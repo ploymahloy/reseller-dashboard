@@ -2,7 +2,7 @@ import { type JSX, useEffect, useState } from "react";
 
 import { request } from "@/api/request";
 import { type Acquisition, type AcquisitionPage, type ManifestJsonb } from "@server/acquisition/acquisition.schema";
-import { Button, Icon, FileIcon, SpinnerIcon, Table, type Column, type TableSort, type TableFilter, Dialog, DialogBody, DialogDescription, DialogTitle } from "@/components";
+import { Button, Icon, FileIcon, SpinnerIcon, Pagination, Table, type Column, type TableSort, type TableFilter, Dialog, DialogBody, DialogDescription, DialogTitle } from "@/components";
 import { formatCost, formatDate } from "@server/shared/utils";
 
 const columns: Array<Column<Acquisition>> = [
@@ -31,6 +31,9 @@ const columns: Array<Column<Acquisition>> = [
 export const AcquisitionsPage = () => {
   // Data state
   const [data, setData] = useState<Acquisition[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalItems, setTotalItems] = useState(0);
   const [selectedManifest, setSelectedManifest] = useState<ManifestJsonb | null>(null);
   const [highestPurchasePrice, setHighestPurchasePrice] = useState(0);
   const [highestFreightCost, setHighestFreightCost] = useState(0);
@@ -42,7 +45,10 @@ export const AcquisitionsPage = () => {
   const [filters, setFilters] = useState<TableFilter[]>([]);
 
   useEffect(() => {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({
+      page: page.toString(),
+      page_size: pageSize.toString()
+    });
 
     if (sort) {
       params.set("sort", sort.columnId);
@@ -63,10 +69,10 @@ export const AcquisitionsPage = () => {
       if (value !== "") params.set(filter.columnId, value);
     }
 
-    const query = params.toString();
-    return request<AcquisitionPage>(`/acquisitions${query ? `?${query}` : ""}`, { setLoading: setIsLoading }).then((result) => {
+    return request<AcquisitionPage>(`/acquisitions?${params}`, { setLoading: setIsLoading }).then((result) => {
       if (!result.ok) {
         setData([]);
+        setTotalItems(0);
         setHighestPurchasePrice(0);
         setHighestFreightCost(0);
         setError(result.error);
@@ -74,11 +80,12 @@ export const AcquisitionsPage = () => {
       }
 
       setData(result.data.acquisitions);
+      setTotalItems(result.data.total_items);
       setHighestPurchasePrice(result.data.highest_purchase_price);
       setHighestFreightCost(result.data.highest_freight_cost);
       setError(null);
     });
-  }, [sort, filters]);
+  }, [page, pageSize, sort, filters]);
 
   const spinnerOrMessage: JSX.Element =
     isLoading
@@ -153,6 +160,7 @@ export const AcquisitionsPage = () => {
           filters={filters}
           onSort={({ columnId, order }) => {
             setSort({ columnId, order });
+            setPage(1);
           }}
           onFilter={(next) => {
             setFilters((current) => {
@@ -160,6 +168,17 @@ export const AcquisitionsPage = () => {
               if (next.value.trim() === "") return rest.length === current.length ? current : rest;
               return [...rest, next];
             });
+            setPage(1);
+          }}
+        />
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          totalItems={totalItems}
+          onPageChange={(page) => setPage(page)}
+          onPageSizeChange={(nextPageSize) => {
+            setPageSize(nextPageSize);
+            setPage(1);
           }}
         />
       </div>

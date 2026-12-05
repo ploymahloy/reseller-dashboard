@@ -153,6 +153,65 @@ try {
       manifest
     );
 
+    const priced = await createAcquisition({
+      supplier_name: canonical,
+      purchase_date: new Date('2026-11-21T15:00:00.000Z'),
+      purchase_price: 40,
+      freight_cost: 0,
+      notes: `page-${stamp}`
+    });
+    const firstAcquisitionId = Math.min(acquisition.id, priced.id);
+    const secondAcquisitionId = Math.max(acquisition.id, priced.id);
+    const firstAcquisitionPage = await getAcquisitions({ supplier_name: canonical, page: 1, page_size: 1 });
+    check(
+      'getAcquisitions returns the first page',
+      firstAcquisitionPage.page === 1 &&
+      firstAcquisitionPage.page_size === 1 &&
+      firstAcquisitionPage.total_items === 2 &&
+      firstAcquisitionPage.acquisitions.length === 1 &&
+      firstAcquisitionPage.acquisitions[0]?.id === firstAcquisitionId,
+      firstAcquisitionPage
+    );
+    const secondAcquisitionPage = await getAcquisitions({ supplier_name: canonical, page: 2, page_size: 1 });
+    check(
+      'getAcquisitions returns the second page',
+      secondAcquisitionPage.page === 2 &&
+      secondAcquisitionPage.page_size === 1 &&
+      secondAcquisitionPage.total_items === 2 &&
+      secondAcquisitionPage.acquisitions.length === 1 &&
+      secondAcquisitionPage.acquisitions[0]?.id === secondAcquisitionId,
+      secondAcquisitionPage
+    );
+    const emptyAcquisitionPage = await getAcquisitions({ supplier_name: canonical, page: 3, page_size: 1 });
+    check(
+      'getAcquisitions returns an empty page past the end',
+      emptyAcquisitionPage.total_items === 2 && emptyAcquisitionPage.acquisitions.length === 0,
+      emptyAcquisitionPage
+    );
+    const defaultedAcquisitionPage = await getAcquisitions({ supplier_name: canonical, page_size: 1 });
+    check(
+      'getAcquisitions defaults to the first page',
+      defaultedAcquisitionPage.page === 1 &&
+      defaultedAcquisitionPage.acquisitions.length === 1 &&
+      defaultedAcquisitionPage.acquisitions[0]?.id === firstAcquisitionId,
+      defaultedAcquisitionPage
+    );
+    const cheapAcquisitionPage = await getAcquisitions({
+      supplier_name: canonical,
+      purchase_price_max: 10.1,
+      page: 1,
+      page_size: 1
+    });
+    check(
+      'getAcquisitions reports the highest prices across every page',
+      cheapAcquisitionPage.acquisitions.length === 1 &&
+      cheapAcquisitionPage.acquisitions[0]?.id === acquisition.id &&
+      cheapAcquisitionPage.total_items === 1 &&
+      cheapAcquisitionPage.highest_purchase_price === 40 &&
+      cheapAcquisitionPage.highest_freight_cost === 2.5,
+      cheapAcquisitionPage
+    );
+
     await tx.orm.public.Item.create({
       acquisition_id: acquisition.id,
       name: 'Widget',

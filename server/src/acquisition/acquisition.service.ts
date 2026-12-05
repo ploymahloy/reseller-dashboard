@@ -11,6 +11,9 @@ import {
 } from './acquisition.schema.js';
 import { asMoney, escapeLike } from '@/shared/utils.js';
 
+const DEFAULT_PAGE_SIZE = 50;
+const MAX_PAGE_SIZE = 100;
+
 const money = (value: number) => value.toFixed(2);
 const purchaseDate = (value: Date) => value.toISOString().slice(0, 10);
 
@@ -158,10 +161,30 @@ export const getAcquisitions = async (filter: AcquisitionListQuery = {}): Promis
   }
 
   const sorted = sortAcquisitions(query, filter.sort, filter.order ?? 'asc');
-  const rows = await sorted.all();
+
+  const paginated = filter.page !== undefined || filter.page_size !== undefined;
+  if (!paginated) {
+    const acquisitions = asAcquisitions(await sorted.all());
+    return {
+      acquisitions,
+      page: 1,
+      page_size: acquisitions.length,
+      total_items: acquisitions.length,
+      highest_purchase_price: highestPurchasePrice,
+      highest_freight_cost: highestFreightCost
+    };
+  }
+
+  const page = Math.max(1, filter.page ?? 1);
+  const pageSize = Math.min(Math.max(1, filter.page_size ?? DEFAULT_PAGE_SIZE), MAX_PAGE_SIZE);
+  const counted = await query.aggregate((agg) => ({ total_items: agg.count() }));
+  const rows = await sorted.offset((page - 1) * pageSize).limit(pageSize).all();
 
   return {
     acquisitions: asAcquisitions(rows),
+    page,
+    page_size: pageSize,
+    total_items: counted.total_items,
     highest_purchase_price: highestPurchasePrice,
     highest_freight_cost: highestFreightCost
   };
