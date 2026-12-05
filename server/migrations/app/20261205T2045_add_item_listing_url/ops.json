@@ -1,0 +1,119 @@
+[
+  {
+    "id": "column.public.item.listing_url",
+    "label": "Add column \"listing_url\" to \"item\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "listing_url",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"listing_url\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "listing_url"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"listing_url\" on \"item\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"listing_url\"",
+        "sql": "ALTER TABLE \"public\".\"item\" ADD COLUMN \"listing_url\" text DEFAULT '' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"listing_url\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "listing_url"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"listing_url\" on \"item\""
+        }
+      },
+      {
+        "description": "verify column \"listing_url\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "listing_url",
+          "text"
+        ]
+      },
+      {
+        "description": "verify column \"listing_url\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "listing_url",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.item.item_listing_url_http_1852e6bf",
+    "label": "Add check constraint \"item_listing_url_http_1852e6bf\" on \"item\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "item_listing_url_http_1852e6bf",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"item_listing_url_http_1852e6bf\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "item_listing_url_http_1852e6bf",
+          "public",
+          "\"public\".\"item\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"item_listing_url_http_1852e6bf\" on \"item\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"item_listing_url_http_1852e6bf\"",
+        "sql": "ALTER TABLE \"public\".\"item\" ADD CONSTRAINT \"item_listing_url_http_1852e6bf\" CHECK (listing_url = '' OR listing_url ~ '^https?://[^[:space:]]+$')"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"item_listing_url_http_1852e6bf\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "item_listing_url_http_1852e6bf",
+          "public",
+          "\"public\".\"item\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

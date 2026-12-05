@@ -1,5 +1,6 @@
+import { SqlQueryError } from '@prisma/orm-family-sql/errors';
 import { Router, type Request, type Response } from 'express';
-import { getItems, getItemQuantities, updateItem, createItem } from './item.service.js';
+import { getItems, getItemQuantities, updateItem, createItem, ListedWithoutPriceError, ListedWithoutUrlError } from './item.service.js';
 import { ItemListQuerySchema, ItemQuantityQuerySchema, UpdateItemRequestSchema, CreateItemRequest } from './item.schema.js';
 
 export const itemRouter = Router();
@@ -38,13 +39,28 @@ itemRouter.patch('/:id', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Item ID is not a valid number.' });
     }
 
-    const data = UpdateItemRequestSchema.parse({
+    const parsed = UpdateItemRequestSchema.safeParse({
       ...(typeof req.body === 'object' && req.body !== null ? req.body : {}),
       ...req.query
     });
-    const item = await updateItem(itemId, data);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid request', issues: parsed.error.issues });
+      return;
+    }
+
+    const item = await updateItem(itemId, parsed.data);
     res.status(200).json(item);
   } catch (error) {
+    if (error instanceof ListedWithoutPriceError || error instanceof ListedWithoutUrlError) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+
+    if (SqlQueryError.is(error) && error.sqlState === '23514') {
+      res.status(400).json({ error: 'Item violates a database constraint.' });
+      return;
+    }
+
     console.error(error);
     res.status(500).json({ error: 'Failed to update item.' });
   }

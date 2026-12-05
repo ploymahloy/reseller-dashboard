@@ -45,6 +45,20 @@ export const ItemConditionLabel: Record<z.infer<typeof ItemCondition>, string> =
   salvage: "Salvage"
 } as const;
 
+export const isListingUrl = (value: string) => {
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname !== '';
+  } catch {
+    return false;
+  }
+};
+
+export const ListingUrl = z.string().trim().refine(
+  (value) => value === '' || isListingUrl(value),
+  { error: 'Listing URL must be an http or https URL.' }
+);
+
 export const ItemSchema = z.object({
   id: z.number(),
   acquisition_id: z.number(),
@@ -52,6 +66,8 @@ export const ItemSchema = z.object({
   sku: z.string().trim().min(1, 'Sku cannot be empty or contain only whitespace'),
   condition: ItemCondition,
   allocated_cost: z.number().nonnegative({ error: 'Allocated cost cannot be negative.' }),
+  list_price: z.number().nonnegative({ error: 'List price cannot be negative.' }).nullable(),
+  listing_url: ListingUrl,
   status: ItemStatus.default('purchased'),
   created_at: z.coerce.date(),
   updated_at: z.coerce.date()
@@ -59,10 +75,17 @@ export const ItemSchema = z.object({
 
 export type Item = z.infer<typeof ItemSchema>;
 
+const ListPriceInput = z.union([
+  z.null(),
+  z.coerce.number().nonnegative({ error: 'List price cannot be negative.' })
+]);
+
 export const UpdateItemRequestSchema = ItemSchema.partial().extend({
   id: z.coerce.number().optional(),
   acquisition_id: z.coerce.number().optional(),
   allocated_cost: z.coerce.number().nonnegative({ error: 'Allocated cost cannot be negative.' }).optional(),
+  list_price: ListPriceInput.optional(),
+  listing_url: ListingUrl.optional(),
   status: ItemStatus.optional()
 });
 
@@ -70,6 +93,8 @@ export type UpdateItemRequest = z.infer<typeof UpdateItemRequestSchema>;
 
 export const CreateItemRequest = ItemSchema.omit({
   id: true,
+  list_price: true,
+  listing_url: true,
   created_at: true,
   updated_at: true
 });
@@ -95,6 +120,9 @@ export const ItemFilterSchema = z.object({
   condition: ItemCondition.optional(),
   allocated_cost: z.coerce.number().nonnegative().optional(),
   allocated_cost_max: z.coerce.number().nonnegative().optional(),
+  list_price: z.coerce.number().nonnegative().optional(),
+  list_price_max: z.coerce.number().nonnegative().optional(),
+  listing_url: z.string().trim().min(1).optional(),
   status: ItemStatus.optional(),
   created_at: ItemSchema.shape.created_at.optional(),
   updated_at: ItemSchema.shape.updated_at.optional()
@@ -120,6 +148,7 @@ export type ItemPage = {
   page_size: number;
   total_items: number;
   highest_allocated_cost: number;
+  highest_list_price: number;
   available_statuses: Partial<ItemStatus>[];
   available_conditions: Partial<ItemCondition>[];
 };

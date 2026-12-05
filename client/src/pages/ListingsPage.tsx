@@ -1,7 +1,393 @@
+import { type JSX, useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
+
+import { request } from "@/api/request";
+import { Button, Dialog, DialogBody, DialogClose, DialogDescription, DialogFooter, DialogTitle, Icon, Pagination, SpinnerIcon, Tab, TabList, TabPanel, Table, Tabs, TextField, type Column, type TableFilter, type TableSort } from "@/components";
+import { type Item, type ItemPage, isListingUrl, ItemCondition, ItemConditionLabel } from "@server/item/item.schema";
+import { formatCost } from "@server/shared/utils";
+
+const MONEY = /^\d+(\.\d{0,2})?$/;
+
+const listingTabs = ["ready_to_list", "listed"] as const;
+type ListingTab = (typeof listingTabs)[number];
+
+const isListingTab = (value: string | null): value is ListingTab =>
+  value === "ready_to_list" || value === "listed";
+
+type ListingAction =
+  | { mode: "list" | "edit"; item: Item }
+  | { mode: "take-down"; item: Item };
+
+const conditionOptions = ItemCondition.options.map((value) => ({
+  value,
+  label: ItemConditionLabel[value],
+}));
+
+const dataColumns: Array<Column<Item>> = [
+  { id: "name", header: "Name", width: "150px", filter: { type: "text" }, cell: (item) => item.name },
+  { id: "acquisition_id", header: "Acquisition ID", width: "120px", filter: { type: "text" }, cell: (item) => item.acquisition_id },
+  { id: "sku", header: "SKU", width: "170px", filter: { type: "text" }, cell: (item) => item.sku },
+  {
+    id: "allocated_cost",
+    header: "Cost",
+    align: "right",
+    width: "100px",
+    filter: { type: "range", min: 0, max: 0, step: 0.01 },
+    cell: (item) => formatCost(item.allocated_cost),
+  },
+  {
+    id: "condition",
+    header: "Condition",
+    width: "120px",
+    filter: { type: "select", options: conditionOptions },
+    cell: (item) => ItemConditionLabel[item.condition],
+  },
+  {
+    id: "list_price",
+    header: "List price",
+    align: "right",
+    width: "120px",
+    filter: { type: "range", min: 0, max: 0, step: 0.01 },
+    cell: (item) => (item.list_price === null ? "—" : formatCost(item.list_price)),
+  },
+  {
+    id: "listing_url",
+    header: "Listing",
+    width: "180px",
+    filter: { type: "text" },
+    cell: (item) => item.listing_url === "" ? "—" : (
+      <a href={item.listing_url} target="_blank" rel="noopener noreferrer" className="block max-w-44 truncate text-brand-fg underline">
+        {item.listing_url}
+      </a>
+    ),
+  },
+];
+
+const emptyCopy = (tab: ListingTab, filtered: boolean) => {
+  if (filtered) return "No items match these filters";
+  return tab === "ready_to_list" ? "No items are ready to list" : "No listed items";
+};
+
+const readPrice = (value: string) => (MONEY.test(value) ? Number(value) : undefined);
+
 export const ListingsPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const tab: ListingTab = isListingTab(tabParam) ? tabParam : "ready_to_list";
+  const [data, setData] = useState<Item[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalItems, setTotalItems] = useState(0);
+  const [highestAllocatedCost, setHighestAllocatedCost] = useState(0);
+  const [highestListPrice, setHighestListPrice] = useState(0);
+  const [availableConditions, setAvailableConditions] = useState<Partial<ItemCondition>[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+  const [sort, setSort] = useState<TableSort | undefined>(undefined);
+  const [filters, setFilters] = useState<TableFilter[]>([]);
+  const [revision, setRevision] = useState(0);
+  const [action, setAction] = useState<ListingAction | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams({
+      page: page.toString(),
+      page_size: pageSize.toString(),
+      status: tab,
+    });
+
+    if (sort) {
+      params.set("sort", sort.columnId);
+      params.set("order", sort.order);
+    }
+
+    for (const filter of filters) {
+      const column = dataColumns.find((entry) => entry.id === filter.columnId);
+
+      if (column?.filter?.type === "range") {
+        const [min, max] = filter.value.split(",");
+        if (min !== undefined && Number.isFinite(Number(min))) params.set(filter.columnId, min);
+        if (max !== undefined && Number.isFinite(Number(max))) params.set(`${filter.columnId}_max`, max);
+        continue;
+      }
+
+      const value = filter.value.trim();
+      if (value !== "") params.set(filter.columnId, value);
+    }
+
+    return request<ItemPage>(`/items?${params}`, { setLoading: setIsLoading }).then((result) => {
+      if (!result.ok) {
+        setData([]);
+        setTotalItems(0);
+        setHighestAllocatedCost(0);
+        setHighestListPrice(0);
+        setAvailableConditions([]);
+        setError(result.error);
+        return;
+      }
+
+      setData(result.data.items);
+      setTotalItems(result.data.total_items);
+      setHighestAllocatedCost(result.data.highest_allocated_cost);
+      setHighestListPrice(result.data.highest_list_price);
+      setAvailableConditions(result.data.available_conditions);
+      setError(null);
+    });
+  }, [tab, page, pageSize, sort, filters, revision]);
+
+  const openPrice = (mode: "list" | "edit", item: Item) => {
+    setAction({ mode, item });
+  };
+
+  const spinnerOrMessage: JSX.Element =
+    isLoading
+      ? (
+        <>
+          <Icon size="xl">
+            <SpinnerIcon />
+          </Icon>
+          <span className="sr-only">Loading</span>
+        </>
+      )
+      : error
+        ? <p>An error occurred while loading the listings. Please refresh the page.</p>
+        : <p>{emptyCopy(tab, filters.length > 0)}</p>;
+
+  const tableColumns: Array<Column<Item>> = [
+    ...dataColumns.map((column) => {
+      if (column.id === "allocated_cost" && column.filter?.type === "range") {
+        return { ...column, filter: { ...column.filter, max: highestAllocatedCost } };
+      }
+      if (column.id === "list_price" && column.filter?.type === "range") {
+        return { ...column, filter: { ...column.filter, max: highestListPrice } };
+      }
+      if (column.id === "condition" && column.filter?.type === "select") {
+        return {
+          ...column,
+          filter: {
+            ...column.filter,
+            options: availableConditions.map((value) => ({
+              value,
+              label: ItemConditionLabel[value],
+            })),
+          },
+        };
+      }
+      return column;
+    }),
+    {
+      id: "actions",
+      header: "Actions",
+      align: "right",
+      width: "250px",
+      sortable: false,
+      cell: (item) => (
+        <div className="flex justify-end gap-2">
+          {item.status === "listed" ? (
+            <>
+              <Button variant="outline" onClick={() => openPrice("edit", item)}>Edit listing</Button>
+              <Button variant="outline" onClick={() => setAction({ mode: "take-down", item })}>Take down</Button>
+            </>
+          ) : (
+            <Button variant="outline" onClick={() => openPrice("list", item)}>List</Button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <div className="max-w-md space-y-3 px-6 text-center">
-      <h1 className="text-4xl font-semibold tracking-tight text-zinc-950">Listings</h1>
-    </div>
-  )
-}
+    <>
+      {action && (
+        <ListingDialog
+          action={action}
+          onClose={() => setAction(null)}
+          onSaved={() => {
+            setAction(null);
+            setRevision((current) => current + 1);
+          }}
+        />
+      )}
+      <div className="rounded-lg bg-white p-4">
+        <Tabs
+          label="Listings"
+          value={tab}
+          onValueChange={(value) => {
+            if (!isListingTab(value) || value === tab) return;
+            setSearchParams((current) => {
+              const next = new URLSearchParams(current);
+              if (value === "ready_to_list") next.delete("tab");
+              else next.set("tab", value);
+              return next;
+            }, { replace: true });
+            setPage(1);
+            setAction(null);
+            setData([]);
+            setTotalItems(0);
+            setIsLoading(true);
+          }}
+        >
+          <TabList>
+            <Tab value="ready_to_list">Ready to list</Tab>
+            <Tab value="listed">Listed</Tab>
+          </TabList>
+          <TabPanel value={tab}>
+            <Table
+              caption={tab === "ready_to_list" ? "Ready to list" : "Listed"}
+              columns={tableColumns}
+              empty={spinnerOrMessage}
+              getRowKey={(item) => item.id}
+              rows={data}
+              sort={sort}
+              filters={filters}
+              onSort={({ columnId, order }) => {
+                setSort({ columnId, order });
+                setPage(1);
+              }}
+              onFilter={(next) => {
+                setFilters((current) => {
+                  const rest = current.filter((entry) => entry.columnId !== next.columnId);
+                  if (next.value.trim() === "") return rest.length === current.length ? current : rest;
+                  return [...rest, next];
+                });
+                setPage(1);
+              }}
+            />
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              totalItems={totalItems}
+              onPageChange={(nextPage) => setPage(nextPage)}
+              onPageSizeChange={(nextPageSize) => {
+                setPageSize(nextPageSize);
+                setPage(1);
+              }}
+            />
+          </TabPanel>
+        </Tabs>
+      </div>
+    </>
+  );
+};
+
+const ListingDialog = ({
+  action,
+  onClose,
+  onSaved,
+}: {
+  action: ListingAction;
+  onClose: () => void;
+  onSaved: () => void;
+}) => {
+  const { item } = action;
+  const [price, setPrice] = useState(item.list_price === null ? "" : item.list_price.toFixed(2));
+  const [listingUrl, setListingUrl] = useState(item.listing_url);
+  const [priceError, setPriceError] = useState<string | null>(null);
+  const [urlError, setUrlError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const submitPrice = () => {
+    const parsed = readPrice(price);
+    const url = listingUrl.trim();
+    const priceInvalid = parsed === undefined;
+    const urlInvalid = !isListingUrl(url);
+    setPriceError(priceInvalid ? "Enter a list price of zero or more." : null);
+    setUrlError(urlInvalid ? "Enter an http or https listing URL." : null);
+    if (priceInvalid || urlInvalid || parsed === undefined) return;
+
+    setSubmitError(null);
+    setSaving(true);
+    const body = action.mode === "list"
+      ? { status: "listed" as const, list_price: parsed, listing_url: url }
+      : { list_price: parsed, listing_url: url };
+
+    request<Item>(`/items/${item.id}`, { method: "PATCH", body }).then((result) => {
+      setSaving(false);
+      if (!result.ok) {
+        setSubmitError("Could not save this listing. Please try again.");
+        return;
+      }
+      onSaved();
+    });
+  };
+
+  const takeDown = () => {
+    setSubmitError(null);
+    setSaving(true);
+    request<Item>(`/items/${item.id}`, { method: "PATCH", body: { status: "ready_to_list" } }).then((result) => {
+      setSaving(false);
+      if (!result.ok) {
+        setSubmitError("Could not take down this listing. Please try again.");
+        return;
+      }
+      onSaved();
+    });
+  };
+
+  const title = action.mode === "list" ? "List item" : action.mode === "edit" ? "Edit listing" : "Take down listing";
+
+  return (
+    <Dialog open onClose={onClose}>
+      <div className="flex items-start gap-3 p-4">
+        <div className="grid min-w-0 flex-1 gap-1">
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>
+            {item.name}. Allocated cost {formatCost(item.allocated_cost)}.
+          </DialogDescription>
+        </div>
+        <DialogClose />
+      </div>
+      {action.mode === "take-down" ? (
+        <>
+          <DialogBody>
+            <p>This item returns to Ready to list. Its list price stays {item.list_price === null ? "unset" : formatCost(item.list_price)}, and its listing URL stays {item.listing_url === "" ? "unset" : item.listing_url}.</p>
+            {submitError && <p role="alert" className="mt-2 text-caption text-error-fg">{submitError}</p>}
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
+            <Button variant="destructive" loading={saving} onClick={takeDown}>Take down</Button>
+          </DialogFooter>
+        </>
+      ) : (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            submitPrice();
+          }}
+        >
+          <DialogBody>
+            <div className="grid gap-3">
+              <TextField
+                label="List price"
+                inputMode="decimal"
+                required
+                value={price}
+                error={priceError ?? undefined}
+                onChange={(event) => {
+                  setPrice(event.target.value);
+                  setPriceError(null);
+                }}
+              />
+              <TextField
+                label="Listing URL"
+                inputMode="url"
+                required
+                value={listingUrl}
+                error={urlError ?? undefined}
+                onChange={(event) => {
+                  setListingUrl(event.target.value);
+                  setUrlError(null);
+                }}
+              />
+            </div>
+            {submitError && <p role="alert" className="mt-2 text-caption text-error-fg">{submitError}</p>}
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
+            <Button type="submit" loading={saving}>{action.mode === "list" ? "List" : "Save"}</Button>
+          </DialogFooter>
+        </form>
+      )}
+    </Dialog>
+  );
+};

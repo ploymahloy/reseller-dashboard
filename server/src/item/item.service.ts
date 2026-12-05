@@ -18,13 +18,31 @@ import { asMoney, escapeLike } from '@/shared/utils.js';
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
 
-const asItems = (rows: ReadonlyArray<{ allocated_cost: string }>): Item[] =>
-  rows.map((item) =>
-    ItemSchema.parse({
-      ...item,
-      allocated_cost: asMoney(item.allocated_cost)
-    })
-  );
+export class ListedWithoutPriceError extends Error {
+  constructor() {
+    super('A listed item requires a list price.');
+    this.name = 'ListedWithoutPriceError';
+  }
+}
+
+export class ListedWithoutUrlError extends Error {
+  constructor() {
+    super('A listed item requires a listing URL.');
+    this.name = 'ListedWithoutUrlError';
+  }
+}
+
+const asListPrice = (value: string | null): number | null => (value === null ? null : asMoney(value));
+
+const toItem = (row: { allocated_cost: string; list_price: string | null }): Item =>
+  ItemSchema.parse({
+    ...row,
+    allocated_cost: asMoney(row.allocated_cost),
+    list_price: asListPrice(row.list_price)
+  });
+
+const asItems = (rows: ReadonlyArray<{ allocated_cost: string; list_price: string | null }>): Item[] =>
+  rows.map((item) => toItem(item));
 
 const compareInOrder = <Value>(
   left: Value,
@@ -41,6 +59,14 @@ const sortItems = (query: typeof db.orm.public.Item, sort: ItemListQuery['sort']
     case 'allocated_cost':
       return query
         .orderBy((item) => direction(item.allocated_cost, order))
+        .orderBy((item) => direction(item.id, order));
+    case 'list_price':
+      return query
+        .orderBy((item) => direction(item.list_price, order))
+        .orderBy((item) => direction(item.id, order));
+    case 'listing_url':
+      return query
+        .orderBy((item) => direction(item.listing_url, order))
         .orderBy((item) => direction(item.id, order));
     case 'created_at':
       return query
@@ -88,6 +114,9 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
   const sku = filter.sku;
   if (sku !== undefined) query = query.where((item) => item.sku.like(`%${sku}%`));
 
+  const listingUrl = filter.listing_url;
+  if (listingUrl !== undefined) query = query.where((item) => item.listing_url.ilike(`%${escapeLike(listingUrl)}%`));
+
   const condition = filter.condition;
   if (condition !== undefined) query = query.where((item) => item.condition.eq(condition));
 
@@ -120,16 +149,24 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
   const availableConditions = await query.distinct('condition').all().then((rows) => rows.map((row) => row.condition));
 
   const highest = await query.aggregate((agg) => ({
-    highest_allocated_cost: agg.max('allocated_cost')
+    highest_allocated_cost: agg.max('allocated_cost'),
+    highest_list_price: agg.max('list_price')
   }));
 
   const highestAllocatedCost = highest.highest_allocated_cost === null ? 0 : asMoney(highest.highest_allocated_cost);
+  const highestListPrice = highest.highest_list_price === null ? 0 : asMoney(highest.highest_list_price);
 
   const allocatedCost = filter.allocated_cost;
   if (allocatedCost !== undefined) query = query.where((item) => item.allocated_cost.gte(allocatedCost.toFixed(2)));
 
   const allocatedCostMax = filter.allocated_cost_max;
   if (allocatedCostMax !== undefined) query = query.where((item) => item.allocated_cost.lte(allocatedCostMax.toFixed(2)));
+
+  const listPrice = filter.list_price;
+  if (listPrice !== undefined) query = query.where((item) => item.list_price.gte(listPrice.toFixed(2)));
+
+  const listPriceMax = filter.list_price_max;
+  if (listPriceMax !== undefined) query = query.where((item) => item.list_price.lte(listPriceMax.toFixed(2)));
 
   const sorted = sortItems(query, filter.sort, filter.order ?? 'asc');
 
@@ -142,6 +179,7 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
       page_size: items.length,
       total_items: items.length,
       highest_allocated_cost: highestAllocatedCost,
+      highest_list_price: highestListPrice,
       available_statuses: availableStatuses,
       available_conditions: availableConditions,
     };
@@ -159,6 +197,7 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
     page_size: pageSize,
     total_items: counted.total_items,
     highest_allocated_cost: highestAllocatedCost,
+    highest_list_price: highestListPrice,
     available_statuses: availableStatuses,
     available_conditions: availableConditions,
   };
@@ -196,18 +235,27 @@ export const getItemQuantities = async (
 };
 
 export const updateItem = async (id: Item['id'], data: Partial<Item>): Promise<Item> => {
-  const { allocated_cost: allocatedCost, ...fields } = data;
-  const changes = allocatedCost === undefined
-    ? fields
-    : { ...fields, allocated_cost: allocatedCost.toFixed(2) };
+  const current = await db.orm.public.Item.where({ id }).first();
+  if (!current) throw new Error('Item does not exist');
+
+  const nextStatus = data.status ?? current.status;
+  const nextPrice = data.list_price !== undefined ? data.list_price : asListPrice(current.list_price);
+  const nextUrl = data.listing_url !== undefined ? data.listing_url.trim() : current.listing_url;
+  if (nextStatus === 'listed' && nextPrice === null) throw new ListedWithoutPriceError();
+  if (nextStatus === 'listed' && nextUrl === '') throw new ListedWithoutUrlError();
+
+  const { allocated_cost: allocatedCost, list_price: listPrice, listing_url: listingUrl, ...fields } = data;
+  const changes = {
+    ...fields,
+    ...(allocatedCost === undefined ? {} : { allocated_cost: allocatedCost.toFixed(2) }),
+    ...(listPrice === undefined ? {} : { list_price: listPrice === null ? null : listPrice.toFixed(2) }),
+    ...(listingUrl === undefined ? {} : { listing_url: listingUrl.trim() })
+  };
 
   const updatedItem = await db.orm.public.Item.where({ id }).update(changes);
   if (updatedItem === null) throw new Error('Item does not exist');
 
-  return ItemSchema.parse({
-    ...updatedItem,
-    allocated_cost: asMoney(updatedItem.allocated_cost)
-  });
+  return toItem(updatedItem);
 };
 
 export const createItem = async (data: CreateItemRequest): Promise<Item> => {
@@ -217,10 +265,7 @@ export const createItem = async (data: CreateItemRequest): Promise<Item> => {
   });
 
   if (newitem === null) throw new Error('Failed to create item');
-  return ItemSchema.parse({
-    ...newitem,
-    allocated_cost: asMoney(newitem.allocated_cost)
-  });
+  return toItem(newitem);
 };
 
 export const expandItemLines = (
@@ -246,7 +291,7 @@ export const createItems = async (tx: Tx, items: CreateItemRequest[]): Promise<I
       ...item,
       allocated_cost: item.allocated_cost.toFixed(2),
     });
-    created.push(ItemSchema.parse({ ...row, allocated_cost: asMoney(row.allocated_cost) }));
+    created.push(toItem(row));
   }
   return created;
 };

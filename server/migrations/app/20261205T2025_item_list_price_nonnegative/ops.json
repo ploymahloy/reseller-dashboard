@@ -1,0 +1,49 @@
+[
+  {
+    "id": "checkConstraint.item.item_list_price_nonnegative_78ef8ce3",
+    "label": "Add check constraint \"item_list_price_nonnegative_78ef8ce3\" on \"item\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "item_list_price_nonnegative_78ef8ce3",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"item_list_price_nonnegative_78ef8ce3\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "item_list_price_nonnegative_78ef8ce3",
+          "public",
+          "\"public\".\"item\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"item_list_price_nonnegative_78ef8ce3\" on \"item\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"item_list_price_nonnegative_78ef8ce3\"",
+        "sql": "ALTER TABLE \"public\".\"item\" ADD CONSTRAINT \"item_list_price_nonnegative_78ef8ce3\" CHECK (list_price IS NULL OR list_price >= 0)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"item_list_price_nonnegative_78ef8ce3\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "item_list_price_nonnegative_78ef8ce3",
+          "public",
+          "\"public\".\"item\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

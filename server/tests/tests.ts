@@ -4,7 +4,7 @@ import { CreateAcquisitionRequest } from '@/acquisition/acquisition.schema.js';
 import { createAcquisition, getAcquisitions } from '@/acquisition/acquisition.service.js';
 import { LINE_TOTALS_EXCEED_LANDED_COST, LINE_TOTALS_LEAVE_A_SHORTFALL } from '@/item/allocate.js';
 import { ItemListQuerySchema, UpdateItemRequestSchema } from '@/item/item.schema.js';
-import { expandItemLines, getItemQuantities, getItems, updateItem } from '@/item/item.service.js';
+import { expandItemLines, getItemQuantities, getItems, ListedWithoutPriceError, ListedWithoutUrlError, updateItem } from '@/item/item.service.js';
 import { db, type Tx } from '@/prisma/db.js';
 import {
   createSupplier,
@@ -237,10 +237,14 @@ try {
     check(
       'getItems returns the new items parsed',
       listedA?.allocated_cost === 12.5 &&
+      listedA.list_price === null &&
+      listedA.listing_url === '' &&
       listedA.condition === 'used_good' &&
       listedA.acquisition_id === acquisition.id &&
       listedB?.status === 'listed' &&
-      listedB.allocated_cost === 0
+      listedB.allocated_cost === 0 &&
+      listedB.list_price === null &&
+      listedB.listing_url === ''
     );
     if (!listedA || !listedB) throw new Error('probe items missing');
 
@@ -395,8 +399,40 @@ try {
       parsedUpdate.condition === 'new' &&
       parsedUpdate.allocated_cost === 4.5 &&
       parsedUpdate.status === undefined &&
-      UpdateItemRequestSchema.parse({}).status === undefined,
+      UpdateItemRequestSchema.parse({}).status === undefined &&
+      UpdateItemRequestSchema.parse({}).list_price === undefined,
       parsedUpdate
+    );
+
+    const parsedListPrice = UpdateItemRequestSchema.safeParse({ list_price: '9.50' });
+    const explicitNullPrice = UpdateItemRequestSchema.safeParse({ list_price: null });
+    check(
+      'UpdateItemRequestSchema reads a list price and rejects a negative one',
+      parsedListPrice.success &&
+      parsedListPrice.data.list_price === 9.5 &&
+      parsedListPrice.data.status === undefined &&
+      explicitNullPrice.success &&
+      explicitNullPrice.data.list_price === null &&
+      !UpdateItemRequestSchema.safeParse({ list_price: '-1' }).success &&
+      !UpdateItemRequestSchema.safeParse({ list_price: -1 }).success
+    );
+    const parsedListPriceRange = ItemListQuerySchema.safeParse({ list_price: '0', list_price_max: '20' });
+    check(
+      'ItemListQuerySchema reads a list price range',
+      parsedListPriceRange.success &&
+      parsedListPriceRange.data.list_price === 0 &&
+      parsedListPriceRange.data.list_price_max === 20 &&
+      ItemListQuerySchema.safeParse({ sort: 'list_price', order: 'asc' }).success
+    );
+    const parsedListingUrl = UpdateItemRequestSchema.safeParse({ listing_url: ' https://shop.example/a ' });
+    check(
+      'UpdateItemRequestSchema reads a listing URL and rejects a null or invalid one',
+      parsedListingUrl.success &&
+      parsedListingUrl.data.listing_url === 'https://shop.example/a' &&
+      UpdateItemRequestSchema.parse({}).listing_url === undefined &&
+      !UpdateItemRequestSchema.safeParse({ listing_url: null }).success &&
+      !UpdateItemRequestSchema.safeParse({ listing_url: 'not a url' }).success &&
+      !UpdateItemRequestSchema.safeParse({ listing_url: 'ftp://shop.example/a' }).success
     );
 
     const byCostAsc = (await getItems({ acquisition_id: acquisition.id, sort: 'allocated_cost', order: 'asc' })).items;
@@ -435,6 +471,7 @@ try {
       cheapPage.items[0]?.sku === skuB &&
       cheapPage.items[0]?.allocated_cost === 0 &&
       cheapPage.highest_allocated_cost === 12.5 &&
+      cheapPage.highest_list_price === 0 &&
       cheapPage.total_items === 2,
       cheapPage
     );
@@ -562,9 +599,102 @@ try {
     const repriced = await updateItem(listedA.id, { allocated_cost: 4 });
     check(
       'updateItem returns allocated_cost as a number',
-      repriced.allocated_cost === 4 && repriced.status === 'inspecting',
+      repriced.allocated_cost === 4 && repriced.status === 'inspecting' && repriced.list_price === null,
       repriced
     );
+
+    let missingPriceFailed = false;
+    try {
+      await updateItem(listedA.id, { status: 'listed' });
+    } catch (error) {
+      missingPriceFailed = error instanceof ListedWithoutPriceError;
+    }
+    check('updateItem refuses to list an item with no price', missingPriceFailed);
+
+    let missingUrlFailed = false;
+    try {
+      await updateItem(listedA.id, { status: 'listed', list_price: 20 });
+    } catch (error) {
+      missingUrlFailed = error instanceof ListedWithoutUrlError;
+    }
+    check('updateItem refuses to list an item with no listing URL', missingUrlFailed);
+
+    const listedWithPrice = await updateItem(listedA.id, {
+      status: 'listed',
+      list_price: 20,
+      listing_url: 'https://shop.example/a'
+    });
+    check(
+      'updateItem lists an item when a price and URL are set',
+      listedWithPrice.status === 'listed' &&
+      listedWithPrice.list_price === 20 &&
+      listedWithPrice.listing_url === 'https://shop.example/a' &&
+      listedWithPrice.allocated_cost === 4,
+      listedWithPrice
+    );
+    const pricedOnly = await updateItem(listedB.id, { list_price: 9.5, listing_url: 'https://shop.example/b' });
+    check(
+      'updateItem sets list_price and listing_url without clearing allocated_cost or status',
+      pricedOnly.id === listedB.id &&
+      pricedOnly.list_price === 9.5 &&
+      pricedOnly.listing_url === 'https://shop.example/b' &&
+      pricedOnly.allocated_cost === 0 &&
+      pricedOnly.status === 'listed',
+      pricedOnly
+    );
+    const takenDown = await updateItem(listedA.id, { status: 'ready_to_list' });
+    check(
+      'updateItem keeps list_price and listing_url when an item is taken down',
+      takenDown.status === 'ready_to_list' &&
+      takenDown.list_price === 20 &&
+      takenDown.listing_url === 'https://shop.example/a' &&
+      takenDown.allocated_cost === 4,
+      takenDown
+    );
+    const byUrl = (await getItems({ acquisition_id: acquisition.id, listing_url: 'shop.example', sort: 'listing_url', order: 'asc' })).items;
+    check(
+      'getItems filters and sorts by listing_url',
+      byUrl.length === 2 && byUrl[0]?.listing_url === 'https://shop.example/a' && byUrl[1]?.listing_url === 'https://shop.example/b',
+      byUrl.map((item) => item.listing_url)
+    );
+
+    const byPriceAsc = (await getItems({ acquisition_id: acquisition.id, list_price: 0, sort: 'list_price', order: 'asc' })).items;
+    check(
+      'getItems sorts list_price ascending',
+      byPriceAsc.length === 2 && byPriceAsc[0]?.sku === skuB && byPriceAsc[1]?.sku === skuA,
+      byPriceAsc.map((item) => ({ sku: item.sku, list_price: item.list_price }))
+    );
+    const byPriceDesc = (await getItems({ acquisition_id: acquisition.id, list_price: 0, sort: 'list_price', order: 'desc' })).items;
+    check(
+      'getItems sorts list_price descending',
+      byPriceDesc.length === 2 && byPriceDesc[0]?.sku === skuA && byPriceDesc[1]?.sku === skuB,
+      byPriceDesc.map((item) => ({ sku: item.sku, list_price: item.list_price }))
+    );
+    const pricedPage = await getItems({
+      acquisition_id: acquisition.id,
+      list_price_max: 10,
+      page: 1,
+      page_size: 1
+    });
+    check(
+      'getItems filters by list_price and reports the highest price above the filter',
+      pricedPage.items.length === 1 &&
+      pricedPage.items[0]?.sku === skuB &&
+      pricedPage.items[0]?.list_price === 9.5 &&
+      pricedPage.highest_list_price === 20 &&
+      pricedPage.total_items === 1,
+      pricedPage
+    );
+
+    await tx.execute(tx.raw.sql`SAVEPOINT negative_list_price`.affectedCount().build());
+    try {
+      await updateItem(listedB.id, { list_price: -1 });
+      throw new Error('negative list price update succeeded');
+    } catch (error) {
+      if (error instanceof Error && error.message === 'negative list price update succeeded') throw error;
+      check('a negative list price is a check violation', SqlQueryError.is(error) && error.sqlState === '23514', error);
+      await tx.execute(tx.raw.sql`ROLLBACK TO SAVEPOINT negative_list_price`.affectedCount().build());
+    }
 
     await tx.execute(tx.raw.sql`SAVEPOINT supplier_duplicate`.affectedCount().build());
     try {

@@ -211,6 +211,13 @@
                   }
                 }
               },
+              "listing_url": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "name": {
                 "nullable": false,
                 "type": {
@@ -283,6 +290,9 @@
                 },
                 "list_price": {
                   "column": "list_price"
+                },
+                "listing_url": {
+                  "column": "listing_url"
                 },
                 "name": {
                   "column": "name"
@@ -541,6 +551,16 @@
                   "prefix": "item_allocated_cost_nonnegative"
                 },
                 {
+                  "expression": "list_price IS NULL OR list_price >= 0",
+                  "name": "item_list_price_nonnegative_78ef8ce3",
+                  "prefix": "item_list_price_nonnegative"
+                },
+                {
+                  "expression": "listing_url = '' OR listing_url ~ '^https?://[^[:space:]]+$'",
+                  "name": "item_listing_url_http_1852e6bf",
+                  "prefix": "item_listing_url_http"
+                },
+                {
                   "expression": "TRIM(name) <> ''",
                   "name": "item_name_not_blank_b3fec168",
                   "prefix": "item_name_not_blank"
@@ -609,6 +629,15 @@
                     "precision": 12,
                     "scale": 2
                   }
+                },
+                "listing_url": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": ""
+                  },
+                  "nullable": false
                 },
                 "name": {
                   "codecId": "pg/text@1",
@@ -801,7 +830,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "b6bfebca8a89dc11a0692001f39b182ef103850e2ddae51f5d2ca4f75aeb594f"
+    "storageHash": "29b15d96fa22f3a4fa6bc824b07d26eb225bfbb1bd184f2d80809384024dbee8"
   },
   "execution": {
     "executionHash": "bed3d4eb61fb4d2bc0d1c5b6731cac3a14209a845796a93fba5082e1945b4127",
