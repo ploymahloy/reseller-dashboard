@@ -24,6 +24,7 @@ import {
   type TableSort,
 } from "@/components";
 import { formatCost, formatDate } from "@server/shared/utils";
+import { ItemStatusDialog } from "./ItemStatusDialog";
 
 const columns: Array<Column<Acquisition>> = [
   { id: "id", header: "ID", width: "80px", filter: { type: "text" }, cell: (acquisition) => acquisition.id },
@@ -59,10 +60,12 @@ const AcquisitionItemsPanel = ({
   acquisitionId,
   cache,
   onCacheUpdate,
+  onEdit,
 }: {
   acquisitionId: number;
   cache: ItemsCache;
   onCacheUpdate: (acquisitionId: number, entry: ItemsCacheEntry) => void;
+  onEdit: (item: Item) => void;
 }) => {
   const entry = cache[acquisitionId];
 
@@ -113,7 +116,12 @@ const AcquisitionItemsPanel = ({
               key={item.id}
               className="grid gap-1 border-b border-border pb-3 last:border-b-0 last:pb-0"
             >
-              <div className="font-medium text-fg">{item.name}</div>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 font-medium text-fg">{item.name}</div>
+                <Button variant="outline" onClick={() => onEdit(item)}>
+                  Edit
+                </Button>
+              </div>
               <dl className="m-0 grid gap-1 text-body-sm text-fg-muted sm:grid-cols-2">
                 <div className="flex justify-between gap-2 sm:block">
                   <dt className="inline text-label">SKU</dt>
@@ -151,6 +159,7 @@ export const AcquisitionsPage = () => {
   const [highestFreightCost, setHighestFreightCost] = useState(0);
   const [itemsCache, setItemsCache] = useState<ItemsCache>({});
   const [expandedRowKeys, setExpandedRowKeys] = useState<Array<string | number>>([]);
+  const [editingItem, setEditingItem] = useState<Item | null>(null);
 
   // Request states
   const [isLoading, setIsLoading] = useState(true);
@@ -203,6 +212,20 @@ export const AcquisitionsPage = () => {
 
   const updateItemsCache = useCallback((acquisitionId: number, entry: ItemsCacheEntry) => {
     setItemsCache((current) => ({ ...current, [acquisitionId]: entry }));
+  }, []);
+
+  const replaceCachedItem = useCallback((updated: Item) => {
+    setItemsCache((current) => {
+      const entry = current[updated.acquisition_id];
+      if (entry?.status !== "ready") return current;
+      return {
+        ...current,
+        [updated.acquisition_id]: {
+          status: "ready",
+          items: entry.items.map((item) => (item.id === updated.id ? updated : item)),
+        },
+      };
+    });
   }, []);
 
   const spinnerOrMessage: JSX.Element =
@@ -267,6 +290,16 @@ export const AcquisitionsPage = () => {
           </DialogBody>
         </Dialog>
       )}
+      {editingItem && (
+        <ItemStatusDialog
+          item={editingItem}
+          onClose={() => setEditingItem(null)}
+          onSaved={(updated) => {
+            replaceCachedItem(updated);
+            setEditingItem(null);
+          }}
+        />
+      )}
       <div className="bg-white rounded-lg p-4">
         <Table
           caption="Acquisitions"
@@ -283,6 +316,7 @@ export const AcquisitionsPage = () => {
               acquisitionId={acquisition.id}
               cache={itemsCache}
               onCacheUpdate={updateItemsCache}
+              onEdit={setEditingItem}
             />
           )}
           onSort={({ columnId, order }) => {
