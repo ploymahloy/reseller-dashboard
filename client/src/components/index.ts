@@ -1,4 +1,3 @@
-export { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './Accordion'
 export { Alert, type AlertVariant } from './Alert'
 export { Badge, type BadgeVariant } from './Badge'
 export { Button, type ButtonVariant } from './Button'
