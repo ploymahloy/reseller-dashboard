@@ -260,10 +260,10 @@ export const AcquisitionsPage = () => {
           );
         }
         return (
-          <>
-            <span className="text-fg-muted">N/A</span>
+          <span className="inline-flex h-9 items-center justify-center text-fg-muted">
+            N/A
             <span className="sr-only">No manifest available.</span>
-          </>
+          </span>
         );
       }
     },
