@@ -9,10 +9,6 @@ import {
   ItemStatusLabel,
 } from "@server/item/item.schema";
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
   Button,
   Dialog,
   DialogBody,
@@ -92,7 +88,7 @@ const AcquisitionItemsPanel = ({
   if (!entry || entry.status === "loading") {
     return (
       <div className="flex items-center justify-center gap-2 py-4 text-fg-muted">
-        <Icon>
+        <Icon size="xl">
           <SpinnerIcon />
         </Icon>
         <span className="sr-only">Loading inventory</span>
@@ -107,47 +103,40 @@ const AcquisitionItemsPanel = ({
   const { items } = entry;
 
   return (
-    <Accordion type="single" defaultValue="inventory">
-      <AccordionItem value="inventory">
-        <AccordionTrigger>
-          Inventory{items.length > 0 ? ` (${items.length})` : ""}
-        </AccordionTrigger>
-        <AccordionContent>
-          {items.length === 0 ? (
-            <p className="text-fg-muted">No items in this acquisition.</p>
-          ) : (
-            <ul className="m-0 grid list-none gap-3 p-0">
-              {items.map((item) => (
-                <li
-                  key={item.id}
-                  className="grid gap-1 border-b border-border pb-3 last:border-b-0 last:pb-0"
-                >
-                  <div className="font-medium text-fg">{item.name}</div>
-                  <dl className="m-0 grid gap-1 text-body-sm text-fg-muted sm:grid-cols-2">
-                    <div className="flex justify-between gap-2 sm:block">
-                      <dt className="inline text-label">SKU</dt>
-                      <dd className="m-0 inline sm:mt-0.5 sm:block">{item.sku}</dd>
-                    </div>
-                    <div className="flex justify-between gap-2 sm:block">
-                      <dt className="inline text-label">Cost</dt>
-                      <dd className="m-0 inline tabular-nums sm:mt-0.5 sm:block">{formatCost(item.allocated_cost)}</dd>
-                    </div>
-                    <div className="flex justify-between gap-2 sm:block">
-                      <dt className="inline text-label">Condition</dt>
-                      <dd className="m-0 inline sm:mt-0.5 sm:block">{ItemConditionLabel[item.condition]}</dd>
-                    </div>
-                    <div className="flex justify-between gap-2 sm:block">
-                      <dt className="inline text-label">Status</dt>
-                      <dd className="m-0 inline sm:mt-0.5 sm:block">{ItemStatusLabel[item.status]}</dd>
-                    </div>
-                  </dl>
-                </li>
-              ))}
-            </ul>
-          )}
-        </AccordionContent>
-      </AccordionItem>
-    </Accordion>
+    <>
+      {items.length === 0 ? (
+        <p className="text-fg-muted">No items in this acquisition.</p>
+      ) : (
+        <ul className="m-0 grid list-none gap-3 p-0">
+          {items.map((item) => (
+            <li
+              key={item.id}
+              className="grid gap-1 border-b border-border pb-3 last:border-b-0 last:pb-0"
+            >
+              <div className="font-medium text-fg">{item.name}</div>
+              <dl className="m-0 grid gap-1 text-body-sm text-fg-muted sm:grid-cols-2">
+                <div className="flex justify-between gap-2 sm:block">
+                  <dt className="inline text-label">SKU</dt>
+                  <dd className="m-0 inline sm:mt-0.5 sm:block">{item.sku}</dd>
+                </div>
+                <div className="flex justify-between gap-2 sm:block">
+                  <dt className="inline text-label">Cost</dt>
+                  <dd className="m-0 inline tabular-nums sm:mt-0.5 sm:block">{formatCost(item.allocated_cost)}</dd>
+                </div>
+                <div className="flex justify-between gap-2 sm:block">
+                  <dt className="inline text-label">Condition</dt>
+                  <dd className="m-0 inline sm:mt-0.5 sm:block">{ItemConditionLabel[item.condition]}</dd>
+                </div>
+                <div className="flex justify-between gap-2 sm:block">
+                  <dt className="inline text-label">Status</dt>
+                  <dd className="m-0 inline sm:mt-0.5 sm:block">{ItemStatusLabel[item.status]}</dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 };
 
