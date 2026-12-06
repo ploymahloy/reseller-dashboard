@@ -94,3 +94,27 @@ export const Sorted: Story = {
     onSort: () => {},
   },
 }
+
+const ExpandableTable = () => {
+  const [expandedRowKeys, setExpandedRowKeys] = useState<Array<string | number>>(['cam-104'])
+
+  return (
+    <CatalogTable
+      caption="Catalog"
+      columns={columns}
+      rows={sampleRows}
+      getRowKey={(row) => row.id}
+      expandedRowKeys={expandedRowKeys}
+      onExpandedRowKeysChange={setExpandedRowKeys}
+      renderExpandedRow={(row) => (
+        <div className="rounded-md border border-border bg-canvas px-4 py-3 text-body-sm text-fg-muted">
+          Nested details for {row.name} ({row.sku}).
+        </div>
+      )}
+    />
+  )
+}
+
+export const Expandable: Story = {
+  render: () => <ExpandableTable />,
+}

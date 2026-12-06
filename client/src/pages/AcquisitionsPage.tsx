@@ -1,8 +1,32 @@
-import { type JSX, useEffect, useState } from "react";
+import { type JSX, useCallback, useEffect, useState } from "react";
 
 import { request } from "@/api/request";
 import { type Acquisition, type AcquisitionPage, type ManifestJsonb } from "@server/acquisition/acquisition.schema";
-import { Button, Icon, FileIcon, SpinnerIcon, Pagination, Table, type Column, type TableSort, type TableFilter, Dialog, DialogBody, DialogDescription, DialogTitle } from "@/components";
+import {
+  type Item,
+  type ItemPage,
+  ItemConditionLabel,
+  ItemStatusLabel,
+} from "@server/item/item.schema";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+  Button,
+  Dialog,
+  DialogBody,
+  DialogDescription,
+  DialogTitle,
+  FileIcon,
+  Icon,
+  Pagination,
+  SpinnerIcon,
+  Table,
+  type Column,
+  type TableFilter,
+  type TableSort,
+} from "@/components";
 import { formatCost, formatDate } from "@server/shared/utils";
 
 const columns: Array<Column<Acquisition>> = [
@@ -28,6 +52,105 @@ const columns: Array<Column<Acquisition>> = [
   { id: "notes", header: "Notes", filter: { type: "text" }, cell: (acquisition) => acquisition.notes ?? "" }
 ];
 
+type ItemsCacheEntry =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; items: Item[] };
+
+type ItemsCache = Record<number, ItemsCacheEntry>;
+
+const AcquisitionItemsPanel = ({
+  acquisitionId,
+  cache,
+  onCacheUpdate,
+}: {
+  acquisitionId: number;
+  cache: ItemsCache;
+  onCacheUpdate: (acquisitionId: number, entry: ItemsCacheEntry) => void;
+}) => {
+  const entry = cache[acquisitionId];
+
+  useEffect(() => {
+    const existing = cache[acquisitionId];
+    if (existing?.status === "ready" || existing?.status === "error") return;
+
+    if (!existing) {
+      onCacheUpdate(acquisitionId, { status: "loading" });
+    }
+
+    return request<ItemPage>(`/items?acquisition_id=${acquisitionId}`).then((result) => {
+      if (!result.ok) {
+        onCacheUpdate(acquisitionId, { status: "error" });
+        return;
+      }
+      onCacheUpdate(acquisitionId, { status: "ready", items: result.data.items });
+    });
+    // Fetch once per mount for this acquisition; cache hits skip the request above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- avoid aborting in-flight fetch when cache flips to loading
+  }, [acquisitionId]);
+
+  if (!entry || entry.status === "loading") {
+    return (
+      <div className="flex items-center justify-center gap-2 py-4 text-fg-muted">
+        <Icon>
+          <SpinnerIcon />
+        </Icon>
+        <span className="sr-only">Loading inventory</span>
+      </div>
+    );
+  }
+
+  if (entry.status === "error") {
+    return <p className="py-2 text-body text-fg-muted">Could not load inventory items.</p>;
+  }
+
+  const { items } = entry;
+
+  return (
+    <Accordion type="single" defaultValue="inventory">
+      <AccordionItem value="inventory">
+        <AccordionTrigger>
+          Inventory{items.length > 0 ? ` (${items.length})` : ""}
+        </AccordionTrigger>
+        <AccordionContent>
+          {items.length === 0 ? (
+            <p className="text-fg-muted">No items in this acquisition.</p>
+          ) : (
+            <ul className="m-0 grid list-none gap-3 p-0">
+              {items.map((item) => (
+                <li
+                  key={item.id}
+                  className="grid gap-1 border-b border-border pb-3 last:border-b-0 last:pb-0"
+                >
+                  <div className="font-medium text-fg">{item.name}</div>
+                  <dl className="m-0 grid gap-1 text-body-sm text-fg-muted sm:grid-cols-2">
+                    <div className="flex justify-between gap-2 sm:block">
+                      <dt className="inline text-label">SKU</dt>
+                      <dd className="m-0 inline sm:mt-0.5 sm:block">{item.sku}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2 sm:block">
+                      <dt className="inline text-label">Cost</dt>
+                      <dd className="m-0 inline tabular-nums sm:mt-0.5 sm:block">{formatCost(item.allocated_cost)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2 sm:block">
+                      <dt className="inline text-label">Condition</dt>
+                      <dd className="m-0 inline sm:mt-0.5 sm:block">{ItemConditionLabel[item.condition]}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2 sm:block">
+                      <dt className="inline text-label">Status</dt>
+                      <dd className="m-0 inline sm:mt-0.5 sm:block">{ItemStatusLabel[item.status]}</dd>
+                    </div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+          )}
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  );
+};
+
 export const AcquisitionsPage = () => {
   // Data state
   const [data, setData] = useState<Acquisition[]>([]);
@@ -37,6 +160,8 @@ export const AcquisitionsPage = () => {
   const [selectedManifest, setSelectedManifest] = useState<ManifestJsonb | null>(null);
   const [highestPurchasePrice, setHighestPurchasePrice] = useState(0);
   const [highestFreightCost, setHighestFreightCost] = useState(0);
+  const [itemsCache, setItemsCache] = useState<ItemsCache>({});
+  const [expandedRowKeys, setExpandedRowKeys] = useState<Array<string | number>>([]);
 
   // Request states
   const [isLoading, setIsLoading] = useState(true);
@@ -86,6 +211,10 @@ export const AcquisitionsPage = () => {
       setError(null);
     });
   }, [page, pageSize, sort, filters]);
+
+  const updateItemsCache = useCallback((acquisitionId: number, entry: ItemsCacheEntry) => {
+    setItemsCache((current) => ({ ...current, [acquisitionId]: entry }));
+  }, []);
 
   const spinnerOrMessage: JSX.Element =
     isLoading
@@ -158,6 +287,15 @@ export const AcquisitionsPage = () => {
           rows={data}
           sort={sort}
           filters={filters}
+          expandedRowKeys={expandedRowKeys}
+          onExpandedRowKeysChange={setExpandedRowKeys}
+          renderExpandedRow={(acquisition) => (
+            <AcquisitionItemsPanel
+              acquisitionId={acquisition.id}
+              cache={itemsCache}
+              onCacheUpdate={updateItemsCache}
+            />
+          )}
           onSort={({ columnId, order }) => {
             setSort({ columnId, order });
             setPage(1);

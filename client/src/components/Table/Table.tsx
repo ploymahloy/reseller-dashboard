@@ -1,13 +1,14 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import { SortOrder } from '@server/shared/schema'
 import { cx } from '@/utils/cx'
 import { Button } from '@/components/Button'
 import { Dialog, DialogBody, DialogClose, DialogDescription, DialogTitle } from '@/components/Dialog'
-import { FilterIcon, Icon, SortIcon } from '@/components/Icon'
+import { ChevronDownIcon, FilterIcon, Icon, SortIcon } from '@/components/Icon'
 import { Range, type RangeValue } from '@/components/Range'
 import { Select } from '@/components/Select'
 import { TextField } from '@/components/TextField'
+import { focusRing } from '@/components/styles'
 
 export type ColumnFilter =
   | { type: 'range'; min: number; max: number; step?: number }
@@ -44,7 +45,13 @@ export type TableProps<Row> = {
   filters?: TableFilter[]
   onSort?: (sort: TableSort) => void
   onFilter?: (filter: TableFilter) => void
+  renderExpandedRow?: (row: Row) => ReactNode
+  expandedRowKeys?: Array<string | number>
+  onExpandedRowKeysChange?: (keys: Array<string | number>) => void
 }
+
+const EXPAND_COLUMN_WIDTH = 48
+const EXPAND_COLUMN_ID = '__expand'
 
 type TableLayout = 'stacked' | 'table'
 
@@ -98,19 +105,42 @@ export const Table = <Row,>({
   sort,
   filters = [],
   onSort = () => { },
-  onFilter = () => { }
+  onFilter = () => { },
+  renderExpandedRow,
+  expandedRowKeys,
+  onExpandedRowKeysChange,
 }: TableProps<Row>) => {
   const captionId = useId()
   const sortId = useId()
+  const expandBaseId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
   const [layout, setLayout] = useState<TableLayout>('stacked')
   const [isFilterDialogOpen, setFilterDialogOpen] = useState(false)
+  const [uncontrolledExpandedKeys, setUncontrolledExpandedKeys] = useState<Array<string | number>>([])
   const filterColumns = columns.filter((column) => column.filter)
   const sortedColumn = columns.find((column) => column.id === sort?.columnId)
   const sortStatus = sort
     ? `Sorted by ${columnLabel(sortedColumn?.header ?? sort.columnId, sort.columnId)}, ${sort.order === 'asc' ? 'ascending' : 'descending'}`
     : ''
-  const requiredWidth = requiredTableWidth(columns)
+  const expandable = renderExpandedRow !== undefined
+  const visibleColumns = expandable
+    ? [{ id: EXPAND_COLUMN_ID, width: `${EXPAND_COLUMN_WIDTH}px` }, ...columns]
+    : columns
+  const requiredWidth = requiredTableWidth(visibleColumns)
+  const currentExpandedKeys = expandedRowKeys ?? uncontrolledExpandedKeys
+
+  const setExpandedKeys = (keys: Array<string | number>) => {
+    if (expandedRowKeys === undefined) setUncontrolledExpandedKeys(keys)
+    onExpandedRowKeysChange?.(keys)
+  }
+
+  const toggleExpanded = (key: string | number) => {
+    setExpandedKeys(
+      currentExpandedKeys.includes(key)
+        ? currentExpandedKeys.filter((entry) => entry !== key)
+        : [...currentExpandedKeys, key],
+    )
+  }
 
   useEffect(() => {
     const root = rootRef.current
@@ -269,7 +299,7 @@ export const Table = <Row,>({
         className="block w-full font-sans text-body text-fg group-data-[layout=table]:table group-data-[layout=table]:table-fixed group-data-[layout=table]:border-collapse"
       >
         <colgroup className="hidden group-data-[layout=table]:table-column-group">
-          {columns.map((column) => (
+          {visibleColumns.map((column) => (
             <col key={column.id} style={{ width: column.width }} />
           ))}
         </colgroup>
@@ -278,6 +308,15 @@ export const Table = <Row,>({
             role="row"
             className="sr-only border-b border-border text-label text-fg-muted group-data-[layout=table]:not-sr-only group-data-[layout=table]:table-row"
           >
+            {expandable ? (
+              <th
+                role="columnheader"
+                scope="col"
+                className="w-12 px-2 py-3 text-center"
+              >
+                <span className="sr-only">Expand</span>
+              </th>
+            ) : null}
             {columns.map((column) => {
               const alignRight = column.align === 'right'
               return (
@@ -299,8 +338,8 @@ export const Table = <Row,>({
             <tr role="row" className="block group-data-[layout=table]:table-row">
               <td
                 role="cell"
-                colSpan={columns.length}
-                aria-colspan={columns.length}
+                colSpan={visibleColumns.length}
+                aria-colspan={visibleColumns.length}
                 aria-live="polite"
                 className="block px-0 py-6 text-center text-fg-muted group-data-[layout=table]:table-cell group-data-[layout=table]:px-4"
               >
@@ -308,44 +347,100 @@ export const Table = <Row,>({
               </td>
             </tr>
           ) : (
-            rows.map((row) => (
-              <tr
-                key={getRowKey(row)}
-                role="row"
-                className="block border-b border-border py-1 group-data-[layout=table]:table-row group-data-[layout=table]:py-0"
-              >
-                {columns.map((column) => (
-                  <td
-                    key={column.id}
-                    role="cell"
-                    className={cx(
-                      'flex min-w-0 items-baseline justify-between gap-3 py-2',
-                      'group-data-[layout=table]:table-cell group-data-[layout=table]:px-4 group-data-[layout=table]:py-3',
-                      column.align === 'right'
-                        ? 'group-data-[layout=table]:text-right group-data-[layout=table]:tabular-nums'
-                        : column.align === 'center'
-                          ? 'group-data-[layout=table]:text-center'
-                          : 'group-data-[layout=table]:text-left',
-                    )}
+            rows.map((row) => {
+              const rowKey = getRowKey(row)
+              const expanded = expandable && currentExpandedKeys.includes(rowKey)
+              const expandedContentId = `${expandBaseId}-expanded-${rowKey}`
+
+              return (
+                <Fragment key={rowKey}>
+                  <tr
+                    role="row"
+                    className="block border-b border-border py-1 group-data-[layout=table]:table-row group-data-[layout=table]:py-0"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="min-w-0 text-label text-fg-muted wrap-break-word group-data-[layout=table]:hidden"
+                    {expandable ? (
+                      <td
+                        role="cell"
+                        className={cx(
+                          'flex min-w-0 items-center justify-between gap-3 py-2',
+                          'group-data-[layout=table]:table-cell group-data-[layout=table]:px-2 group-data-[layout=table]:py-3 group-data-[layout=table]:text-center',
+                        )}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="min-w-0 text-label text-fg-muted wrap-break-word group-data-[layout=table]:hidden"
+                        >
+                          Expand
+                        </span>
+                        <button
+                          type="button"
+                          aria-expanded={expanded}
+                          aria-controls={expandedContentId}
+                          aria-label={expanded ? 'Collapse row' : 'Expand row'}
+                          onClick={() => toggleExpanded(rowKey)}
+                          className={cx(
+                            'inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-fg-muted',
+                            focusRing,
+                            'hover:bg-neutral-100 hover:text-fg active:bg-neutral-200',
+                            'dark:hover:bg-neutral-800 dark:active:bg-neutral-700',
+                          )}
+                        >
+                          <Icon className={cx('size-5 transition-transform duration-150', expanded && 'rotate-180')}>
+                            <ChevronDownIcon />
+                          </Icon>
+                        </button>
+                      </td>
+                    ) : null}
+                    {columns.map((column) => (
+                      <td
+                        key={column.id}
+                        role="cell"
+                        className={cx(
+                          'flex min-w-0 items-baseline justify-between gap-3 py-2',
+                          'group-data-[layout=table]:table-cell group-data-[layout=table]:px-4 group-data-[layout=table]:py-3',
+                          column.align === 'right'
+                            ? 'group-data-[layout=table]:text-right group-data-[layout=table]:tabular-nums'
+                            : column.align === 'center'
+                              ? 'group-data-[layout=table]:text-center'
+                              : 'group-data-[layout=table]:text-left',
+                        )}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="min-w-0 text-label text-fg-muted wrap-break-word group-data-[layout=table]:hidden"
+                        >
+                          {column.header}
+                        </span>
+                        <span
+                          className={cx(
+                            'min-w-0 wrap-break-word',
+                            column.align === 'right' ? 'text-right tabular-nums' : column.align === 'center' ? 'text-center' : 'text-left',
+                          )}
+                        >
+                          {column.cell(row)}
+                        </span>
+                      </td>
+                    ))}
+                  </tr>
+                  {expanded ? (
+                    <tr
+                      role="row"
+                      className="block border-b border-border group-data-[layout=table]:table-row"
                     >
-                      {column.header}
-                    </span>
-                    <span
-                      className={cx(
-                        'min-w-0 wrap-break-word',
-                        column.align === 'right' ? 'text-right tabular-nums' : column.align === 'center' ? 'text-center' : 'text-left',
-                      )}
-                    >
-                      {column.cell(row)}
-                    </span>
-                  </td>
-                ))}
-              </tr>
-            ))
+                      <td
+                        id={expandedContentId}
+                        role="cell"
+                        colSpan={visibleColumns.length}
+                        aria-colspan={visibleColumns.length}
+                        className="block px-0 py-3 group-data-[layout=table]:table-cell group-data-[layout=table]:px-4"
+                      >
+                        {renderExpandedRow(row)}
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
+              )
+            })
           )}
         </tbody>
       </table>
