@@ -48,7 +48,7 @@ Because every item stays linked to the purchase it came from, cost and profit ro
 - [x] Acquisitions screen: record a purchase
 - [x] Automatic cost allocation across a lot's items, including freight
 - [x] Listings screen: manage items that are ready to list or already listed
-- [ ] Move items through the pipeline directly from the Inventory table
+- [x] Move items through the pipeline directly from the Inventory table
 - [ ] "~~List item" quick action in the navigation bar~~ (covered under Listings page)
 
 **Launch**
