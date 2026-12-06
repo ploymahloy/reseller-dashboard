@@ -1,7 +1,6 @@
 import { Navigate, Outlet, Route, Routes } from "react-router";
 import { Navbar } from "./layout";
 import { AcquisitionsPage } from "./pages/AcquisitionsPage";
-import { InventoryPage } from "./pages/InventoryPage";
 import { ListingsPage } from "./pages/ListingsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 
@@ -20,8 +19,7 @@ const App = () => {
   return (
     <Routes>
       <Route element={<AppLayout />}>
-        <Route index element={<Navigate to="/inventory" replace />} />
-        <Route path="inventory" element={<InventoryPage />} />
+        <Route index element={<Navigate to="/acquisitions" replace />} />
         <Route path="acquisitions" element={<AcquisitionsPage />} />
         <Route path="listings" element={<ListingsPage />} />
       </Route>

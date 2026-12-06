@@ -40,9 +40,6 @@ export const Navbar = () => {
                 </DialogBody>
             </Dialog>
             <TopBar wordmark="Reseller Dashboard" label="Primary" actions={actionButton}>
-                <RoutedNavItem to="/inventory" end>
-                    Inventory
-                </RoutedNavItem>
                 <RoutedNavItem to="/acquisitions">Acquisitions</RoutedNavItem>
                 <RoutedNavItem to="/listings">Listings</RoutedNavItem>
             </TopBar>

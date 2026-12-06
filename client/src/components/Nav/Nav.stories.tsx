@@ -29,9 +29,6 @@ type Story = StoryObj<typeof meta>
 export const Top: Story = {
   render: () => (
     <TopBar wordmark="Reseller" label="Primary" actions={<Button>List item</Button>}>
-      <NavItem href="#inventory" current>
-        Inventory
-      </NavItem>
       <NavItem href="#acquisitions">Acquisitions</NavItem>
       <NavItem href="#listings">Listings</NavItem>
     </TopBar>
@@ -42,9 +39,6 @@ export const Narrow: Story = {
   render: () => (
     <div className="max-w-sm">
       <TopBar wordmark="Reseller" label="Primary" actions={<Button>List item</Button>}>
-        <NavItem href="#inventory" current>
-          Inventory
-        </NavItem>
         <NavItem href="#acquisitions">Acquisitions</NavItem>
         <NavItem href="#listings">Listings</NavItem>
       </TopBar>
@@ -55,9 +49,6 @@ export const Narrow: Story = {
 export const Side: Story = {
   render: () => (
     <Sidebar label="Primary">
-      <NavItem href="#inventory" current>
-        Inventory
-      </NavItem>
       <NavItem href="#acquisitions">Acquisitions</NavItem>
       <NavItem href="#listings">Listings</NavItem>
     </Sidebar>
@@ -67,9 +58,6 @@ export const Side: Story = {
 export const States: Story = {
   render: () => (
     <div className="flex flex-wrap items-center gap-3">
-      <NavItem href="#inventory" current>
-        Current
-      </NavItem>
       <NavItem href="#acquisitions" data-state="hover">
         Hover
       </NavItem>
