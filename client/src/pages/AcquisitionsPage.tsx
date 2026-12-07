@@ -23,6 +23,7 @@ import {
   type TableFilter,
   type TableSort,
 } from "@/components";
+import { cx } from "@/utils/cx";
 import { formatCost, formatDate } from "@server/shared/utils";
 import { ItemStatusDialog } from "./ItemStatusDialog";
 
@@ -53,6 +54,33 @@ type ItemsCacheEntry =
   | { status: "loading" }
   | { status: "error" }
   | { status: "ready"; items: Item[] };
+
+type ItemField = {
+  id: string;
+  header: string;
+  align?: "left" | "right";
+  width?: string;
+  cell: (item: Item) => JSX.Element | string | number;
+};
+
+const itemFields = (onEdit: (item: Item) => void): ItemField[] => [
+  { id: "name", header: "Name", cell: (item) => item.name },
+  { id: "sku", header: "SKU", width: "180px", cell: (item) => item.sku },
+  { id: "cost", header: "Cost", align: "right", width: "120px", cell: (item) => formatCost(item.allocated_cost) },
+  { id: "condition", header: "Condition", width: "140px", cell: (item) => ItemConditionLabel[item.condition] },
+  { id: "status", header: "Status", width: "160px", cell: (item) => ItemStatusLabel[item.status] },
+  {
+    id: "actions",
+    header: "Actions",
+    align: "right",
+    width: "120px",
+    cell: (item) => (
+      <Button variant="outline" onClick={() => onEdit(item)}>
+        Edit
+      </Button>
+    ),
+  },
+];
 
 type ItemsCache = Record<number, ItemsCacheEntry>;
 
@@ -88,9 +116,12 @@ const AcquisitionItemsPanel = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- avoid aborting in-flight fetch when cache flips to loading
   }, [acquisitionId]);
 
+  const panelClassName =
+    "mx-2 rounded-md border border-border bg-canvas px-3 py-2 group-data-[layout=table]:ml-6 group-data-[layout=table]:px-0 group-data-[layout=table]:py-0";
+
   if (!entry || entry.status === "loading") {
     return (
-      <div className="flex items-center justify-center gap-2 py-4 text-fg-muted">
+      <div className={cx(panelClassName, "flex items-center justify-center gap-2 py-4 text-fg-muted")}>
         <Icon size="xl">
           <SpinnerIcon />
         </Icon>
@@ -100,51 +131,78 @@ const AcquisitionItemsPanel = ({
   }
 
   if (entry.status === "error") {
-    return <p className="py-2 text-body text-fg-muted">Could not load inventory items.</p>;
+    return (
+      <p className={cx(panelClassName, "text-body text-fg-muted")}>Could not load inventory items.</p>
+    );
   }
 
   const { items } = entry;
+  const fields = itemFields(onEdit);
+
+  if (items.length === 0) {
+    return <p className={cx(panelClassName, "text-fg-muted")}>No items in this acquisition.</p>;
+  }
 
   return (
-    <>
-      {items.length === 0 ? (
-        <p className="text-fg-muted">No items in this acquisition.</p>
-      ) : (
-        <ul className="m-0 grid list-none gap-3 p-0">
-          {items.map((item) => (
-            <li
-              key={item.id}
-              className="grid gap-1 border-b border-border pb-3 last:border-b-0 last:pb-0"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 font-medium text-fg">{item.name}</div>
-                <Button variant="outline" onClick={() => onEdit(item)}>
-                  Edit
-                </Button>
-              </div>
-              <dl className="m-0 grid gap-1 text-body-sm text-fg-muted sm:grid-cols-2">
-                <div className="flex justify-between gap-2 sm:block">
-                  <dt className="inline text-label">SKU</dt>
-                  <dd className="m-0 inline sm:mt-0.5 sm:block">{item.sku}</dd>
-                </div>
-                <div className="flex justify-between gap-2 sm:block">
-                  <dt className="inline text-label">Cost</dt>
-                  <dd className="m-0 inline tabular-nums sm:mt-0.5 sm:block">{formatCost(item.allocated_cost)}</dd>
-                </div>
-                <div className="flex justify-between gap-2 sm:block">
-                  <dt className="inline text-label">Condition</dt>
-                  <dd className="m-0 inline sm:mt-0.5 sm:block">{ItemConditionLabel[item.condition]}</dd>
-                </div>
-                <div className="flex justify-between gap-2 sm:block">
-                  <dt className="inline text-label">Status</dt>
-                  <dd className="m-0 inline sm:mt-0.5 sm:block">{ItemStatusLabel[item.status]}</dd>
-                </div>
-              </dl>
-            </li>
+    <div className={panelClassName}>
+      <table className="block w-full font-sans text-body text-fg group-data-[layout=table]:table group-data-[layout=table]:table-fixed group-data-[layout=table]:border-collapse">
+        <caption className="sr-only">Items</caption>
+        <colgroup className="hidden group-data-[layout=table]:table-column-group">
+          {fields.map((field) => (
+            <col key={field.id} style={{ width: field.width }} />
           ))}
-        </ul>
-      )}
-    </>
+        </colgroup>
+        <thead className="block group-data-[layout=table]:table-header-group">
+          <tr className="sr-only border-b border-border text-label text-fg-muted group-data-[layout=table]:not-sr-only group-data-[layout=table]:table-row">
+            {fields.map((field) => (
+              <th
+                key={field.id}
+                scope="col"
+                className={cx("px-4 py-2", field.align === "right" ? "text-right" : "text-left")}
+              >
+                {field.header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="block group-data-[layout=table]:table-row-group">
+          {items.map((item) => (
+            <tr
+              key={item.id}
+              className="block border-b border-border py-1 last:border-b-0 group-data-[layout=table]:table-row group-data-[layout=table]:py-0"
+            >
+              {fields.map((field) => (
+                <td
+                  key={field.id}
+                  className={cx(
+                    "flex min-w-0 items-baseline justify-between gap-3 py-2",
+                    "group-data-[layout=table]:table-cell group-data-[layout=table]:px-4 group-data-[layout=table]:py-2",
+                    field.align === "right"
+                      ? "group-data-[layout=table]:text-right group-data-[layout=table]:tabular-nums"
+                      : "group-data-[layout=table]:text-left",
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="min-w-0 text-label text-fg-muted wrap-break-word group-data-[layout=table]:hidden"
+                  >
+                    {field.header}
+                  </span>
+                  <span
+                    className={cx(
+                      "min-w-0 wrap-break-word",
+                      field.align === "right" ? "text-right tabular-nums" : "text-left",
+                    )}
+                  >
+                    {field.cell(item)}
+                  </span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 };
 
@@ -271,9 +329,11 @@ export const AcquisitionsPage = () => {
       if (column.id === "purchase_price" && column.filter?.type === "range") {
         return { ...column, filter: { ...column.filter, max: highestPurchasePrice } };
       }
+
       if (column.id === "freight_cost" && column.filter?.type === "range") {
         return { ...column, filter: { ...column.filter, max: highestFreightCost } };
       }
+
       return column;
     })
   ];

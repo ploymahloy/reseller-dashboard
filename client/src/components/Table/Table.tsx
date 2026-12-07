@@ -366,13 +366,13 @@ export const Table = <Row,>({
                     className={cx(
                       'block border-b border-border py-1 group-data-[layout=table]:table-row group-data-[layout=table]:py-0',
                       expandable &&
-                        cx(
-                          'cursor-pointer hover:bg-neutral-50 active:bg-neutral-100 dark:hover:bg-neutral-900 dark:active:bg-neutral-800',
-                          focusRing,
-                        ),
+                      cx(
+                        'cursor-pointer hover:bg-neutral-50 active:bg-neutral-100 dark:hover:bg-neutral-900 dark:active:bg-neutral-800',
+                        focusRing,
+                      ),
                     )}
                   >
-                    {columns.map((column) => (
+                    {columns.map((column, columnIndex) => (
                       <td
                         key={column.id}
                         role="cell"
@@ -395,6 +395,7 @@ export const Table = <Row,>({
                         <span
                           className={cx(
                             'min-w-0 wrap-break-word',
+                            expandable && columnIndex === 0 && 'inline-flex items-center gap-2',
                             column.align === 'right' ? 'text-right tabular-nums' : column.align === 'center' ? 'text-center' : 'text-left',
                           )}
                         >
@@ -406,7 +407,7 @@ export const Table = <Row,>({
                   {expanded ? (
                     <tr
                       role="row"
-                      className="block border-b border-border group-data-[layout=table]:table-row"
+                      className="block border-b border-border bg-neutral-50 group-data-[layout=table]:table-row dark:bg-neutral-900"
                     >
                       <td
                         id={expandedContentId}
