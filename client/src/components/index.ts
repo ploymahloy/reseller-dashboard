@@ -1,5 +1,12 @@
 export { Alert, type AlertVariant } from './Alert'
-export { Badge, type BadgeVariant } from './Badge'
+export {
+  Badge,
+  ItemConditionBadge,
+  ItemStatusBadge,
+  itemConditionVariant,
+  itemStatusVariant,
+  type BadgeVariant,
+} from './Badge'
 export { Button, type ButtonVariant } from './Button'
 export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardImage, CardTitle } from './Card'
 export { Checkbox } from './Checkbox'

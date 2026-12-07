@@ -3,18 +3,26 @@ import { cx } from '@/utils/cx'
 
 const variants = {
   neutral: 'bg-neutral-500/15 text-fg',
+  brand: 'bg-brand-500/15 text-brand-fg',
   success: 'bg-success-500/15 text-success-fg',
   warning: 'bg-warning-500/15 text-warning-fg',
   error: 'bg-error-500/15 text-error-fg',
   info: 'bg-info-500/15 text-info-fg',
+  violet: 'bg-violet-500/15 text-violet-fg',
+  orange: 'bg-orange-500/15 text-orange-fg',
+  teal: 'bg-teal-500/15 text-teal-fg'
 } as const
 
 const dots = {
   neutral: 'bg-fg-muted',
+  brand: 'bg-brand-fg',
   success: 'bg-success-fg',
   warning: 'bg-warning-fg',
   error: 'bg-error-fg',
   info: 'bg-info-fg',
+  violet: 'bg-violet-fg',
+  orange: 'bg-orange-fg',
+  teal: 'bg-teal-fg'
 } as const
 
 export type BadgeVariant = keyof typeof variants

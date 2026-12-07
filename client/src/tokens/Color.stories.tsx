@@ -96,6 +96,45 @@ const semantic = [
       swatch('900', 'bg-info-900'),
     ],
   },
+  {
+    name: 'Violet',
+    swatches: [
+      swatch('100', 'bg-violet-100'),
+      swatch('300', 'bg-violet-300'),
+      swatch('400', 'bg-violet-400'),
+      swatch('500', 'bg-violet-500'),
+      swatch('600', 'bg-violet-600'),
+      swatch('700', 'bg-violet-700'),
+      swatch('800', 'bg-violet-800'),
+      swatch('900', 'bg-violet-900'),
+    ],
+  },
+  {
+    name: 'Orange',
+    swatches: [
+      swatch('100', 'bg-orange-100'),
+      swatch('300', 'bg-orange-300'),
+      swatch('400', 'bg-orange-400'),
+      swatch('500', 'bg-orange-500'),
+      swatch('600', 'bg-orange-600'),
+      swatch('700', 'bg-orange-700'),
+      swatch('800', 'bg-orange-800'),
+      swatch('900', 'bg-orange-900'),
+    ],
+  },
+  {
+    name: 'Teal',
+    swatches: [
+      swatch('100', 'bg-teal-100'),
+      swatch('300', 'bg-teal-300'),
+      swatch('400', 'bg-teal-400'),
+      swatch('500', 'bg-teal-500'),
+      swatch('600', 'bg-teal-600'),
+      swatch('700', 'bg-teal-700'),
+      swatch('800', 'bg-teal-800'),
+      swatch('900', 'bg-teal-900'),
+    ],
+  }
 ]
 
 const Ramp = ({ name, swatches }: { name: string; swatches: Array<{ step: string; className: string }> }) => {

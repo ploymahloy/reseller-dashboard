@@ -1,15 +1,31 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ThemePanels } from '@/tokens/ThemePanels'
 import { Badge, type BadgeVariant } from './Badge'
+import { ItemConditionBadge, ItemStatusBadge } from './itemBadges'
+import { ItemCondition, ItemStatus } from '@server/item/item.schema'
 
-const badgeVariants = ['neutral', 'success', 'warning', 'error', 'info'] as const satisfies readonly BadgeVariant[]
+const badgeVariants = [
+  'neutral',
+  'brand',
+  'success',
+  'warning',
+  'error',
+  'info',
+  'violet',
+  'orange',
+  'teal'
+] as const satisfies readonly BadgeVariant[]
 
 const labels = {
-  neutral: 'Draft',
+  neutral: 'Purchased',
+  brand: 'Ready to List',
   success: 'Listed',
-  warning: 'Pending',
+  warning: 'Prep Required',
   error: 'Returned',
-  info: 'Shipped',
+  info: 'Inspecting',
+  violet: 'Shipped',
+  orange: 'Unlisted',
+  teal: 'Sold'
 } as const
 
 const meta = {
@@ -49,6 +65,16 @@ export const Status: Story = {
           <Badge key={variant} variant={variant} dot>
             {labels[variant]}
           </Badge>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {ItemStatus.options.map((status) => (
+          <ItemStatusBadge key={status} status={status} />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {ItemCondition.options.map((condition) => (
+          <ItemConditionBadge key={condition} condition={condition} />
         ))}
       </div>
       <p className="flex items-center gap-2 text-body">

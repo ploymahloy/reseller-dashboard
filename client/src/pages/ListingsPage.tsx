@@ -2,7 +2,7 @@ import { type JSX, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { request } from "@/api/request";
-import { Button, Dialog, DialogBody, DialogClose, DialogDescription, DialogFooter, DialogTitle, Icon, Pagination, SpinnerIcon, Tab, TabList, TabPanel, Table, Tabs, TextField, type Column, type TableFilter, type TableSort } from "@/components";
+import { Button, Dialog, DialogBody, DialogClose, DialogDescription, DialogFooter, DialogTitle, Icon, ItemConditionBadge, Pagination, SpinnerIcon, Tab, TabList, TabPanel, Table, Tabs, TextField, type Column, type TableFilter, type TableSort } from "@/components";
 import { type Item, type ItemPage, isListingUrl, ItemCondition, ItemConditionLabel } from "@server/item/item.schema";
 import { formatCost } from "@server/shared/utils";
 
@@ -40,7 +40,7 @@ const dataColumns: Array<Column<Item>> = [
     header: "Condition",
     width: "120px",
     filter: { type: "select", options: conditionOptions },
-    cell: (item) => ItemConditionLabel[item.condition],
+    cell: (item) => <ItemConditionBadge condition={item.condition} />,
   },
   {
     id: "list_price",

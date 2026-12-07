@@ -1,4 +1,4 @@
-import { type JSX, useCallback, useEffect, useMemo, useState } from "react";
+import { type JSX, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 
 import { request } from "@/api/request";
 import { type Acquisition, type AcquisitionPage, type ManifestJsonb } from "@server/acquisition/acquisition.schema";
@@ -21,6 +21,8 @@ import {
   DialogTitle,
   FileIcon,
   Icon,
+  ItemConditionBadge,
+  ItemStatusBadge,
   Pagination,
   SpinnerIcon,
   Table,
@@ -195,7 +197,7 @@ const draftToPatch = (item: Item, draft: ItemDraft): BatchUpdateItemEntry | null
   return patch;
 };
 
-const readOnlyValue = (item: Item, fieldId: ItemFieldId): string => {
+const readOnlyCell = (item: Item, fieldId: ItemFieldId): ReactNode => {
   switch (fieldId) {
     case "name":
       return item.name;
@@ -204,9 +206,9 @@ const readOnlyValue = (item: Item, fieldId: ItemFieldId): string => {
     case "allocated_cost":
       return formatCost(item.allocated_cost);
     case "condition":
-      return ItemConditionLabel[item.condition];
+      return <ItemConditionBadge condition={item.condition} />;
     case "status":
-      return ItemStatusLabel[item.status];
+      return <ItemStatusBadge status={item.status} />;
     case "list_price":
       return item.list_price === null ? "" : formatCost(item.list_price);
     case "listing_url":
@@ -553,7 +555,7 @@ const AcquisitionItemsPanel = ({
                         field.align === "right" ? "text-right tabular-nums" : "text-left",
                       )}
                     >
-                      {editing ? renderEditControl(item, field) : readOnlyValue(item, field.id)}
+                      {editing ? renderEditControl(item, field) : readOnlyCell(item, field.id)}
                     </span>
                   </td>
                 ))}
