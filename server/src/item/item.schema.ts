@@ -103,6 +103,35 @@ export type CreateItemRequest = z.infer<typeof CreateItemRequest>;
 
 export const MAX_ITEMS_PER_ACQUISITION = 500;
 
+export const BatchUpdateItemEntrySchema = z.object({
+  id: z.coerce.number(),
+  name: ItemSchema.shape.name.optional(),
+  sku: ItemSchema.shape.sku.optional(),
+  condition: ItemCondition.optional(),
+  allocated_cost: z.coerce.number().nonnegative({ error: 'Allocated cost cannot be negative.' }).optional(),
+  list_price: ListPriceInput.optional(),
+  listing_url: ListingUrl.optional(),
+  status: ItemStatus.optional()
+});
+
+export type BatchUpdateItemEntry = z.infer<typeof BatchUpdateItemEntrySchema>;
+
+export const BatchUpdateItemsRequestSchema = z.object({
+  items: z
+    .array(BatchUpdateItemEntrySchema)
+    .min(1)
+    .max(MAX_ITEMS_PER_ACQUISITION)
+    .refine((items) => new Set(items.map((item) => item.id)).size === items.length, {
+      error: 'Duplicate item ids are not allowed.'
+    })
+});
+
+export type BatchUpdateItemsRequest = z.infer<typeof BatchUpdateItemsRequestSchema>;
+
+export type BatchUpdateItemsResponse = {
+  items: Item[];
+};
+
 export const AcquisitionItemLine = CreateItemRequest
   .omit({ acquisition_id: true, allocated_cost: true })
   .extend({

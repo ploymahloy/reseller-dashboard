@@ -4,7 +4,16 @@ import { CreateAcquisitionRequest } from '@/acquisition/acquisition.schema.js';
 import { createAcquisition, getAcquisitions } from '@/acquisition/acquisition.service.js';
 import { LINE_TOTALS_EXCEED_LANDED_COST, LINE_TOTALS_LEAVE_A_SHORTFALL } from '@/item/allocate.js';
 import { ItemListQuerySchema, UpdateItemRequestSchema } from '@/item/item.schema.js';
-import { expandItemLines, getItemQuantities, getItems, ListedWithoutPriceError, ListedWithoutUrlError, updateItem } from '@/item/item.service.js';
+import {
+  BatchItemUpdateError,
+  expandItemLines,
+  getItemQuantities,
+  getItems,
+  ListedWithoutPriceError,
+  ListedWithoutUrlError,
+  updateItem,
+  updateItems
+} from '@/item/item.service.js';
 import { db, type Tx } from '@/prisma/db.js';
 import {
   createSupplier,
@@ -651,6 +660,39 @@ try {
       takenDown.allocated_cost === 4,
       takenDown
     );
+
+    const batchUpdated = await updateItems([
+      { id: listedA.id, name: 'Batch Widget', status: 'inspecting' },
+      { id: listedB.id, condition: 'like_new', allocated_cost: 1.25 }
+    ]);
+    check(
+      'updateItems updates multiple items',
+      batchUpdated.length === 2 &&
+      batchUpdated[0]?.id === listedA.id &&
+      batchUpdated[0]?.name === 'Batch Widget' &&
+      batchUpdated[0]?.status === 'inspecting' &&
+      batchUpdated[0]?.list_price === 20 &&
+      batchUpdated[1]?.id === listedB.id &&
+      batchUpdated[1]?.condition === 'like_new' &&
+      batchUpdated[1]?.allocated_cost === 1.25 &&
+      batchUpdated[1]?.list_price === 9.5,
+      batchUpdated
+    );
+
+    let batchMissingUrlFailed = false;
+    try {
+      await updateItems([
+        { id: listedA.id, name: 'Should Not Matter' },
+        { id: listedB.id, status: 'listed', list_price: 15, listing_url: '' }
+      ]);
+    } catch (error) {
+      batchMissingUrlFailed =
+        error instanceof BatchItemUpdateError &&
+        error.id === listedB.id &&
+        error.cause instanceof ListedWithoutUrlError;
+    }
+    check('updateItems refuses to list an item with no listing URL', batchMissingUrlFailed);
+
     const byUrl = (await getItems({ acquisition_id: acquisition.id, listing_url: 'shop.example', sort: 'listing_url', order: 'asc' })).items;
     check(
       'getItems filters and sorts by listing_url',

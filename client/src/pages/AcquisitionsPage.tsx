@@ -1,12 +1,17 @@
-import { type JSX, useCallback, useEffect, useState } from "react";
+import { type JSX, useCallback, useEffect, useMemo, useState } from "react";
 
 import { request } from "@/api/request";
 import { type Acquisition, type AcquisitionPage, type ManifestJsonb } from "@server/acquisition/acquisition.schema";
 import {
+  type BatchUpdateItemEntry,
+  type BatchUpdateItemsResponse,
   type Item,
   type ItemPage,
+  ItemCondition,
   ItemConditionLabel,
+  ItemStatus,
   ItemStatusLabel,
+  isListingUrl,
 } from "@server/item/item.schema";
 import {
   Button,
@@ -23,9 +28,9 @@ import {
   type TableFilter,
   type TableSort,
 } from "@/components";
+import { controlClass } from "@/components/styles";
 import { cx } from "@/utils/cx";
 import { formatCost, formatDate } from "@server/shared/utils";
-import { ItemStatusDialog } from "./ItemStatusDialog";
 
 const columns: Array<Column<Acquisition>> = [
   { id: "id", header: "ID", width: "80px", filter: { type: "text" }, cell: (acquisition) => acquisition.id },
@@ -55,47 +60,243 @@ type ItemsCacheEntry =
   | { status: "error" }
   | { status: "ready"; items: Item[] };
 
+type ItemsCache = Record<number, ItemsCacheEntry>;
+
+type ItemDraft = {
+  name: string;
+  sku: string;
+  allocated_cost: string;
+  condition: ItemCondition;
+  status: ItemStatus;
+  list_price: string;
+  listing_url: string;
+};
+
+type ItemDraftErrors = Partial<Record<keyof ItemDraft, string>>;
+
+type ItemFieldId = keyof ItemDraft;
+
 type ItemField = {
-  id: string;
+  id: ItemFieldId;
   header: string;
   align?: "left" | "right";
   width?: string;
-  cell: (item: Item) => JSX.Element | string | number;
 };
 
-const itemFields = (onEdit: (item: Item) => void): ItemField[] => [
-  { id: "name", header: "Name", cell: (item) => item.name },
-  { id: "sku", header: "SKU", width: "180px", cell: (item) => item.sku },
-  { id: "cost", header: "Cost", align: "right", width: "120px", cell: (item) => formatCost(item.allocated_cost) },
-  { id: "condition", header: "Condition", width: "140px", cell: (item) => ItemConditionLabel[item.condition] },
-  { id: "status", header: "Status", width: "160px", cell: (item) => ItemStatusLabel[item.status] },
-  {
-    id: "actions",
-    header: "Actions",
-    align: "right",
-    width: "120px",
-    cell: (item) => (
-      <Button variant="outline" onClick={() => onEdit(item)}>
-        Edit
-      </Button>
-    ),
-  },
+const MONEY = /^\d+(\.\d{0,2})?$/;
+
+const itemFields: ItemField[] = [
+  { id: "name", header: "Name", width: "200px" },
+  { id: "sku", header: "SKU", width: "180px" },
+  { id: "allocated_cost", header: "Cost", align: "right", width: "110px" },
+  { id: "condition", header: "Condition", width: "150px" },
+  { id: "status", header: "Status", width: "170px" },
+  { id: "list_price", header: "List price", align: "right", width: "110px" },
+  { id: "listing_url", header: "Listing URL", width: "200px" },
 ];
 
-type ItemsCache = Record<number, ItemsCacheEntry>;
+const toDraft = (item: Item): ItemDraft => ({
+  name: item.name,
+  sku: item.sku,
+  allocated_cost: item.allocated_cost.toFixed(2),
+  condition: item.condition,
+  status: item.status,
+  list_price: item.list_price === null ? "" : item.list_price.toFixed(2),
+  listing_url: item.listing_url,
+});
+
+const readMoney = (value: string): number | undefined =>
+  MONEY.test(value) ? Number(value) : undefined;
+
+const validateDraft = (draft: ItemDraft): ItemDraftErrors => {
+  const errors: ItemDraftErrors = {};
+  if (draft.name.trim() === "") errors.name = "Name is required.";
+  if (draft.sku.trim() === "") errors.sku = "SKU is required.";
+  if (readMoney(draft.allocated_cost) === undefined) {
+    errors.allocated_cost = "Enter a cost of zero or more.";
+  }
+
+  if (draft.list_price !== "" && readMoney(draft.list_price) === undefined) {
+    errors.list_price = "Enter a list price of zero or more.";
+  }
+
+  const url = draft.listing_url.trim();
+  if (url !== "" && !isListingUrl(url)) {
+    errors.listing_url = "Enter an http or https listing URL.";
+  }
+
+  if (draft.status === "listed") {
+    if (draft.list_price === "" || readMoney(draft.list_price) === undefined) {
+      errors.list_price = "Listed items require a list price.";
+    }
+
+    if (!isListingUrl(url)) {
+      errors.listing_url = "Listed items require a listing URL.";
+    }
+  }
+
+  return errors;
+};
+
+const draftToPatch = (item: Item, draft: ItemDraft): BatchUpdateItemEntry | null => {
+  const name = draft.name.trim();
+  const sku = draft.sku.trim();
+  const allocatedCost = readMoney(draft.allocated_cost);
+  const listPrice = draft.list_price === "" ? null : readMoney(draft.list_price);
+  if (allocatedCost === undefined || (draft.list_price !== "" && listPrice === undefined)) return null;
+
+  const listingUrl = draft.listing_url.trim();
+  const patch: BatchUpdateItemEntry = { id: item.id };
+  let changed = false;
+
+  if (name !== item.name) {
+    patch.name = name;
+    changed = true;
+  }
+
+  if (sku !== item.sku) {
+    patch.sku = sku;
+    changed = true;
+  }
+
+  if (allocatedCost !== item.allocated_cost) {
+    patch.allocated_cost = allocatedCost;
+    changed = true;
+  }
+
+  if (draft.condition !== item.condition) {
+    patch.condition = draft.condition;
+    changed = true;
+  }
+
+  if (draft.status !== item.status) {
+    patch.status = draft.status;
+    changed = true;
+  }
+
+  if (listPrice !== item.list_price) {
+    patch.list_price = listPrice;
+    changed = true;
+  }
+
+  if (listingUrl !== item.listing_url) {
+    patch.listing_url = listingUrl;
+    changed = true;
+  }
+
+  if (!changed) return null;
+
+  if (draft.status === "listed") {
+    patch.status = "listed";
+    patch.list_price = listPrice;
+    patch.listing_url = listingUrl;
+  }
+
+  return patch;
+};
+
+const readOnlyValue = (item: Item, fieldId: ItemFieldId): string => {
+  switch (fieldId) {
+    case "name":
+      return item.name;
+    case "sku":
+      return item.sku;
+    case "allocated_cost":
+      return formatCost(item.allocated_cost);
+    case "condition":
+      return ItemConditionLabel[item.condition];
+    case "status":
+      return ItemStatusLabel[item.status];
+    case "list_price":
+      return item.list_price === null ? "" : formatCost(item.list_price);
+    case "listing_url":
+      return item.listing_url;
+  }
+};
+
+const CompactInput = ({
+  label,
+  value,
+  error,
+  disabled,
+  align,
+  inputMode,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  error?: string;
+  disabled?: boolean;
+  align?: "left" | "right";
+  inputMode?: "decimal" | "url" | "text";
+  onChange: (value: string) => void;
+}) => (
+  <input
+    aria-label={label}
+    aria-invalid={error ? true : undefined}
+    disabled={disabled}
+    inputMode={inputMode}
+    value={value}
+    onChange={(event) => onChange(event.target.value)}
+    className={cx(controlClass, "h-9 px-2", align === "right" && "text-right tabular-nums")}
+  />
+);
+
+const CompactSelect = ({
+  label,
+  value,
+  error,
+  disabled,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  error?: string;
+  disabled?: boolean;
+  options: ReadonlyArray<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+}) => (
+  <select
+    aria-label={label}
+    aria-invalid={error ? true : undefined}
+    disabled={disabled}
+    value={value}
+    onChange={(event) => onChange(event.target.value)}
+    className={cx(controlClass, "h-9 appearance-none px-2 pr-7")}
+  >
+    {options.map((option) => (
+      <option key={option.value} value={option.value}>{option.label}</option>
+    ))}
+  </select>
+);
+
+const conditionOptions = ItemCondition.options.map((value) => ({
+  value,
+  label: ItemConditionLabel[value],
+}));
+
+const statusOptions = ItemStatus.options.map((value) => ({
+  value,
+  label: ItemStatusLabel[value],
+}));
 
 const AcquisitionItemsPanel = ({
   acquisitionId,
   cache,
   onCacheUpdate,
-  onEdit,
+  onItemsSaved,
 }: {
   acquisitionId: number;
   cache: ItemsCache;
   onCacheUpdate: (acquisitionId: number, entry: ItemsCacheEntry) => void;
-  onEdit: (item: Item) => void;
+  onItemsSaved: (acquisitionId: number, items: Item[]) => void;
 }) => {
   const entry = cache[acquisitionId];
+  const [editing, setEditing] = useState(false);
+  const [drafts, setDrafts] = useState<Record<number, ItemDraft>>({});
+  const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     const existing = cache[acquisitionId];
@@ -119,6 +320,74 @@ const AcquisitionItemsPanel = ({
   const panelClassName =
     "mx-2 rounded-md border border-border bg-canvas px-3 py-2 group-data-[layout=table]:ml-6 group-data-[layout=table]:px-0 group-data-[layout=table]:py-0";
 
+  const items = entry?.status === "ready" ? entry.items : [];
+
+  const draftErrors = useMemo(() => {
+    if (!editing) return {} as Record<number, ItemDraftErrors>;
+    return Object.fromEntries(
+      items.map((item) => {
+        const draft = drafts[item.id];
+        return [item.id, draft ? validateDraft(draft) : {}];
+      }),
+    ) as Record<number, ItemDraftErrors>;
+  }, [editing, items, drafts]);
+
+  const hasDraftErrors = useMemo(
+    () => Object.values(draftErrors).some((errors) => Object.keys(errors).length > 0),
+    [draftErrors],
+  );
+
+  const startEdit = () => {
+    setDrafts(Object.fromEntries(items.map((item) => [item.id, toDraft(item)])));
+    setSubmitError(null);
+    setEditing(true);
+  };
+
+  const cancelEdit = () => {
+    setEditing(false);
+    setDrafts({});
+    setSubmitError(null);
+  };
+
+  const patchDraft = (itemId: number, patch: Partial<ItemDraft>) => {
+    setDrafts((current) => {
+      const draft = current[itemId];
+      if (!draft) return current;
+      return { ...current, [itemId]: { ...draft, ...patch } };
+    });
+    setSubmitError(null);
+  };
+
+  const save = () => {
+    if (hasDraftErrors) return;
+
+    const patches: BatchUpdateItemEntry[] = [];
+    for (const item of items) {
+      const draft = drafts[item.id];
+      if (!draft) continue;
+      const patch = draftToPatch(item, draft);
+      if (patch) patches.push(patch);
+    }
+
+    if (patches.length === 0) {
+      cancelEdit();
+      return;
+    }
+
+    setSaving(true);
+    setSubmitError(null);
+    request<BatchUpdateItemsResponse>("/items", { method: "PATCH", body: { items: patches } }).then((result) => {
+      setSaving(false);
+      if (!result.ok) {
+        setSubmitError("Could not update these items. Please try again.");
+        return;
+      }
+      onItemsSaved(acquisitionId, result.data.items);
+      setEditing(false);
+      setDrafts({});
+    });
+  };
+
   if (!entry || entry.status === "loading") {
     return (
       <div className={cx(panelClassName, "flex items-center justify-center gap-2 py-4 text-fg-muted")}>
@@ -136,72 +405,163 @@ const AcquisitionItemsPanel = ({
     );
   }
 
-  const { items } = entry;
-  const fields = itemFields(onEdit);
-
   if (items.length === 0) {
     return <p className={cx(panelClassName, "text-fg-muted")}>No items in this acquisition.</p>;
   }
 
+  const renderEditControl = (item: Item, field: ItemField) => {
+    const draft = drafts[item.id];
+    if (!draft) return null;
+    const errors = draftErrors[item.id] ?? {};
+    const error = errors[field.id];
+
+    switch (field.id) {
+      case "name":
+      case "sku":
+        return (
+          <CompactInput
+            label={field.header}
+            value={draft[field.id]}
+            error={error}
+            disabled={saving}
+            onChange={(value) => patchDraft(item.id, { [field.id]: value })}
+          />
+        );
+      case "allocated_cost":
+      case "list_price":
+        return (
+          <CompactInput
+            label={field.header}
+            value={draft[field.id]}
+            error={error}
+            disabled={saving}
+            align="right"
+            inputMode="decimal"
+            onChange={(value) => patchDraft(item.id, { [field.id]: value })}
+          />
+        );
+      case "listing_url":
+        return (
+          <CompactInput
+            label={field.header}
+            value={draft.listing_url}
+            error={error}
+            disabled={saving}
+            inputMode="url"
+            onChange={(value) => patchDraft(item.id, { listing_url: value })}
+          />
+        );
+      case "condition":
+        return (
+          <CompactSelect
+            label={field.header}
+            value={draft.condition}
+            error={error}
+            disabled={saving}
+            options={conditionOptions}
+            onChange={(value) => {
+              if (!ItemCondition.options.includes(value as ItemCondition)) return;
+              patchDraft(item.id, { condition: value as ItemCondition });
+            }}
+          />
+        );
+      case "status":
+        return (
+          <CompactSelect
+            label={field.header}
+            value={draft.status}
+            error={error}
+            disabled={saving}
+            options={statusOptions}
+            onChange={(value) => {
+              if (!ItemStatus.options.includes(value as ItemStatus)) return;
+              patchDraft(item.id, { status: value as ItemStatus });
+            }}
+          />
+        );
+    }
+  };
+
   return (
     <div className={panelClassName}>
-      <table className="block w-full font-sans text-body text-fg group-data-[layout=table]:table group-data-[layout=table]:table-fixed group-data-[layout=table]:border-collapse">
-        <caption className="sr-only">Items</caption>
-        <colgroup className="hidden group-data-[layout=table]:table-column-group">
-          {fields.map((field) => (
-            <col key={field.id} style={{ width: field.width }} />
-          ))}
-        </colgroup>
-        <thead className="block group-data-[layout=table]:table-header-group">
-          <tr className="sr-only border-b border-border text-label text-fg-muted group-data-[layout=table]:not-sr-only group-data-[layout=table]:table-row">
-            {fields.map((field) => (
-              <th
-                key={field.id}
-                scope="col"
-                className={cx("px-4 py-2", field.align === "right" ? "text-right" : "text-left")}
-              >
-                {field.header}
-              </th>
+      <div className="mb-2 flex flex-wrap items-center justify-end gap-2 group-data-[layout=table]:px-4 group-data-[layout=table]:pt-2">
+        {editing ? (
+          <>
+            <Button variant="ghost" onClick={cancelEdit} disabled={saving}>Cancel</Button>
+            <Button onClick={save} loading={saving} disabled={saving || hasDraftErrors}>Save</Button>
+          </>
+        ) : (
+          <Button variant="outline" onClick={startEdit}>Edit</Button>
+        )}
+      </div>
+      {submitError && (
+        <p role="alert" className="mb-2 text-caption text-error-fg group-data-[layout=table]:px-4">
+          {submitError}
+        </p>
+      )}
+      <div className="overflow-x-auto">
+        <table className="block w-full font-sans text-body text-fg group-data-[layout=table]:table group-data-[layout=table]:w-max group-data-[layout=table]:min-w-full group-data-[layout=table]:border-collapse">
+          <caption className="sr-only">Items</caption>
+          <colgroup className="hidden group-data-[layout=table]:table-column-group">
+            {itemFields.map((field) => (
+              <col key={field.id} style={{ width: field.width, minWidth: field.width }} />
             ))}
-          </tr>
-        </thead>
-        <tbody className="block group-data-[layout=table]:table-row-group">
-          {items.map((item) => (
-            <tr
-              key={item.id}
-              className="block border-b border-border py-1 last:border-b-0 group-data-[layout=table]:table-row group-data-[layout=table]:py-0"
-            >
-              {fields.map((field) => (
-                <td
+          </colgroup>
+          <thead className="block group-data-[layout=table]:table-header-group">
+            <tr className="sr-only border-b border-border text-label text-fg-muted group-data-[layout=table]:not-sr-only group-data-[layout=table]:table-row">
+              {itemFields.map((field) => (
+                <th
                   key={field.id}
+                  scope="col"
                   className={cx(
-                    "flex min-w-0 items-baseline justify-between gap-3 py-2",
-                    "group-data-[layout=table]:table-cell group-data-[layout=table]:px-4 group-data-[layout=table]:py-2",
-                    field.align === "right"
-                      ? "group-data-[layout=table]:text-right group-data-[layout=table]:tabular-nums"
-                      : "group-data-[layout=table]:text-left",
+                    "px-4 py-2 whitespace-nowrap",
+                    field.align === "right" ? "text-right" : "text-left",
                   )}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="min-w-0 text-label text-fg-muted wrap-break-word group-data-[layout=table]:hidden"
-                  >
-                    {field.header}
-                  </span>
-                  <span
-                    className={cx(
-                      "min-w-0 wrap-break-word",
-                      field.align === "right" ? "text-right tabular-nums" : "text-left",
-                    )}
-                  >
-                    {field.cell(item)}
-                  </span>
-                </td>
+                  {field.header}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="block group-data-[layout=table]:table-row-group">
+            {items.map((item) => (
+              <tr
+                key={item.id}
+                className="block border-b border-border py-1 last:border-b-0 group-data-[layout=table]:table-row group-data-[layout=table]:py-0"
+              >
+                {itemFields.map((field) => (
+                  <td
+                    key={field.id}
+                    className={cx(
+                      "flex min-w-0 items-baseline justify-between gap-3 py-2",
+                      "group-data-[layout=table]:table-cell group-data-[layout=table]:px-4 group-data-[layout=table]:py-2",
+                      field.align === "right"
+                        ? "group-data-[layout=table]:text-right group-data-[layout=table]:tabular-nums"
+                        : "group-data-[layout=table]:text-left",
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="shrink-0 text-label text-fg-muted group-data-[layout=table]:hidden"
+                    >
+                      {field.header}
+                    </span>
+                    <span
+                      className={cx(
+                        "min-w-0 wrap-break-word group-data-[layout=table]:overflow-hidden group-data-[layout=table]:text-ellipsis group-data-[layout=table]:whitespace-nowrap",
+                        editing ? "flex-1" : undefined,
+                        field.align === "right" ? "text-right tabular-nums" : "text-left",
+                      )}
+                    >
+                      {editing ? renderEditControl(item, field) : readOnlyValue(item, field.id)}
+                    </span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 };
@@ -217,7 +577,6 @@ export const AcquisitionsPage = () => {
   const [highestFreightCost, setHighestFreightCost] = useState(0);
   const [itemsCache, setItemsCache] = useState<ItemsCache>({});
   const [expandedRowKeys, setExpandedRowKeys] = useState<Array<string | number>>([]);
-  const [editingItem, setEditingItem] = useState<Item | null>(null);
 
   // Request states
   const [isLoading, setIsLoading] = useState(true);
@@ -272,15 +631,16 @@ export const AcquisitionsPage = () => {
     setItemsCache((current) => ({ ...current, [acquisitionId]: entry }));
   }, []);
 
-  const replaceCachedItem = useCallback((updated: Item) => {
+  const replaceCachedItems = useCallback((acquisitionId: number, updated: Item[]) => {
     setItemsCache((current) => {
-      const entry = current[updated.acquisition_id];
+      const entry = current[acquisitionId];
       if (entry?.status !== "ready") return current;
+      const byId = new Map(updated.map((item) => [item.id, item]));
       return {
         ...current,
-        [updated.acquisition_id]: {
+        [acquisitionId]: {
           status: "ready",
-          items: entry.items.map((item) => (item.id === updated.id ? updated : item)),
+          items: entry.items.map((item) => byId.get(item.id) ?? item),
         },
       };
     });
@@ -350,16 +710,6 @@ export const AcquisitionsPage = () => {
           </DialogBody>
         </Dialog>
       )}
-      {editingItem && (
-        <ItemStatusDialog
-          item={editingItem}
-          onClose={() => setEditingItem(null)}
-          onSaved={(updated) => {
-            replaceCachedItem(updated);
-            setEditingItem(null);
-          }}
-        />
-      )}
       <div className="bg-white rounded-lg p-4">
         <Table
           caption="Acquisitions"
@@ -376,7 +726,7 @@ export const AcquisitionsPage = () => {
               acquisitionId={acquisition.id}
               cache={itemsCache}
               onCacheUpdate={updateItemsCache}
-              onEdit={setEditingItem}
+              onItemsSaved={replaceCachedItems}
             />
           )}
           onSort={({ columnId, order }) => {

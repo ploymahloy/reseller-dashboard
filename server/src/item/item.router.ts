@@ -1,7 +1,22 @@
 import { SqlQueryError } from '@prisma/orm-family-sql/errors';
 import { Router, type Request, type Response } from 'express';
-import { getItems, getItemQuantities, updateItem, createItem, ListedWithoutPriceError, ListedWithoutUrlError } from './item.service.js';
-import { ItemListQuerySchema, ItemQuantityQuerySchema, UpdateItemRequestSchema, CreateItemRequest } from './item.schema.js';
+import {
+  getItems,
+  getItemQuantities,
+  updateItem,
+  updateItems,
+  createItem,
+  BatchItemUpdateError,
+  ListedWithoutPriceError,
+  ListedWithoutUrlError
+} from './item.service.js';
+import {
+  ItemListQuerySchema,
+  ItemQuantityQuerySchema,
+  UpdateItemRequestSchema,
+  BatchUpdateItemsRequestSchema,
+  CreateItemRequest
+} from './item.schema.js';
 
 export const itemRouter = Router();
 
@@ -24,6 +39,44 @@ itemRouter.get('/quantities', async (req: Request, res: Response) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Failed to return item quantities.' });
+  }
+});
+
+itemRouter.patch('/', async (req: Request, res: Response) => {
+  try {
+    const parsed = BatchUpdateItemsRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid request', issues: parsed.error.issues });
+      return;
+    }
+
+    const items = await updateItems(parsed.data.items);
+    res.status(200).json({ items });
+  } catch (error) {
+    if (error instanceof BatchItemUpdateError) {
+      const cause = error.cause;
+      if (cause instanceof ListedWithoutPriceError || cause instanceof ListedWithoutUrlError) {
+        res.status(400).json({ error: cause.message, id: error.id });
+        return;
+      }
+
+      if (SqlQueryError.is(cause) && cause.sqlState === '23514') {
+        res.status(400).json({ error: 'Item violates a database constraint.', id: error.id });
+        return;
+      }
+
+      if (cause instanceof Error && cause.message === 'Item does not exist') {
+        res.status(400).json({ error: cause.message, id: error.id });
+        return;
+      }
+
+      console.error(error);
+      res.status(500).json({ error: 'Failed to update items.', id: error.id });
+      return;
+    }
+
+    console.error(error);
+    res.status(500).json({ error: 'Failed to update items.' });
   }
 });
 

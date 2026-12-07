@@ -10,6 +10,7 @@ import {
   type ItemPage,
   type ItemQuantitySortField,
   type AcquisitionItemLine,
+  type BatchUpdateItemEntry,
   CreateItemRequest
 } from './item.schema.js';
 import { type SortOrder } from '@/shared/schema.js';
@@ -17,6 +18,8 @@ import { asMoney, escapeLike } from '@/shared/utils.js';
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
+
+type ItemClient = typeof db | Tx;
 
 export class ListedWithoutPriceError extends Error {
   constructor() {
@@ -29,6 +32,19 @@ export class ListedWithoutUrlError extends Error {
   constructor() {
     super('A listed item requires a listing URL.');
     this.name = 'ListedWithoutUrlError';
+  }
+}
+
+export class BatchItemUpdateError extends Error {
+  readonly id: number;
+  override readonly cause: unknown;
+
+  constructor(id: number, cause: unknown) {
+    const message = cause instanceof Error ? cause.message : 'Failed to update item.';
+    super(message);
+    this.name = 'BatchItemUpdateError';
+    this.id = id;
+    this.cause = cause;
   }
 }
 
@@ -234,8 +250,12 @@ export const getItemQuantities = async (
   });
 };
 
-export const updateItem = async (id: Item['id'], data: Partial<Item>): Promise<Item> => {
-  const current = await db.orm.public.Item.where({ id }).first();
+const updateItemWith = async (
+  client: ItemClient,
+  id: Item['id'],
+  data: Partial<Item>
+): Promise<Item> => {
+  const current = await client.orm.public.Item.where({ id }).first();
   if (!current) throw new Error('Item does not exist');
 
   const nextStatus = data.status ?? current.status;
@@ -252,11 +272,28 @@ export const updateItem = async (id: Item['id'], data: Partial<Item>): Promise<I
     ...(listingUrl === undefined ? {} : { listing_url: listingUrl.trim() })
   };
 
-  const updatedItem = await db.orm.public.Item.where({ id }).update(changes);
+  const updatedItem = await client.orm.public.Item.where({ id }).update(changes);
   if (updatedItem === null) throw new Error('Item does not exist');
 
   return toItem(updatedItem);
 };
+
+export const updateItem = async (id: Item['id'], data: Partial<Item>): Promise<Item> =>
+  updateItemWith(db, id, data);
+
+export const updateItems = async (entries: ReadonlyArray<BatchUpdateItemEntry>): Promise<Item[]> =>
+  db.transaction(async (tx) => {
+    const results: Item[] = [];
+    for (const entry of entries) {
+      const { id, ...data } = entry;
+      try {
+        results.push(await updateItemWith(tx, id, data));
+      } catch (error) {
+        throw new BatchItemUpdateError(id, error);
+      }
+    }
+    return results;
+  });
 
 export const createItem = async (data: CreateItemRequest): Promise<Item> => {
   const newitem = await db.orm.public.Item.create({
