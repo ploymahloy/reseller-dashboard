@@ -4,7 +4,7 @@ import { Field, FieldError, FieldLabel, Select, Textarea, Button, TextField, Fie
 import { controlClass } from "@/components/styles";
 import { cx } from "@/utils";
 import { request } from "@/api/request";
-import type { Acquisition, CreateAcquisitionRequest } from "@server/acquisition/acquisition.schema";
+import type { Acquisition, AcquisitionPage, CreateAcquisitionRequest } from "@server/acquisition/acquisition.schema";
 import type { CreateSupplierRequest, Supplier } from "@server/supplier/supplier.schema";
 import { allocateAcquisitionCosts, AllocationError } from "@server/item/allocate";
 import { ItemCondition, ItemConditionLabel, MAX_ITEMS_PER_ACQUISITION, type Item } from "@server/item/item.schema";
@@ -382,12 +382,12 @@ const ItemForm = () => {
     const [submitError, setSubmitError] = useState<Error | null>(null);
 
     useEffect(() => {
-        return request<Acquisition[]>(`/acquisitions`, { setLoading: setIsLoading }).then((result) => {
+        return request<AcquisitionPage>(`/acquisitions`, { setLoading: setIsLoading }).then((result) => {
             if (!result.ok) {
                 return;
             }
 
-            setAcquisitions(result.data);
+            setAcquisitions(result.data.acquisitions);
         });
     }, []);
 
