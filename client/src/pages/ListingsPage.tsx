@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router";
 import { request } from "@/api/request";
 import { Button, Dialog, DialogBody, DialogClose, DialogDescription, DialogFooter, DialogTitle, Icon, ItemConditionBadge, Pagination, SpinnerIcon, Tab, TabList, TabPanel, Table, Tabs, TextField, useToast, type Column, type TableFilter, type TableSort } from "@/components";
 import { focusRing } from "@/components/styles";
+import { useDebouncedValue } from "@/hooks";
 import { cx } from "@/utils/cx";
 import { type Item, type ItemPage, isListingUrl, ItemCondition, ItemConditionLabel } from "@server/item/item.schema";
 import { formatCost } from "@server/shared/utils";
@@ -87,6 +88,8 @@ export const ListingsPage = () => {
   const [error, setError] = useState<Error | null>(null);
   const [sort, setSort] = useState<TableSort | undefined>(undefined);
   const [filters, setFilters] = useState<TableFilter[]>([]);
+  const debouncedSort = useDebouncedValue(sort);
+  const debouncedFilters = useDebouncedValue(filters);
   const [revision, setRevision] = useState(0);
   const [action, setAction] = useState<ListingAction | null>(null);
   const { showToast } = useToast();
@@ -98,12 +101,12 @@ export const ListingsPage = () => {
       status: tab,
     });
 
-    if (sort) {
-      params.set("sort", sort.columnId);
-      params.set("order", sort.order);
+    if (debouncedSort) {
+      params.set("sort", debouncedSort.columnId);
+      params.set("order", debouncedSort.order);
     }
 
-    for (const filter of filters) {
+    for (const filter of debouncedFilters) {
       const column = dataColumns.find((entry) => entry.id === filter.columnId);
 
       if (column?.filter?.type === "range") {
@@ -135,7 +138,7 @@ export const ListingsPage = () => {
       setAvailableConditions(result.data.available_conditions);
       setError(null);
     });
-  }, [tab, page, pageSize, sort, filters, revision]);
+  }, [tab, page, pageSize, debouncedSort, debouncedFilters, revision]);
 
   const openPrice = (mode: "list" | "edit", item: Item) => {
     setAction({ mode, item });

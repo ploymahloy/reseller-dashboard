@@ -34,6 +34,7 @@ import {
   type TableSort,
 } from "@/components";
 import { controlClass } from "@/components/styles";
+import { useDebouncedValue } from "@/hooks";
 import { cx } from "@/utils/cx";
 import { formatCost, formatDate } from "@server/shared/utils";
 
@@ -627,6 +628,8 @@ export const AcquisitionsPage = () => {
   const [error, setError] = useState<Error | null>(null);
   const [sort, setSort] = useState<TableSort | undefined>(undefined);
   const [filters, setFilters] = useState<TableFilter[]>([]);
+  const debouncedSort = useDebouncedValue(sort);
+  const debouncedFilters = useDebouncedValue(filters);
 
   useEffect(() => {
     const params = new URLSearchParams({
@@ -634,12 +637,12 @@ export const AcquisitionsPage = () => {
       page_size: pageSize.toString()
     });
 
-    if (sort) {
-      params.set("sort", sort.columnId);
-      params.set("order", sort.order);
+    if (debouncedSort) {
+      params.set("sort", debouncedSort.columnId);
+      params.set("order", debouncedSort.order);
     }
 
-    for (const filter of filters) {
+    for (const filter of debouncedFilters) {
       const column = columns.find((entry) => entry.id === filter.columnId);
 
       if (column?.filter?.type === "range") {
@@ -669,7 +672,7 @@ export const AcquisitionsPage = () => {
       setHighestFreightCost(result.data.highest_freight_cost);
       setError(null);
     });
-  }, [page, pageSize, sort, filters]);
+  }, [page, pageSize, debouncedSort, debouncedFilters]);
 
   const updateItemsCache = useCallback((acquisitionId: number, entry: ItemsCacheEntry) => {
     setItemsCache((current) => ({ ...current, [acquisitionId]: entry }));
