@@ -344,7 +344,7 @@ export const Table = <Row,>({
                 aria-live="polite"
                 className="block px-0 py-6 text-center text-fg-muted group-data-[layout=table]:table-cell group-data-[layout=table]:px-4"
               >
-                {empty}
+                <span className="mx-auto flex h-lh w-fit max-w-full items-center justify-center">{empty}</span>
               </td>
             </tr>
           ) : (

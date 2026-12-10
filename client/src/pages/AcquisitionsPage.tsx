@@ -704,8 +704,8 @@ export const AcquisitionsPage = () => {
         </>
       )
       : error
-        ? <p>An error occurred while loading the acquisitions. Please refresh the page.</p>
-        : <p>{filters.length > 0 ? "No acquisitions match these filters" : "No acquisitions"}</p>;
+        ? <span>An error occurred while loading the acquisitions. Please refresh the page.</span>
+        : <span>{filters.length > 0 ? "No acquisitions match these filters" : "No acquisitions"}</span>;
 
   const tableColumns: Array<Column<Acquisition>> = [
     columns[0]!,

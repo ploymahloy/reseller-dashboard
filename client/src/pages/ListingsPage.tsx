@@ -155,8 +155,8 @@ export const ListingsPage = () => {
         </>
       )
       : error
-        ? <p>An error occurred while loading the listings. Please refresh the page.</p>
-        : <p>{emptyCopy(tab, filters.length > 0)}</p>;
+        ? <span>An error occurred while loading the listings. Please refresh the page.</span>
+        : <span>{emptyCopy(tab, filters.length > 0)}</span>;
 
   const tableColumns: Array<Column<Item>> = [
     ...dataColumns.map((column) => {
