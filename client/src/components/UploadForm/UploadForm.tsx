@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 
-import { Field, FieldError, FieldLabel, Select, Textarea, Button, TextField, FieldHint, Icon, PlusIcon, CloseIcon } from "@/components"
+import { Field, FieldError, FieldLabel, Select, Textarea, Button, TextField, FieldHint, Icon, PlusIcon, CloseIcon, useToast } from "@/components"
 import { controlClass } from "@/components/styles";
 import { cx } from "@/utils";
 import { request } from "@/api/request";
@@ -136,7 +136,8 @@ const ItemLineRow = ({
     </div>
 );
 
-const AcquisitionForm = () => {
+const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
+    const { showToast } = useToast();
     const [formData, setFormData] = useState<AcquisitionPayload | null>(null);
     const [itemLines, setItemLines] = useState<ItemLineDraft[]>([]);
     const [purchasePrice, setPurchasePrice] = useState('');
@@ -165,8 +166,14 @@ const AcquisitionForm = () => {
             }
 
             setSubmitError(null);
+            showToast({
+                variant: 'success',
+                title: 'Acquisition uploaded',
+                body: `Acquisition #${result.data.id} from ${result.data.supplier_name} saved.`,
+            });
+            onSuccess();
         });
-    }, [formData]);
+    }, [formData, onSuccess, showToast]);
 
     useEffect(() => {
         return request<Supplier['name'][]>(`/suppliers`, { setLoading: setIsLoading }).then((result) => {
@@ -372,7 +379,8 @@ const formatCreateDate = (value: Date | string) => {
 const acquisitionOptionLabel = (acquisition: Acquisition) =>
     `${acquisition.id} (${acquisition.supplier_name} - ${formatCreateDate(acquisition.created_at)})`;
 
-const ItemForm = () => {
+const ItemForm = ({ onSuccess }: { onSuccess: () => void }) => {
+    const { showToast } = useToast();
     const [formData, setFormData] = useState<Partial<Item> | null>(null);
     const [acquisitions, setAcquisitions] = useState<Acquisition[]>([]);
     const [acquisitionId, setAcquisitionId] = useState('');
@@ -405,8 +413,14 @@ const ItemForm = () => {
             }
 
             setSubmitError(null);
+            showToast({
+                variant: 'success',
+                title: 'Item uploaded',
+                body: `${result.data.name} added to acquisition #${result.data.acquisition_id}.`,
+            });
+            onSuccess();
         });
-    }, [formData]);
+    }, [formData, onSuccess, showToast]);
 
     const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
         const formData = new FormData(event.currentTarget);
@@ -469,7 +483,8 @@ const ItemForm = () => {
     );
 };
 
-const SupplierForm = () => {
+const SupplierForm = ({ onSuccess }: { onSuccess: () => void }) => {
+    const { showToast } = useToast();
     const [formData, setFormData] = useState<CreateSupplierRequest | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<Error | null>(null);
@@ -490,8 +505,14 @@ const SupplierForm = () => {
             }
 
             setSubmitError(null);
+            showToast({
+                variant: 'success',
+                title: 'Supplier uploaded',
+                body: `${result.data.name} is ready to use.`,
+            });
+            onSuccess();
         });
-    }, [formData]);
+    }, [formData, onSuccess, showToast]);
 
     const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
         const data = new FormData(event.currentTarget);
@@ -513,7 +534,7 @@ const SupplierForm = () => {
     );
 };
 
-export const UploadForm = ({ open }: { open: boolean }) => {
+export const UploadForm = ({ open, onSuccess }: { open: boolean; onSuccess: () => void }) => {
     const [uploadType, setUploadType] = useState<UploadType | ''>('');
 
     useEffect(() => {
@@ -534,9 +555,9 @@ export const UploadForm = ({ open }: { open: boolean }) => {
                     <option value={UploadType.Supplier}>Supplier</option>
                 </Select>
             )}
-            {uploadType === UploadType.Acquisition && <AcquisitionForm />}
-            {uploadType === UploadType.Item && <ItemForm />}
-            {uploadType === UploadType.Supplier && <SupplierForm />}
+            {uploadType === UploadType.Acquisition && <AcquisitionForm onSuccess={onSuccess} />}
+            {uploadType === UploadType.Item && <ItemForm onSuccess={onSuccess} />}
+            {uploadType === UploadType.Supplier && <SupplierForm onSuccess={onSuccess} />}
         </>
     );
 };

@@ -26,6 +26,7 @@ import {
   Pagination,
   SpinnerIcon,
   Table,
+  useToast,
   type Column,
   type TableFilter,
   type TableSort,
@@ -294,6 +295,7 @@ const AcquisitionItemsPanel = ({
   onCacheUpdate: (acquisitionId: number, entry: ItemsCacheEntry) => void;
   onItemsSaved: (acquisitionId: number, items: Item[]) => void;
 }) => {
+  const { showToast } = useToast();
   const entry = cache[acquisitionId];
   const [editing, setEditing] = useState(false);
   const [drafts, setDrafts] = useState<Record<number, ItemDraft>>({});
@@ -381,12 +383,17 @@ const AcquisitionItemsPanel = ({
     request<BatchUpdateItemsResponse>("/items", { method: "PATCH", body: { items: patches } }).then((result) => {
       setSaving(false);
       if (!result.ok) {
-        setSubmitError("Could not update these items. Please try again.");
+        showToast({ variant: "error", title: "Items not saved", body: "Could not update these items. Please try again." });
         return;
       }
       onItemsSaved(acquisitionId, result.data.items);
       setEditing(false);
       setDrafts({});
+      showToast({
+        variant: "success",
+        title: "Items updated",
+        body: patches.length === 1 ? "1 item saved." : `${patches.length} items saved.`,
+      });
     });
   };
 

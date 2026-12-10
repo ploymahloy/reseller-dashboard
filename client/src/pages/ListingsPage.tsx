@@ -2,7 +2,7 @@ import { type JSX, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { request } from "@/api/request";
-import { Button, Dialog, DialogBody, DialogClose, DialogDescription, DialogFooter, DialogTitle, Icon, ItemConditionBadge, Pagination, SpinnerIcon, Tab, TabList, TabPanel, Table, Tabs, TextField, type Column, type TableFilter, type TableSort } from "@/components";
+import { Button, Dialog, DialogBody, DialogClose, DialogDescription, DialogFooter, DialogTitle, Icon, ItemConditionBadge, Pagination, SpinnerIcon, Tab, TabList, TabPanel, Table, Tabs, TextField, useToast, type Column, type TableFilter, type TableSort } from "@/components";
 import { type Item, type ItemPage, isListingUrl, ItemCondition, ItemConditionLabel } from "@server/item/item.schema";
 import { formatCost } from "@server/shared/utils";
 
@@ -87,6 +87,7 @@ export const ListingsPage = () => {
   const [filters, setFilters] = useState<TableFilter[]>([]);
   const [revision, setRevision] = useState(0);
   const [action, setAction] = useState<ListingAction | null>(null);
+  const { showToast } = useToast();
 
   useEffect(() => {
     const params = new URLSearchParams({
@@ -201,9 +202,12 @@ export const ListingsPage = () => {
         <ListingDialog
           action={action}
           onClose={() => setAction(null)}
-          onSaved={() => {
+          onSaved={(mode) => {
             setAction(null);
             setRevision((current) => current + 1);
+            if (mode === "edit") {
+              showToast({ variant: "success", title: "Listing updated", body: "List price and URL saved." });
+            }
           }}
         />
       )}
@@ -276,7 +280,7 @@ const ListingDialog = ({
 }: {
   action: ListingAction;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (mode: ListingAction["mode"]) => void;
 }) => {
   const { item } = action;
   const [price, setPrice] = useState(item.list_price === null ? "" : item.list_price.toFixed(2));
@@ -307,7 +311,7 @@ const ListingDialog = ({
         setSubmitError("Could not save this listing. Please try again.");
         return;
       }
-      onSaved();
+      onSaved(action.mode);
     });
   };
 
@@ -320,7 +324,7 @@ const ListingDialog = ({
         setSubmitError("Could not take down this listing. Please try again.");
         return;
       }
-      onSaved();
+      onSaved(action.mode);
     });
   };
 

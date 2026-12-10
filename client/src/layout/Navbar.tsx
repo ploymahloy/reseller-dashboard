@@ -1,4 +1,4 @@
-import { useState, type JSX, type ReactNode } from "react";
+import { useCallback, useState, type JSX, type ReactNode } from "react";
 import { NavLink, useMatch } from "react-router";
 
 import { Button, Dialog, DialogBody, DialogDescription, DialogTitle, Icon, NavItem, PlusIcon, TopBar, UploadForm } from "@/components";
@@ -21,6 +21,7 @@ const RoutedNavItem = ({ to, end = false, children }: RoutedNavItemProps) => {
 
 export const Navbar = () => {
     const [isUploadDialogOpen, setDialogOpen] = useState(false);
+    const closeUploadDialog = useCallback(() => setDialogOpen(false), []);
 
     const actionButton: JSX.Element = (
         <Button onClick={() => setDialogOpen(true)}>
@@ -31,11 +32,11 @@ export const Navbar = () => {
 
     return (
         <>
-            <Dialog open={isUploadDialogOpen} onClose={() => setDialogOpen(false)}>
+            <Dialog open={isUploadDialogOpen} onClose={closeUploadDialog}>
                 <DialogBody>
                     <DialogTitle className="text-center text-3xl sm:text-2xl">Upload</DialogTitle>
                     <DialogDescription>
-                        <UploadForm open={isUploadDialogOpen} />
+                        <UploadForm open={isUploadDialogOpen} onSuccess={closeUploadDialog} />
                     </DialogDescription>
                 </DialogBody>
             </Dialog>
