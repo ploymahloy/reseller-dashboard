@@ -63,7 +63,7 @@ Because every item stays linked to the purchase it came from, cost and profit ro
 
 - [ ] Profit reporting by item, acquisition, and supplier
 - [ ] Marketplace integrations to sync listings and sales
-- [ ] Bulk import of supplier manifests
+- [ ] Cross-listing feature that manages single-product listings across multiple platforms
 
 ## Engineering
 
