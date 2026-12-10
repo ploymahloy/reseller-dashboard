@@ -41,6 +41,9 @@ const UploadType = {
     Supplier: "supplier"
 } as const;
 
+const uploadErrorMessage = (error: Error, byStatus: Record<string, string>, fallback: string) =>
+    byStatus[error.message] ?? fallback;
+
 type UploadType = (typeof UploadType)[keyof typeof UploadType];
 
 type AcquisitionPayload = Omit<CreateAcquisitionRequest, 'purchase_date'> & { purchase_date: string };
@@ -149,8 +152,6 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
     // Request states
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [loadError, setLoadError] = useState<Error | null>(null);
-    const [submitError, setSubmitError] = useState<Error | null>(null);
     const purchaseDateId = useId();
     const purchasePriceId = useId();
     const freightCostId = useId();
@@ -164,11 +165,18 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
             setLoading: setIsSubmitting,
         }).then((result) => {
             if (!result.ok) {
-                setSubmitError(result.error);
+                const message = uploadErrorMessage(result.error, {
+                    'HTTP 404': 'Supplier does not exist.',
+                    'HTTP 409': 'Acquisition already exists.',
+                }, 'Could not save this acquisition. Please try again.');
+                showToast({
+                    variant: 'error',
+                    title: 'Acquisition not uploaded',
+                    body: message,
+                });
                 return;
             }
 
-            setSubmitError(null);
             showToast({
                 variant: 'success',
                 title: 'Acquisition uploaded',
@@ -181,12 +189,18 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
     useEffect(() => {
         return request<Supplier['name'][]>(`/suppliers`, { setLoading: setIsLoading }).then((result) => {
             if (!result.ok) {
-                setLoadError(result.error);
+                const message = uploadErrorMessage(result.error, {
+                    'HTTP 404': 'No suppliers found.',
+                }, 'Could not load suppliers. Please try again.');
+                showToast({
+                    variant: 'error',
+                    title: 'Acquisition not uploaded',
+                    body: message,
+                });
                 return;
             }
 
             setSuppliers(result.data);
-            setLoadError(null);
         });
     }, []);
 
@@ -245,6 +259,7 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
     };
 
     const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
+        e.preventDefault();
         if (tooManyItems || allocationError) return;
         if (itemLines.some((line) => readLineCost(line.allocated_cost) === null)) return;
 
@@ -373,9 +388,6 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
                     </FieldError>
                 )}
             </div>
-            {loadError && <FieldError className="mb-2">{loadError.message}</FieldError>}
-            {allocationError && <FieldError className="mb-2">{allocationError}</FieldError>}
-            {submitError && <FieldError className="mb-2">{submitError.message}</FieldError>}
             <Button type="submit" className="w-full" loading={isLoading || isSubmitting} disabled={tooManyItems || allocationError !== undefined}>
                 {supplierName === '' ? 'Select supplier' : 'Upload'}
             </Button>
@@ -387,7 +399,6 @@ const SupplierForm = ({ onSuccess }: { onSuccess: () => void }) => {
     const { showToast } = useToast();
     const [formData, setFormData] = useState<CreateSupplierRequest | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [submitError, setSubmitError] = useState<Error | null>(null);
 
     useEffect(() => {
         if (formData === null) return;
@@ -398,13 +409,17 @@ const SupplierForm = ({ onSuccess }: { onSuccess: () => void }) => {
             setLoading: setIsSubmitting,
         }).then((result) => {
             if (!result.ok) {
-                setSubmitError(result.error.message === 'HTTP 409'
-                    ? new Error('Supplier already exists.')
-                    : result.error);
+                const message = uploadErrorMessage(result.error, {
+                    'HTTP 409': 'Supplier already exists.',
+                }, 'Could not save this supplier. Please try again.');
+                showToast({
+                    variant: 'error',
+                    title: 'Supplier not uploaded',
+                    body: message,
+                });
                 return;
             }
 
-            setSubmitError(null);
             showToast({
                 variant: 'success',
                 title: 'Supplier uploaded',
@@ -415,6 +430,7 @@ const SupplierForm = ({ onSuccess }: { onSuccess: () => void }) => {
     }, [formData, onSuccess, showToast]);
 
     const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
+        event.preventDefault();
         const data = new FormData(event.currentTarget);
         const name = String(data.get('supplier_name') ?? '').trim();
         setFormData({ name });
@@ -426,7 +442,6 @@ const SupplierForm = ({ onSuccess }: { onSuccess: () => void }) => {
                 <TextField label="Supplier name" name="supplier_name" required />
                 <FieldHint>Double-check spelling! This is the name of the supplier that will be used to upload the items.</FieldHint>
             </Field>
-            {submitError && <FieldError className="mb-2">{submitError.message}</FieldError>}
             <Button type="submit" className="w-full" loading={isSubmitting}>
                 Upload
             </Button>

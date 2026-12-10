@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { cx } from '@/utils/cx'
 import { Alert, type AlertVariant } from '@/components/Alert'
 
@@ -24,12 +24,34 @@ type ToastProps = {
 const holdsFocus = (current: HTMLDivElement, related: EventTarget | null) =>
   related instanceof Node && current.contains(related)
 
+const hidePopover = (node: HTMLDivElement) => {
+  if (!node.isConnected || !node.matches(':popover-open')) return
+  node.hidePopover()
+}
+
 export const Toast = ({ open, onDismiss, onHold, onRelease, variant = 'neutral', title, children, className }: ToastProps) => {
-  if (!open) return null
+  const ref = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const node = ref.current
+    if (!node) return
+    if (!open) {
+      hidePopover(node)
+      return
+    }
+    if (!node.matches(':popover-open')) node.showPopover()
+    return () => hidePopover(node)
+  }, [open])
 
   return (
     <div
-      className={cx('fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 w-[min(100%-2rem,22rem)]', className)}
+      ref={ref}
+      // A manual popover sits in the top layer, above an open modal dialog.
+      popover="manual"
+      className={cx(
+        'fixed top-auto right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] left-auto z-50 m-0 h-auto w-[min(100%-2rem,22rem)] overflow-visible border-0 bg-transparent p-0',
+        className,
+      )}
       onMouseEnter={onHold}
       onMouseLeave={onRelease}
       onFocus={(event) => {
