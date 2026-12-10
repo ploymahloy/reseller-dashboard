@@ -19,7 +19,9 @@ const isListingTab = (value: string | null): value is ListingTab =>
 
 type ListingAction =
   | { mode: "list" | "edit"; item: Item }
-  | { mode: "take-down"; item: Item };
+  | { mode: "sold"; item: Item };
+
+type ListingSave = ListingAction["mode"] | "take-down";
 
 const conditionOptions = ItemCondition.options.map((value) => ({
   value,
@@ -191,7 +193,7 @@ export const ListingsPage = () => {
           {item.status === "listed" ? (
             <>
               <Button variant="outline" onClick={() => openPrice("edit", item)}>Edit listing</Button>
-              <Button variant="outline" onClick={() => setAction({ mode: "take-down", item })}>Take down</Button>
+              <Button variant="outline" onClick={() => setAction({ mode: "sold", item })}>Sold</Button>
             </>
           ) : (
             <Button variant="outline" onClick={() => openPrice("list", item)}>List</Button>
@@ -212,6 +214,10 @@ export const ListingsPage = () => {
             setRevision((current) => current + 1);
             if (mode === "edit") {
               showToast({ variant: "success", title: "Listing updated", body: "List price and URL saved." });
+            } else if (mode === "take-down") {
+              showToast({ variant: "success", title: "Listing taken down", body: "Item returned to Ready to list." });
+            } else if (mode === "sold") {
+              showToast({ variant: "success", title: "Marked sold", body: "Item removed from Listed." });
             }
           }}
         />
@@ -285,7 +291,7 @@ const ListingDialog = ({
 }: {
   action: ListingAction;
   onClose: () => void;
-  onSaved: (mode: ListingAction["mode"]) => void;
+  onSaved: (mode: ListingSave) => void;
 }) => {
   const { item } = action;
   const [price, setPrice] = useState(item.list_price === null ? "" : item.list_price.toFixed(2));
@@ -293,7 +299,8 @@ const ListingDialog = ({
   const [priceError, setPriceError] = useState<string | null>(null);
   const [urlError, setUrlError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [pending, setPending] = useState<"save" | "take-down" | "sold" | null>(null);
+  const saving = pending !== null;
 
   const submitPrice = () => {
     const parsed = readPrice(price);
@@ -305,35 +312,50 @@ const ListingDialog = ({
     if (priceInvalid || urlInvalid || parsed === undefined) return;
 
     setSubmitError(null);
-    setSaving(true);
+    setPending("save");
     const body = action.mode === "list"
       ? { status: "listed" as const, list_price: parsed, listing_url: url }
       : { list_price: parsed, listing_url: url };
 
     request<Item>(`/items/${item.id}`, { method: "PATCH", body }).then((result) => {
-      setSaving(false);
+      setPending(null);
       if (!result.ok) {
         setSubmitError("Could not save this listing. Please try again.");
         return;
       }
-      onSaved(action.mode);
+      onSaved(action.mode === "list" ? "list" : "edit");
     });
   };
 
   const takeDown = () => {
     setSubmitError(null);
-    setSaving(true);
+    setPending("take-down");
     request<Item>(`/items/${item.id}`, { method: "PATCH", body: { status: "ready_to_list" } }).then((result) => {
-      setSaving(false);
+      setPending(null);
       if (!result.ok) {
         setSubmitError("Could not take down this listing. Please try again.");
         return;
       }
-      onSaved(action.mode);
+      onSaved("take-down");
     });
   };
 
-  const title = action.mode === "list" ? "List item" : action.mode === "edit" ? "Edit listing" : "Take down listing";
+  const markSold = () => {
+    setSubmitError(null);
+    setPending("sold");
+    request<Item>(`/items/${item.id}`, { method: "PATCH", body: { status: "sold" } }).then((result) => {
+      setPending(null);
+      if (!result.ok) {
+        setSubmitError("Could not mark this item sold. Please try again.");
+        return;
+      }
+      onSaved("sold");
+    });
+  };
+
+  const keptPrice = item.list_price === null ? "unset" : formatCost(item.list_price);
+  const keptUrl = item.listing_url === "" ? "unset" : item.listing_url;
+  const title = action.mode === "list" ? "List item" : action.mode === "edit" ? "Edit listing" : "Mark sold";
 
   return (
     <Dialog open onClose={onClose}>
@@ -346,15 +368,15 @@ const ListingDialog = ({
         </div>
         <DialogClose />
       </div>
-      {action.mode === "take-down" ? (
+      {action.mode === "sold" ? (
         <>
           <DialogBody>
-            <p>This item returns to Ready to list. Its list price stays {item.list_price === null ? "unset" : formatCost(item.list_price)}, and its listing URL stays {item.listing_url === "" ? "unset" : item.listing_url}.</p>
+            <p>This item is marked sold and removed from Listed. Its list price stays {keptPrice}, and its listing URL stays {keptUrl}.</p>
             {submitError && <p role="alert" className="mt-2 text-caption text-error-fg">{submitError}</p>}
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-            <Button variant="destructive" loading={saving} onClick={takeDown}>Take down</Button>
+            <Button loading={pending === "sold"} onClick={markSold}>Sold</Button>
           </DialogFooter>
         </>
       ) : (
@@ -389,11 +411,19 @@ const ListingDialog = ({
                 }}
               />
             </div>
+            {action.mode === "edit" && (
+              <p className="mt-3 text-fg-muted">This item returns to Ready to list. Its list price stays {keptPrice}, and its listing URL stays {keptUrl}.</p>
+            )}
             {submitError && <p role="alert" className="mt-2 text-caption text-error-fg">{submitError}</p>}
           </DialogBody>
           <DialogFooter>
+            {action.mode === "edit" && (
+              <Button type="button" variant="outline" className="mr-auto" loading={pending === "take-down"} disabled={saving} onClick={takeDown}>
+                Take down
+              </Button>
+            )}
             <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-            <Button type="submit" loading={saving}>{action.mode === "list" ? "List" : "Save"}</Button>
+            <Button type="submit" loading={pending === "save"} disabled={saving}>{action.mode === "list" ? "List" : "Save"}</Button>
           </DialogFooter>
         </form>
       )}
