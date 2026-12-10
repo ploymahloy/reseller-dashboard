@@ -26,6 +26,7 @@ import {
   ItemConditionBadge,
   ItemStatusBadge,
   Pagination,
+  PlusIcon,
   SpinnerIcon,
   Table,
   useToast,
@@ -111,8 +112,32 @@ const toDraft = (item: Item): ItemDraft => ({
   listing_url: item.listing_url,
 });
 
+const emptyCreateDraft = (): ItemDraft => ({
+  name: "",
+  sku: "",
+  allocated_cost: "",
+  condition: "new",
+  status: "purchased",
+  list_price: "",
+  listing_url: "",
+});
+
 const readMoney = (value: string): number | undefined =>
   MONEY.test(value) ? Number(value) : undefined;
+
+const draftToCreateBody = (acquisitionId: number, draft: ItemDraft) => {
+  const allocatedCost = readMoney(draft.allocated_cost);
+  if (allocatedCost === undefined) return null;
+
+  return {
+    acquisition_id: acquisitionId,
+    name: draft.name.trim(),
+    sku: draft.sku.trim(),
+    condition: draft.condition,
+    allocated_cost: allocatedCost,
+    status: draft.status,
+  };
+};
 
 const validateDraft = (draft: ItemDraft): ItemDraftErrors => {
   const errors: ItemDraftErrors = {};
@@ -320,11 +345,13 @@ const AcquisitionItemsPanel = ({
   cache,
   onCacheUpdate,
   onItemsSaved,
+  onItemCreated,
 }: {
   acquisitionId: number;
   cache: ItemsCache;
   onCacheUpdate: (acquisitionId: number, entry: ItemsCacheEntry) => void;
   onItemsSaved: (acquisitionId: number, items: Item[]) => void;
+  onItemCreated: (acquisitionId: number, item: Item) => void;
 }) => {
   const { showToast } = useToast();
   const entry = cache[acquisitionId];
@@ -332,6 +359,9 @@ const AcquisitionItemsPanel = ({
   const [drafts, setDrafts] = useState<Record<number, ItemDraft>>({});
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [addDraft, setAddDraft] = useState<ItemDraft>(emptyCreateDraft);
+  const [addSaving, setAddSaving] = useState(false);
 
   useEffect(() => {
     const existing = cache[acquisitionId];
@@ -372,6 +402,13 @@ const AcquisitionItemsPanel = ({
     [draftErrors],
   );
 
+  const addDraftErrors = useMemo(
+    () => (adding ? validateDraft(addDraft) : {}),
+    [adding, addDraft],
+  );
+
+  const hasAddDraftErrors = Object.keys(addDraftErrors).length > 0;
+
   const startEdit = () => {
     setDrafts(Object.fromEntries(items.map((item) => [item.id, toDraft(item)])));
     setSubmitError(null);
@@ -384,6 +421,16 @@ const AcquisitionItemsPanel = ({
     setSubmitError(null);
   };
 
+  const startAdd = () => {
+    setAddDraft(emptyCreateDraft());
+    setAdding(true);
+  };
+
+  const cancelAdd = () => {
+    setAdding(false);
+    setAddDraft(emptyCreateDraft());
+  };
+
   const patchDraft = (itemId: number, patch: Partial<ItemDraft>) => {
     setDrafts((current) => {
       const draft = current[itemId];
@@ -391,6 +438,10 @@ const AcquisitionItemsPanel = ({
       return { ...current, [itemId]: { ...draft, ...patch } };
     });
     setSubmitError(null);
+  };
+
+  const patchAddDraft = (patch: Partial<ItemDraft>) => {
+    setAddDraft((current) => ({ ...current, ...patch }));
   };
 
   const save = () => {
@@ -428,6 +479,30 @@ const AcquisitionItemsPanel = ({
     });
   };
 
+  const saveAdd = () => {
+    if (hasAddDraftErrors) return;
+
+    const body = draftToCreateBody(acquisitionId, addDraft);
+    if (!body) return;
+
+    setAddSaving(true);
+    request<Item>("/items", { method: "POST", body }).then((result) => {
+      setAddSaving(false);
+      if (!result.ok) {
+        showToast({ variant: "error", title: "Item not added", body: "Could not create this item. Please try again." });
+        return;
+      }
+      onItemCreated(acquisitionId, result.data);
+      setAdding(false);
+      setAddDraft(emptyCreateDraft());
+      showToast({
+        variant: "success",
+        title: "Item added",
+        body: `${result.data.name} was added to this acquisition.`,
+      });
+    });
+  };
+
   if (!entry || entry.status === "loading") {
     return (
       <div className={cx(panelClassName, "flex items-center justify-center gap-2 py-4 text-fg-muted")}>
@@ -445,14 +520,14 @@ const AcquisitionItemsPanel = ({
     );
   }
 
-  if (items.length === 0) {
-    return <p className={cx(panelClassName, "text-fg-muted")}>No items in this acquisition.</p>;
-  }
-
-  const renderEditControl = (item: Item, field: ItemField) => {
-    const draft = drafts[item.id];
-    if (!draft) return null;
-    const errors = draftErrors[item.id] ?? {};
+  const renderDraftControl = (
+    draft: ItemDraft,
+    field: ItemField,
+    itemName: string,
+    errors: ItemDraftErrors,
+    disabled: boolean,
+    onPatch: (patch: Partial<ItemDraft>) => void,
+  ) => {
     const error = errors[field.id];
 
     switch (field.id) {
@@ -461,11 +536,11 @@ const AcquisitionItemsPanel = ({
         return (
           <CompactInput
             label={field.header}
-            itemName={item.name}
+            itemName={itemName}
             value={draft[field.id]}
             error={error}
-            disabled={saving}
-            onChange={(value) => patchDraft(item.id, { [field.id]: value })}
+            disabled={disabled}
+            onChange={(value) => onPatch({ [field.id]: value })}
           />
         );
       case "allocated_cost":
@@ -473,39 +548,39 @@ const AcquisitionItemsPanel = ({
         return (
           <CompactInput
             label={field.header}
-            itemName={item.name}
+            itemName={itemName}
             value={draft[field.id]}
             error={error}
-            disabled={saving}
+            disabled={disabled}
             align="right"
             inputMode="decimal"
-            onChange={(value) => patchDraft(item.id, { [field.id]: value })}
+            onChange={(value) => onPatch({ [field.id]: value })}
           />
         );
       case "listing_url":
         return (
           <CompactInput
             label={field.header}
-            itemName={item.name}
+            itemName={itemName}
             value={draft.listing_url}
             error={error}
-            disabled={saving}
+            disabled={disabled}
             inputMode="url"
-            onChange={(value) => patchDraft(item.id, { listing_url: value })}
+            onChange={(value) => onPatch({ listing_url: value })}
           />
         );
       case "condition":
         return (
           <CompactSelect
             label={field.header}
-            itemName={item.name}
+            itemName={itemName}
             value={draft.condition}
             error={error}
-            disabled={saving}
+            disabled={disabled}
             options={conditionOptions}
             onChange={(value) => {
               if (!ItemCondition.options.includes(value as ItemCondition)) return;
-              patchDraft(item.id, { condition: value as ItemCondition });
+              onPatch({ condition: value as ItemCondition });
             }}
           />
         );
@@ -513,30 +588,121 @@ const AcquisitionItemsPanel = ({
         return (
           <CompactSelect
             label={field.header}
-            itemName={item.name}
+            itemName={itemName}
             value={draft.status}
             error={error}
-            disabled={saving}
+            disabled={disabled}
             options={statusOptions}
             onChange={(value) => {
               if (!ItemStatus.options.includes(value as ItemStatus)) return;
-              patchDraft(item.id, { status: value as ItemStatus });
+              onPatch({ status: value as ItemStatus });
             }}
           />
         );
     }
   };
 
+  const renderEditControl = (item: Item, field: ItemField) => {
+    const draft = drafts[item.id];
+    if (!draft) return null;
+    return renderDraftControl(
+      draft,
+      field,
+      item.name,
+      draftErrors[item.id] ?? {},
+      saving,
+      (patch) => patchDraft(item.id, patch),
+    );
+  };
+
+  const renderAddControl = (field: ItemField) => {
+    if (field.id === "list_price" || field.id === "listing_url") {
+      return null;
+    }
+
+    if (field.id === "status") {
+      return (
+        <CompactSelect
+          label={field.header}
+          itemName="new item"
+          value={addDraft.status}
+          error={addDraftErrors.status}
+          disabled={addSaving}
+          options={statusOptions.filter((option) => option.value !== "listed")}
+          onChange={(value) => {
+            if (!ItemStatus.options.includes(value as ItemStatus) || value === "listed") return;
+            patchAddDraft({ status: value as ItemStatus });
+          }}
+        />
+      );
+    }
+
+    return renderDraftControl(
+      addDraft,
+      field,
+      "new item",
+      addDraftErrors,
+      addSaving,
+      patchAddDraft,
+    );
+  };
+
+  const renderItemCell = (content: ReactNode, field: ItemField, interactive: boolean) => (
+    <td
+      key={field.id}
+      className={cx(
+        "flex min-w-0 items-baseline justify-between gap-3 py-2",
+        "group-data-[layout=table]:table-cell group-data-[layout=table]:px-4 group-data-[layout=table]:py-2",
+        field.align === "right"
+          ? "group-data-[layout=table]:text-right group-data-[layout=table]:tabular-nums"
+          : "group-data-[layout=table]:text-left",
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className="shrink-0 text-label text-fg-muted group-data-[layout=table]:hidden"
+      >
+        {field.header}
+      </span>
+      <span
+        className={cx(
+          "min-w-0 wrap-break-word group-data-[layout=table]:overflow-hidden group-data-[layout=table]:text-ellipsis group-data-[layout=table]:whitespace-nowrap",
+          interactive ? "flex-1" : undefined,
+          field.align === "right" ? "text-right tabular-nums" : "text-left",
+        )}
+      >
+        {content}
+      </span>
+    </td>
+  );
+
   return (
     <div className={panelClassName}>
       <div className="mb-2 flex flex-wrap items-center justify-end gap-2 group-data-[layout=table]:px-4 group-data-[layout=table]:pt-2">
+        {adding ? (
+          <>
+            <Button variant="ghost" onClick={cancelAdd} disabled={addSaving}>Cancel</Button>
+            <Button onClick={saveAdd} loading={addSaving} disabled={addSaving || hasAddDraftErrors}>
+              Save item
+            </Button>
+          </>
+        ) : (
+          <Button variant="primary" onClick={startAdd} disabled={addSaving}>
+            <Icon size="sm"><PlusIcon /></Icon>
+            Item
+          </Button>
+        )}
         {editing ? (
           <>
             <Button variant="ghost" onClick={cancelEdit} disabled={saving}>Cancel</Button>
-            <Button onClick={save} loading={saving} disabled={saving || hasDraftErrors}>Save</Button>
+            <Button onClick={save} loading={saving} disabled={saving || hasDraftErrors || items.length === 0}>
+              Save
+            </Button>
           </>
         ) : (
-          <Button variant="outline" onClick={startEdit}>Edit</Button>
+          <Button variant="outline" onClick={startEdit} disabled={items.length === 0}>
+            Edit
+          </Button>
         )}
       </div>
       {submitError && (
@@ -544,69 +710,61 @@ const AcquisitionItemsPanel = ({
           {submitError}
         </p>
       )}
-      <div className="w-full min-w-0 overflow-x-auto">
-        <table className="block w-full font-sans text-body text-fg group-data-[layout=table]:table group-data-[layout=table]:w-max group-data-[layout=table]:min-w-full group-data-[layout=table]:border-collapse">
-          <caption className="sr-only">Items</caption>
-          <colgroup className="hidden group-data-[layout=table]:table-column-group">
-            {itemFields.map((field) => (
-              <col key={field.id} style={{ width: field.width, minWidth: field.width }} />
-            ))}
-          </colgroup>
-          <thead className="block group-data-[layout=table]:table-header-group">
-            <tr className="sr-only border-b border-border text-label text-fg-muted group-data-[layout=table]:not-sr-only group-data-[layout=table]:table-row">
+      {items.length === 0 && !adding ? (
+        <p className="text-fg-muted group-data-[layout=table]:px-4 group-data-[layout=table]:pb-2">
+          No items in this acquisition.
+        </p>
+      ) : (
+        <div className="w-full min-w-0 overflow-x-auto">
+          <table className="block w-full font-sans text-body text-fg group-data-[layout=table]:table group-data-[layout=table]:w-max group-data-[layout=table]:min-w-full group-data-[layout=table]:border-collapse">
+            <caption className="sr-only">Items</caption>
+            <colgroup className="hidden group-data-[layout=table]:table-column-group">
               {itemFields.map((field) => (
-                <th
-                  key={field.id}
-                  scope="col"
-                  className={cx(
-                    "px-4 py-2 whitespace-nowrap",
-                    field.align === "right" ? "text-right" : "text-left",
-                  )}
-                >
-                  {field.header}
-                </th>
+                <col key={field.id} style={{ width: field.width, minWidth: field.width }} />
               ))}
-            </tr>
-          </thead>
-          <tbody className="block group-data-[layout=table]:table-row-group">
-            {items.map((item) => (
-              <tr
-                key={item.id}
-                className="block border-b border-border py-1 last:border-b-0 group-data-[layout=table]:table-row group-data-[layout=table]:py-0"
-              >
+            </colgroup>
+            <thead className="block group-data-[layout=table]:table-header-group">
+              <tr className="sr-only border-b border-border text-label text-fg-muted group-data-[layout=table]:not-sr-only group-data-[layout=table]:table-row">
                 {itemFields.map((field) => (
-                  <td
+                  <th
                     key={field.id}
+                    scope="col"
                     className={cx(
-                      "flex min-w-0 items-baseline justify-between gap-3 py-2",
-                      "group-data-[layout=table]:table-cell group-data-[layout=table]:px-4 group-data-[layout=table]:py-2",
-                      field.align === "right"
-                        ? "group-data-[layout=table]:text-right group-data-[layout=table]:tabular-nums"
-                        : "group-data-[layout=table]:text-left",
+                      "px-4 py-2 whitespace-nowrap",
+                      field.align === "right" ? "text-right" : "text-left",
                     )}
                   >
-                    <span
-                      aria-hidden="true"
-                      className="shrink-0 text-label text-fg-muted group-data-[layout=table]:hidden"
-                    >
-                      {field.header}
-                    </span>
-                    <span
-                      className={cx(
-                        "min-w-0 wrap-break-word group-data-[layout=table]:overflow-hidden group-data-[layout=table]:text-ellipsis group-data-[layout=table]:whitespace-nowrap",
-                        editing ? "flex-1" : undefined,
-                        field.align === "right" ? "text-right tabular-nums" : "text-left",
-                      )}
-                    >
-                      {editing ? renderEditControl(item, field) : readOnlyCell(item, field.id)}
-                    </span>
-                  </td>
+                    {field.header}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="block group-data-[layout=table]:table-row-group">
+              {items.map((item) => (
+                <tr
+                  key={item.id}
+                  className="block border-b border-border py-1 last:border-b-0 group-data-[layout=table]:table-row group-data-[layout=table]:py-0"
+                >
+                  {itemFields.map((field) =>
+                    renderItemCell(
+                      editing ? renderEditControl(item, field) : readOnlyCell(item, field.id),
+                      field,
+                      editing,
+                    ),
+                  )}
+                </tr>
+              ))}
+              {adding ? (
+                <tr className="block border-b border-border py-1 last:border-b-0 group-data-[layout=table]:table-row group-data-[layout=table]:py-0">
+                  {itemFields.map((field) =>
+                    renderItemCell(renderAddControl(field), field, true),
+                  )}
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 };
@@ -693,6 +851,26 @@ export const AcquisitionsPage = () => {
     });
   }, []);
 
+  const appendCachedItem = useCallback((acquisitionId: number, item: Item) => {
+    setItemsCache((current) => {
+      const entry = current[acquisitionId];
+      if (entry?.status === "ready") {
+        return {
+          ...current,
+          [acquisitionId]: {
+            status: "ready",
+            items: [...entry.items, item],
+          },
+        };
+      }
+
+      return {
+        ...current,
+        [acquisitionId]: { status: "ready", items: [item] },
+      };
+    });
+  }, []);
+
   const spinnerOrMessage: JSX.Element =
     isLoading
       ? (
@@ -775,6 +953,7 @@ export const AcquisitionsPage = () => {
               cache={itemsCache}
               onCacheUpdate={updateItemsCache}
               onItemsSaved={replaceCachedItems}
+              onItemCreated={appendCachedItem}
             />
           )}
           onSort={({ columnId, order }) => {
