@@ -145,7 +145,7 @@ try {
       purchase_price: 10.1,
       freight_cost: 2.5,
       notes: 'probe',
-      manifest: [{ lot: 'A', qty: 2, skip: undefined }]
+      manifest: 'lot A qty 2'
     });
     const acquisition = createdAcquisition;
     check('createAcquisition stores the canonical supplier name', acquisition.supplier_name === canonical);
@@ -156,12 +156,7 @@ try {
     );
     check('createAcquisition stores the UTC purchase date', acquisition.purchase_date === '2026-11-20', acquisition.purchase_date);
     check('createAcquisition keeps the note', acquisition.notes === 'probe');
-    const manifest = acquisition.manifest;
-    check(
-      'createAcquisition stores the manifest without undefined cells',
-      Array.isArray(manifest) && manifest.length === 1 && manifest[0]?.lot === 'A' && manifest[0]?.qty === 2 && !('skip' in manifest[0]),
-      manifest
-    );
+    check('createAcquisition stores the manifest', acquisition.manifest === 'lot A qty 2', acquisition.manifest);
 
     const priced = await createAcquisition({
       supplier_name: canonical,

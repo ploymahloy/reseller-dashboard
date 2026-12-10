@@ -44,7 +44,7 @@ model Acquisition {
   purchase_date  Date
   purchase_price Decimal(precision: 12, scale: 2)
   freight_cost   Decimal(precision: 12, scale: 2) @default(0)
-  manifest       Jsonb?
+  manifest       String?
   notes          String?
   created_at     DateTime(precision: 6)           @default(now()) @onCreate(now())
   updated_at     DateTime(precision: 6)           @default(now()) @onCreate(now()) @onUpdate(now())

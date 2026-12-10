@@ -27,22 +27,13 @@ const asAcquisitions = (rows: ReadonlyArray<{ purchase_price: string; freight_co
     })
   );
 
-const manifestJson = (rows: CreateAcquisitionRequest['manifest']) => {
-  if (rows == null) return null;
-  return rows.map((row) =>
-    Object.fromEntries(
-      Object.entries(row).filter((entry): entry is [string, string | number | boolean | null] => entry[1] !== undefined)
-    )
-  );
-};
-
 const insertAcquisition = async (tx: Tx, body: CreateAcquisitionRequest, supplierName: string) => {
   const row = await tx.orm.public.Acquisition.create({
     supplier_name: supplierName,
     purchase_date: purchaseDate(body.purchase_date),
     purchase_price: money(body.purchase_price),
     freight_cost: money(body.freight_cost ?? 0),
-    manifest: manifestJson(body.manifest),
+    manifest: body.manifest ?? null,
     notes: body.notes ?? null
   });
 

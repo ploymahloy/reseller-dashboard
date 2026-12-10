@@ -54,7 +54,7 @@
               "manifest": {
                 "nullable": true,
                 "type": {
-                  "codecId": "pg/jsonb@1",
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -463,8 +463,8 @@
                   "nullable": false
                 },
                 "manifest": {
-                  "codecId": "pg/jsonb@1",
-                  "dataType": "pg/jsonb",
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "nullable": true
                 },
                 "notes": {
@@ -830,7 +830,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "29b15d96fa22f3a4fa6bc824b07d26eb225bfbb1bd184f2d80809384024dbee8"
+    "storageHash": "35486c8e222453a2270edd3d74e5566a6f095980c5bb0d8e089571ad782ef092"
   },
   "execution": {
     "executionHash": "bed3d4eb61fb4d2bc0d1c5b6731cac3a14209a845796a93fba5082e1945b4127",

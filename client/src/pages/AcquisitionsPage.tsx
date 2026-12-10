@@ -1,7 +1,7 @@
 import { type JSX, type ReactNode, useCallback, useEffect, useId, useMemo, useState } from "react";
 
 import { request } from "@/api/request";
-import { type Acquisition, type AcquisitionPage, type ManifestJsonb } from "@server/acquisition/acquisition.schema";
+import { type Acquisition, type AcquisitionPage } from "@server/acquisition/acquisition.schema";
 import {
   type BatchUpdateItemEntry,
   type BatchUpdateItemsResponse,
@@ -617,7 +617,7 @@ export const AcquisitionsPage = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [totalItems, setTotalItems] = useState(0);
-  const [selectedManifest, setSelectedManifest] = useState<ManifestJsonb | null>(null);
+  const [selectedManifest, setSelectedManifest] = useState<string | null>(null);
   const [highestPurchasePrice, setHighestPurchasePrice] = useState(0);
   const [highestFreightCost, setHighestFreightCost] = useState(0);
   const [itemsCache, setItemsCache] = useState<ItemsCache>({});
@@ -754,7 +754,7 @@ export const AcquisitionsPage = () => {
             <DialogClose />
           </div>
           <DialogBody>
-            <pre className="overflow-x-auto break-all whitespace-pre-wrap font-mono text-body-sm">{JSON.stringify(selectedManifest, null, 2)}</pre>
+            <pre className="overflow-x-auto break-all whitespace-pre-wrap font-mono text-body-sm">{selectedManifest}</pre>
           </DialogBody>
         </Dialog>
       )}

@@ -1,6 +1,6 @@
 import { useState, useEffect, useId, useRef } from "react";
 
-import { Field, FieldError, FieldLabel, Select, Textarea, Button, TextField, FieldHint, Icon, PlusIcon, CloseIcon, useToast } from "@/components"
+import { Checkbox, Field, FieldError, FieldLabel, Select, Textarea, Button, TextField, FieldHint, Icon, PlusIcon, CloseIcon, useToast } from "@/components"
 import { controlClass } from "@/components/styles";
 import { cx } from "@/utils";
 import { request } from "@/api/request";
@@ -145,6 +145,7 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
     const nextLineKey = useRef(0);
     const [suppliers, setSuppliers] = useState<string[]>([]);
     const [supplierName, setSupplierName] = useState<Supplier['name'] | ''>('');
+    const [showManifest, setShowManifest] = useState(false);
 
     // Request states
     const [isLoading, setIsLoading] = useState(true);
@@ -250,11 +251,13 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
 
         const formData = new FormData(e.currentTarget);
         const data = Object.fromEntries(formData);
+        const manifestText = showManifest ? String(data.manifest ?? '').trim() : '';
         const payload: AcquisitionPayload = {
             supplier_name: String(data.supplier_name),
             purchase_date: String(data.purchase_date),
             purchase_price: parseFloat(data.purchase_price as string),
             freight_cost: parseFloat(data.freight_cost as string),
+            manifest: manifestText === '' ? null : manifestText,
             notes: String(data.notes ?? ''),
             items: itemLines.map((line) => {
                 const item = {
@@ -330,6 +333,18 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
             </div>
             {landedCost !== undefined && (
                 <FieldHint className="mb-2">Landed cost {formatCost(landedCost)}</FieldHint>
+            )}
+            <Field className="mb-2">
+                <Checkbox
+                    label="Add manifest"
+                    checked={showManifest}
+                    onChange={(event) => setShowManifest(event.target.checked)}
+                />
+            </Field>
+            {showManifest && (
+                <Field className="mb-2">
+                    <Textarea label="Manifest" name="manifest" />
+                </Field>
             )}
             <Field className="mb-2">
                 <Textarea label="Notes" name="notes" />

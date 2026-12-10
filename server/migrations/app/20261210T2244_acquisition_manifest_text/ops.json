@@ -1,0 +1,59 @@
+[
+  {
+    "id": "alterType.acquisition.manifest",
+    "label": "Alter type of \"acquisition\".\"manifest\" to text",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "manifest",
+        "table": "acquisition"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"manifest\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "acquisition",
+          "manifest"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"manifest\" on \"acquisition\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"manifest\" to text",
+        "sql": "ALTER TABLE \"public\".\"acquisition\" ALTER COLUMN \"manifest\" TYPE text USING \"manifest\"::text",
+        "meta": {
+          "convertedColumn": {
+            "table": "acquisition",
+            "column": "manifest",
+            "by": "cast"
+          }
+        }
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"manifest\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "acquisition",
+          "manifest",
+          "text"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  }
+]
