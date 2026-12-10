@@ -3,13 +3,13 @@ import { describedBy } from '@/utils/describedBy'
 import { cx } from '@/utils/cx'
 import { Field, FieldMessages, RequiredMark } from '@/components/Field'
 
-const THUMB = 16
+const THUMB = 24
 
 const sliderClass = cx(
-  'pointer-events-none absolute inset-x-2 top-0 m-0 h-4 w-auto appearance-none bg-transparent outline-none',
+  'pointer-events-none absolute inset-x-3 top-0 m-0 h-6 w-auto appearance-none bg-transparent outline-none',
   '[-webkit-appearance:none]',
   '[&::-webkit-slider-runnable-track]:h-full [&::-webkit-slider-runnable-track]:appearance-none [&::-webkit-slider-runnable-track]:bg-transparent',
-  '[&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:mt-0 [&::-webkit-slider-thumb]:box-border [&::-webkit-slider-thumb]:size-4',
+  '[&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:mt-0 [&::-webkit-slider-thumb]:box-border [&::-webkit-slider-thumb]:size-6',
   '[&::-webkit-slider-thumb]:[-webkit-appearance:none] [&::-webkit-slider-thumb]:appearance-none',
   '[&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-solid',
   '[&::-webkit-slider-thumb]:border-brand-solid [&::-webkit-slider-thumb]:bg-surface [&::-webkit-slider-thumb]:shadow-sm',
@@ -17,7 +17,7 @@ const sliderClass = cx(
   'dark:[&::-webkit-slider-thumb:hover]:border-brand-500',
   '[&::-moz-range-track]:h-full [&::-moz-range-track]:border-none [&::-moz-range-track]:bg-transparent',
   '[&::-moz-range-progress]:bg-transparent',
-  '[&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:box-border [&::-moz-range-thumb]:size-4',
+  '[&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:box-border [&::-moz-range-thumb]:size-6',
   '[&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-solid',
   '[&::-moz-range-thumb]:border-brand-solid [&::-moz-range-thumb]:bg-surface [&::-moz-range-thumb]:shadow-sm',
   '[&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb:hover]:border-brand-700',
@@ -145,7 +145,17 @@ export const Range = ({
         aria-labelledby={labelId}
         aria-describedby={description}
         aria-invalid={invalid}
-        className={cx('relative h-4', disabled && 'cursor-not-allowed')}
+        className={cx('relative h-6', disabled ? 'cursor-not-allowed' : 'cursor-pointer')}
+        onPointerDown={(event) => {
+          if (disabled || event.target instanceof HTMLInputElement) return
+          const rect = trackRef.current?.getBoundingClientRect()
+          if (!rect) return
+          const ratio = clamp((event.clientX - rect.left - THUMB / 2) / Math.max(rect.width - THUMB, 1), 0, 1)
+          const raw = min + ratio * span
+          const next = clamp(min + Math.round((raw - min) / step) * step, min, max)
+          if (Math.abs(next - low) <= Math.abs(next - high)) setLow(next)
+          else setHigh(next)
+        }}
       >
         <span id={minLabelId} className="sr-only">
           Minimum {label}
@@ -153,7 +163,7 @@ export const Range = ({
         <span id={maxLabelId} className="sr-only">
           Maximum {label}
         </span>
-        <div aria-hidden="true" className="absolute inset-x-2 top-1/2 h-1 -translate-y-1/2 rounded-full bg-neutral-200 dark:bg-neutral-700" />
+        <div aria-hidden="true" className="absolute inset-x-3 top-1/2 h-1 -translate-y-1/2 rounded-full bg-neutral-200 dark:bg-neutral-700" />
         <div
           aria-hidden="true"
           className={cx(
@@ -161,8 +171,8 @@ export const Range = ({
             disabled ? 'bg-neutral-300 dark:bg-neutral-600' : 'bg-brand-solid',
           )}
           style={{
-            left: `calc(0.5rem + (100% - 1rem) * ${start})`,
-            right: `calc(0.5rem + (100% - 1rem) * ${1 - end})`,
+            left: `calc(0.75rem + (100% - 1.5rem) * ${start})`,
+            right: `calc(0.75rem + (100% - 1.5rem) * ${1 - end})`,
           }}
         />
         <input
@@ -204,7 +214,7 @@ export const Range = ({
           className={sliderClass}
         />
       </div>
-      <div className="flex justify-between px-2 text-caption text-fg-muted tabular-nums" aria-hidden="true">
+      <div className="flex justify-between px-3 text-caption text-fg-muted tabular-nums" aria-hidden="true">
         <span>{format(min)}</span>
         <span>{format(max)}</span>
       </div>

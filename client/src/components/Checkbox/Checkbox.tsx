@@ -6,7 +6,7 @@ import { CheckIcon, Icon } from '@/components/Icon'
 import { focusRing } from '@/components/styles'
 
 const boxClass = cx(
-  'peer size-4 shrink-0 cursor-pointer appearance-none rounded-sm border border-border bg-surface',
+  'peer size-6 shrink-0 cursor-pointer appearance-none rounded-sm border border-border bg-surface',
   'checked:border-brand-solid checked:bg-brand-solid',
   focusRing,
   'aria-[invalid=true]:border-error-fg aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-error-fg',
@@ -34,7 +34,7 @@ export const Checkbox = ({ label, hint, error, required, id, className, disabled
         htmlFor={fieldId}
         className="inline-flex cursor-pointer items-center gap-2 text-body text-fg has-disabled:cursor-not-allowed has-disabled:text-fg-muted"
       >
-        <span className="relative inline-flex size-4 shrink-0">
+        <span className="relative inline-flex size-6 shrink-0">
           <input
             {...props}
             id={fieldId}
@@ -46,8 +46,8 @@ export const Checkbox = ({ label, hint, error, required, id, className, disabled
             className={cx(boxClass, className)}
           />
           <Icon
-            size="sm"
-            className="pointer-events-none absolute inset-0 text-on-brand opacity-0 peer-checked:opacity-100 peer-disabled:text-neutral-700 dark:peer-disabled:text-neutral-100"
+            size="md"
+            className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-on-brand opacity-0 peer-checked:opacity-100 peer-disabled:text-neutral-700 dark:peer-disabled:text-neutral-100"
           >
             <CheckIcon />
           </Icon>

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useRef, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { cx } from '@/utils/cx'
 import { Button } from '@/components/Button'
 import { CloseIcon, Icon } from '@/components/Icon'
@@ -7,6 +7,7 @@ type DialogContextValue = {
   titleId: string
   descriptionId: string
   onClose: () => void
+  setDescribed: (described: boolean) => void
 }
 
 const DialogContext = createContext<DialogContextValue | null>(null)
@@ -30,6 +31,7 @@ export const Dialog = ({ open, onClose, children, className }: DialogProps) => {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
+  const [described, setDescribed] = useState(false)
 
   useEffect(() => {
     const node = ref.current
@@ -43,15 +45,15 @@ export const Dialog = ({ open, onClose, children, className }: DialogProps) => {
   }
 
   return (
-    <DialogContext.Provider value={{ titleId, descriptionId, onClose }}>
+    <DialogContext.Provider value={{ titleId, descriptionId, onClose, setDescribed }}>
       <dialog
         ref={ref}
         onClose={onClose}
         onClick={onClick}
         aria-labelledby={titleId}
-        aria-describedby={descriptionId}
+        aria-describedby={described ? descriptionId : undefined}
         className={cx(
-          'm-auto w-[min(100%-2rem,28rem)] rounded-lg border border-border bg-surface p-0 font-sans text-fg shadow-lg backdrop:bg-neutral-950/40',
+          'm-auto max-h-[calc(100dvh-2rem)] w-[min(100%-2rem,28rem)] overflow-y-auto rounded-lg border border-border bg-surface px-0 pt-0 pb-[env(safe-area-inset-bottom)] font-sans text-fg shadow-lg backdrop:bg-neutral-950/40',
           className,
         )}
       >
@@ -71,7 +73,13 @@ export const DialogTitle = ({ className, children, ...props }: ComponentProps<'h
 }
 
 export const DialogDescription = ({ className, children, ...props }: ComponentProps<'div'>) => {
-  const { descriptionId } = useDialog()
+  const { descriptionId, setDescribed } = useDialog()
+
+  useLayoutEffect(() => {
+    setDescribed(true)
+    return () => setDescribed(false)
+  }, [setDescribed])
+
   return (
     <div {...props} id={descriptionId} className={cx('text-body text-fg-muted', className)}>
       {children}
@@ -84,7 +92,7 @@ export const DialogBody = ({ className, ...props }: ComponentProps<'div'>) => {
 }
 
 export const DialogFooter = ({ className, ...props }: ComponentProps<'div'>) => {
-  return <div {...props} className={cx('flex items-center justify-end gap-2 px-4 pb-4', className)} />
+  return <div {...props} className={cx('flex flex-wrap items-center justify-end gap-2 px-4 pb-4', className)} />
 }
 
 export const DialogClose = ({

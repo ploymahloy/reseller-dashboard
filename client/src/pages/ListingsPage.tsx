@@ -3,6 +3,8 @@ import { useSearchParams } from "react-router";
 
 import { request } from "@/api/request";
 import { Button, Dialog, DialogBody, DialogClose, DialogDescription, DialogFooter, DialogTitle, Icon, ItemConditionBadge, Pagination, SpinnerIcon, Tab, TabList, TabPanel, Table, Tabs, TextField, useToast, type Column, type TableFilter, type TableSort } from "@/components";
+import { focusRing } from "@/components/styles";
+import { cx } from "@/utils/cx";
 import { type Item, type ItemPage, isListingUrl, ItemCondition, ItemConditionLabel } from "@server/item/item.schema";
 import { formatCost } from "@server/shared/utils";
 
@@ -56,7 +58,7 @@ const dataColumns: Array<Column<Item>> = [
     width: "180px",
     filter: { type: "text" },
     cell: (item) => item.listing_url === "" ? "—" : (
-      <a href={item.listing_url} target="_blank" rel="noopener noreferrer" className="block max-w-44 truncate text-brand-fg underline">
+      <a href={item.listing_url} target="_blank" rel="noopener noreferrer" className={cx("block max-w-44 truncate text-brand-fg underline", focusRing)}>
         {item.listing_url}
       </a>
     ),
@@ -182,7 +184,7 @@ export const ListingsPage = () => {
       width: "250px",
       sortable: false,
       cell: (item) => (
-        <div className="flex justify-end gap-2">
+        <div className="flex min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:justify-end">
           {item.status === "listed" ? (
             <>
               <Button variant="outline" onClick={() => openPrice("edit", item)}>Edit listing</Button>
@@ -211,7 +213,7 @@ export const ListingsPage = () => {
           }}
         />
       )}
-      <div className="rounded-lg bg-white p-4">
+      <div className="rounded-lg bg-surface p-4">
         <Tabs
           label="Listings"
           value={tab}

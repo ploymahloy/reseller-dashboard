@@ -1,7 +1,7 @@
 import { useCallback, useState, type JSX, type ReactNode } from "react";
 import { NavLink, useMatch } from "react-router";
 
-import { Button, Dialog, DialogBody, DialogDescription, DialogTitle, Icon, NavItem, PlusIcon, TopBar, UploadForm } from "@/components";
+import { Button, Dialog, DialogBody, DialogClose, DialogTitle, Icon, NavItem, PlusIcon, TopBar, UploadForm } from "@/components";
 
 type RoutedNavItemProps = {
     to: string
@@ -33,11 +33,12 @@ export const Navbar = () => {
     return (
         <>
             <Dialog open={isUploadDialogOpen} onClose={closeUploadDialog}>
+                <div className="flex items-start gap-3 p-4">
+                    <DialogTitle className="min-w-0 flex-1">Upload</DialogTitle>
+                    <DialogClose />
+                </div>
                 <DialogBody>
-                    <DialogTitle className="text-center text-3xl sm:text-2xl">Upload</DialogTitle>
-                    <DialogDescription>
-                        <UploadForm open={isUploadDialogOpen} onSuccess={closeUploadDialog} />
-                    </DialogDescription>
+                    <UploadForm open={isUploadDialogOpen} onSuccess={closeUploadDialog} />
                 </DialogBody>
             </Dialog>
             <TopBar wordmark="Reseller Dashboard" label="Primary" actions={actionButton}>

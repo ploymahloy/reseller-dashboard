@@ -2,6 +2,7 @@ import { createContext, useContext, useId, type ComponentProps, type ReactNode }
 import { describedBy } from '@/utils/describedBy'
 import { cx } from '@/utils/cx'
 import { Field, FieldMessages, RequiredMark } from '@/components/Field'
+import { focusRing } from '@/components/styles'
 
 type RadioContextValue = {
   name: string
@@ -13,11 +14,11 @@ type RadioContextValue = {
 const RadioContext = createContext<RadioContextValue | null>(null)
 
 const radioClass = cx(
-  'peer size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-border bg-surface',
+  'peer size-6 shrink-0 cursor-pointer appearance-none rounded-full border border-border bg-surface',
   'checked:border-brand-solid checked:bg-brand-solid',
-  'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
-  'data-[state=focus]:outline-2 data-[state=focus]:outline-offset-2 data-[state=focus]:outline-focus',
-  'aria-[invalid=true]:border-error-fg aria-[invalid=true]:outline-2 aria-[invalid=true]:outline-offset-2 aria-[invalid=true]:outline-error-fg',
+  focusRing,
+  'aria-[invalid=true]:border-error-fg aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-error-fg',
+  'aria-[invalid=true]:focus-visible:ring-error-fg data-[state=focus]:aria-[invalid=true]:ring-error-fg',
   'disabled:cursor-not-allowed disabled:border-border disabled:bg-neutral-100',
   'disabled:checked:border-neutral-300 disabled:checked:bg-neutral-300',
   'dark:disabled:bg-neutral-800 dark:disabled:checked:border-neutral-600 dark:disabled:checked:bg-neutral-600',
@@ -73,7 +74,7 @@ export const Radio = ({ label, id, className, disabled, name, required, ...props
       htmlFor={fieldId}
       className="inline-flex cursor-pointer items-center gap-2 text-body text-fg has-disabled:cursor-not-allowed has-disabled:text-fg-muted"
     >
-      <span className="relative inline-flex size-4 shrink-0">
+      <span className="relative inline-flex size-6 shrink-0">
         <input
           {...props}
           id={fieldId}
@@ -86,7 +87,7 @@ export const Radio = ({ label, id, className, disabled, name, required, ...props
           className={cx(radioClass, className)}
         />
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-on-brand opacity-0 peer-checked:opacity-100 peer-disabled:text-neutral-700 dark:peer-disabled:text-neutral-100">
-          <span className="size-1.5 rounded-full bg-current" />
+          <span className="size-2 rounded-full bg-current" />
         </span>
       </span>
       {label}

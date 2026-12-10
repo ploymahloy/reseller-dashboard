@@ -13,17 +13,34 @@ const opaqueSurfaces: Record<AlertVariant, string> = {
 type ToastProps = {
   open: boolean
   onDismiss: () => void
+  onHold?: () => void
+  onRelease?: () => void
   variant?: AlertVariant
   title?: ReactNode
   children: ReactNode
   className?: string
 }
 
-export const Toast = ({ open, onDismiss, variant = 'neutral', title, children, className }: ToastProps) => {
+const holdsFocus = (current: HTMLDivElement, related: EventTarget | null) =>
+  related instanceof Node && current.contains(related)
+
+export const Toast = ({ open, onDismiss, onHold, onRelease, variant = 'neutral', title, children, className }: ToastProps) => {
   if (!open) return null
 
   return (
-    <div className={cx('fixed right-4 bottom-4 z-50 w-[min(100%-2rem,22rem)]', className)}>
+    <div
+      className={cx('fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 w-[min(100%-2rem,22rem)]', className)}
+      onMouseEnter={onHold}
+      onMouseLeave={onRelease}
+      onFocus={(event) => {
+        if (holdsFocus(event.currentTarget, event.relatedTarget)) return
+        onHold?.()
+      }}
+      onBlur={(event) => {
+        if (holdsFocus(event.currentTarget, event.relatedTarget)) return
+        onRelease?.()
+      }}
+    >
       <Alert
         variant={variant}
         title={title}

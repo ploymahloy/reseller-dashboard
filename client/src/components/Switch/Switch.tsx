@@ -2,14 +2,14 @@ import { useId, type ComponentProps, type ReactNode } from 'react'
 import { describedBy } from '@/utils/describedBy'
 import { cx } from '@/utils/cx'
 import { Field, FieldMessages, RequiredMark } from '@/components/Field'
+import { peerFocusRing } from '@/components/styles'
 
 const trackClass = cx(
-  'pointer-events-none block h-5 w-9 shrink-0 rounded-full bg-neutral-300 p-0.5 transition-colors',
+  'pointer-events-none block h-6 w-10 shrink-0 rounded-full bg-neutral-300 p-0.5 transition-colors',
   'peer-checked:bg-brand-solid peer-checked:[&>span]:translate-x-4',
   'dark:bg-neutral-700',
-  'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus',
-  'peer-data-[state=focus]:outline-2 peer-data-[state=focus]:outline-offset-2 peer-data-[state=focus]:outline-focus',
-  'peer-aria-invalid:outline-2 peer-aria-invalid:outline-offset-2 peer-aria-invalid:outline-error-fg',
+  peerFocusRing,
+  'peer-aria-invalid:ring-2 peer-aria-invalid:ring-offset-2 peer-aria-invalid:ring-error-fg',
   'peer-disabled:bg-neutral-200 peer-disabled:peer-checked:bg-neutral-300',
   'dark:peer-disabled:bg-neutral-800 dark:peer-disabled:peer-checked:bg-neutral-600',
 )
@@ -44,7 +44,7 @@ export const Switch = ({ label, hint, error, required, id, className, disabled, 
           className={cx('peer sr-only outline-none', className)}
         />
         <span className={trackClass} aria-hidden="true">
-          <span className="block size-4 rounded-full bg-white shadow-sm transition-transform" />
+          <span className="block size-5 rounded-full bg-surface shadow-sm transition-transform" />
         </span>
         {label}
         {required ? <RequiredMark /> : null}

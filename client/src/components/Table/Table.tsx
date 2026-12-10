@@ -58,8 +58,8 @@ const isInteractiveTarget = (target: EventTarget | null): boolean => {
 }
 
 const DEFAULT_COLUMN_WIDTH = 120
-/** Horizontal padding applied in table mode (`p-8` → 2rem each side). */
-const TABLE_PADDING_X = 64
+/** Horizontal padding on the table shell (`p-4` → 1rem each side). */
+const TABLE_PADDING_X = 32
 
 const sortOptionValue = (columnId: string, order: SortOrder): string => `${columnId}:${order}`
 
@@ -172,8 +172,7 @@ export const Table = <Row,>({
       ref={rootRef}
       data-layout={layout}
       className={cx(
-        'group @container w-full min-w-0 max-w-full overflow-x-hidden rounded-lg bg-surface',
-        'data-[layout=table]:p-8',
+        'group @container w-full min-w-0 max-w-full overflow-x-hidden rounded-lg bg-surface p-4',
       )}
     >
       <div className="flex flex-col sm:gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -414,7 +413,7 @@ export const Table = <Row,>({
                         role="cell"
                         colSpan={columns.length}
                         aria-colspan={columns.length}
-                        className="block px-0 py-3 group-data-[layout=table]:table-cell group-data-[layout=table]:px-4"
+                        className="block min-w-0 max-w-full overflow-hidden px-0 py-3 group-data-[layout=table]:table-cell group-data-[layout=table]:px-4"
                       >
                         {renderExpandedRow(row)}
                       </td>

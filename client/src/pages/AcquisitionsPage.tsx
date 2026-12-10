@@ -1,4 +1,4 @@
-import { type JSX, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { type JSX, type ReactNode, useCallback, useEffect, useId, useMemo, useState } from "react";
 
 import { request } from "@/api/request";
 import { type Acquisition, type AcquisitionPage, type ManifestJsonb } from "@server/acquisition/acquisition.schema";
@@ -15,10 +15,12 @@ import {
 } from "@server/item/item.schema";
 import {
   Button,
+  ChevronDownIcon,
   Dialog,
   DialogBody,
-  DialogDescription,
+  DialogClose,
   DialogTitle,
+  FieldError,
   FileIcon,
   Icon,
   ItemConditionBadge,
@@ -219,6 +221,7 @@ const readOnlyCell = (item: Item, fieldId: ItemFieldId): ReactNode => {
 
 const CompactInput = ({
   label,
+  itemName,
   value,
   error,
   disabled,
@@ -227,26 +230,36 @@ const CompactInput = ({
   onChange,
 }: {
   label: string;
+  itemName: string;
   value: string;
   error?: string;
   disabled?: boolean;
   align?: "left" | "right";
   inputMode?: "decimal" | "url" | "text";
   onChange: (value: string) => void;
-}) => (
-  <input
-    aria-label={label}
-    aria-invalid={error ? true : undefined}
-    disabled={disabled}
-    inputMode={inputMode}
-    value={value}
-    onChange={(event) => onChange(event.target.value)}
-    className={cx(controlClass, "h-9 px-2", align === "right" && "text-right tabular-nums")}
-  />
-);
+}) => {
+  const errorId = useId();
+
+  return (
+    <div className="grid min-w-0 gap-1">
+      <input
+        aria-label={`${label} for ${itemName}`}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        disabled={disabled}
+        inputMode={inputMode}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={cx(controlClass, "h-9 px-2", align === "right" && "text-right tabular-nums")}
+      />
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+    </div>
+  );
+};
 
 const CompactSelect = ({
   label,
+  itemName,
   value,
   error,
   disabled,
@@ -254,25 +267,42 @@ const CompactSelect = ({
   onChange,
 }: {
   label: string;
+  itemName: string;
   value: string;
   error?: string;
   disabled?: boolean;
   options: ReadonlyArray<{ value: string; label: string }>;
   onChange: (value: string) => void;
-}) => (
-  <select
-    aria-label={label}
-    aria-invalid={error ? true : undefined}
-    disabled={disabled}
-    value={value}
-    onChange={(event) => onChange(event.target.value)}
-    className={cx(controlClass, "h-9 appearance-none px-2 pr-7")}
-  >
-    {options.map((option) => (
-      <option key={option.value} value={option.value}>{option.label}</option>
-    ))}
-  </select>
-);
+}) => {
+  const errorId = useId();
+
+  return (
+    <div className="grid min-w-0 gap-1">
+      <div className="relative min-w-0">
+        <select
+          aria-label={`${label} for ${itemName}`}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          disabled={disabled}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className={cx(controlClass, "peer h-9 appearance-none px-2 pr-8")}
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
+        <Icon
+          size="sm"
+          className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-fg-muted peer-aria-invalid:text-error-fg peer-disabled:text-neutral-400"
+        >
+          <ChevronDownIcon />
+        </Icon>
+      </div>
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+    </div>
+  );
+};
 
 const conditionOptions = ItemCondition.options.map((value) => ({
   value,
@@ -322,7 +352,7 @@ const AcquisitionItemsPanel = ({
   }, [acquisitionId]);
 
   const panelClassName =
-    "mx-2 rounded-md border border-border bg-canvas px-3 py-2 group-data-[layout=table]:ml-6 group-data-[layout=table]:px-0 group-data-[layout=table]:py-0";
+    "mx-2 min-w-0 max-w-full overflow-x-auto rounded-md border border-border bg-canvas px-3 py-2 group-data-[layout=table]:ml-6 group-data-[layout=table]:px-0 group-data-[layout=table]:py-0";
 
   const items = entry?.status === "ready" ? entry.items : [];
 
@@ -430,6 +460,7 @@ const AcquisitionItemsPanel = ({
         return (
           <CompactInput
             label={field.header}
+            itemName={item.name}
             value={draft[field.id]}
             error={error}
             disabled={saving}
@@ -441,6 +472,7 @@ const AcquisitionItemsPanel = ({
         return (
           <CompactInput
             label={field.header}
+            itemName={item.name}
             value={draft[field.id]}
             error={error}
             disabled={saving}
@@ -453,6 +485,7 @@ const AcquisitionItemsPanel = ({
         return (
           <CompactInput
             label={field.header}
+            itemName={item.name}
             value={draft.listing_url}
             error={error}
             disabled={saving}
@@ -464,6 +497,7 @@ const AcquisitionItemsPanel = ({
         return (
           <CompactSelect
             label={field.header}
+            itemName={item.name}
             value={draft.condition}
             error={error}
             disabled={saving}
@@ -478,6 +512,7 @@ const AcquisitionItemsPanel = ({
         return (
           <CompactSelect
             label={field.header}
+            itemName={item.name}
             value={draft.status}
             error={error}
             disabled={saving}
@@ -508,7 +543,7 @@ const AcquisitionItemsPanel = ({
           {submitError}
         </p>
       )}
-      <div className="overflow-x-auto">
+      <div className="w-full min-w-0 overflow-x-auto">
         <table className="block w-full font-sans text-body text-fg group-data-[layout=table]:table group-data-[layout=table]:w-max group-data-[layout=table]:min-w-full group-data-[layout=table]:border-collapse">
           <caption className="sr-only">Items</caption>
           <colgroup className="hidden group-data-[layout=table]:table-column-group">
@@ -710,16 +745,17 @@ export const AcquisitionsPage = () => {
   return (
     <>
       {selectedManifest && (
-        <Dialog open onClose={() => setSelectedManifest(null)} className="w-max">
+        <Dialog open onClose={() => setSelectedManifest(null)} className="w-[min(100%-2rem,40rem)]!">
+          <div className="flex items-start gap-3 p-4">
+            <DialogTitle className="min-w-0 flex-1">Manifest</DialogTitle>
+            <DialogClose />
+          </div>
           <DialogBody>
-            <DialogTitle className="text-center">Manifest</DialogTitle>
-            <DialogDescription>
-              <pre className="whitespace-pre-wrap">{JSON.stringify(selectedManifest, null, 2)}</pre>
-            </DialogDescription>
+            <pre className="overflow-x-auto break-all whitespace-pre-wrap font-mono text-body-sm">{JSON.stringify(selectedManifest, null, 2)}</pre>
           </DialogBody>
         </Dialog>
       )}
-      <div className="bg-white rounded-lg p-4">
+      <div className="rounded-lg bg-surface p-4">
         <Table
           caption="Acquisitions"
           columns={tableColumns}

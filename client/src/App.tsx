@@ -10,7 +10,7 @@ const AppLayout = () => {
     <ToastProvider>
       <div className="flex min-h-svh w-full min-w-0 flex-col">
         <Navbar />
-        <main className="min-w-0 flex-1 bg-zinc-200 p-4 sm:p-8 lg:p-12">
+        <main className="flex min-w-0 flex-1 flex-col bg-neutral-200 p-4 sm:p-8 lg:p-12">
           <Outlet />
         </main>
       </div>
@@ -25,8 +25,6 @@ const App = () => {
         <Route index element={<Navigate to="/acquisitions" replace />} />
         <Route path="acquisitions" element={<AcquisitionsPage />} />
         <Route path="listings" element={<ListingsPage />} />
-      </Route>
-      <Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

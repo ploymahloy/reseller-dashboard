@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 
 import { Field, FieldError, FieldLabel, Select, Textarea, Button, TextField, FieldHint, Icon, PlusIcon, CloseIcon, useToast } from "@/components"
 import { controlClass } from "@/components/styles";
@@ -151,6 +151,9 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [loadError, setLoadError] = useState<Error | null>(null);
     const [submitError, setSubmitError] = useState<Error | null>(null);
+    const purchaseDateId = useId();
+    const purchasePriceId = useId();
+    const freightCostId = useId();
 
     useEffect(() => {
         if (formData === null) return;
@@ -288,13 +291,14 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
                 </Select>
             </Field>
             <Field className="mb-2">
-                <FieldLabel required>Purchase date</FieldLabel>
-                <input type="date" name="purchase_date" required className={cx(controlClass, 'h-9 px-3')} />
+                <FieldLabel htmlFor={purchaseDateId} required>Purchase date</FieldLabel>
+                <input id={purchaseDateId} type="date" name="purchase_date" required className={cx(controlClass, 'h-9 px-3')} />
             </Field>
             <div className="sm:grid sm:grid-cols-2 sm:gap-2">
                 <Field className="mb-2">
-                    <FieldLabel required>Purchase price</FieldLabel>
+                    <FieldLabel htmlFor={purchasePriceId} required>Purchase price</FieldLabel>
                     <input
+                        id={purchasePriceId}
                         type="text"
                         pattern="^\d*(\.\d{0,2})?$"
                         placeholder="0.00"
@@ -308,8 +312,9 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
                     />
                 </Field>
                 <Field className="mb-2">
-                    <FieldLabel required>Freight cost</FieldLabel>
+                    <FieldLabel htmlFor={freightCostId} required>Freight cost</FieldLabel>
                     <input
+                        id={freightCostId}
                         type="text"
                         pattern="^\d*(\.\d{0,2})?$"
                         placeholder="0.00"
@@ -357,12 +362,8 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
             {loadError && <FieldError className="mb-2">{loadError.message}</FieldError>}
             {allocationError && <FieldError className="mb-2">{allocationError}</FieldError>}
             {submitError && <FieldError className="mb-2">{submitError.message}</FieldError>}
-            <Button type="submit" className="w-full" disabled={tooManyItems || allocationError !== undefined}>
-                {isLoading || isSubmitting
-                    ? <div className="spinner" />
-                    : supplierName === ''
-                        ? 'Select supplier'
-                        : 'Upload'}
+            <Button type="submit" className="w-full" loading={isLoading || isSubmitting} disabled={tooManyItems || allocationError !== undefined}>
+                {supplierName === '' ? 'Select supplier' : 'Upload'}
             </Button>
         </form >
     );
@@ -476,8 +477,8 @@ const ItemForm = ({ onSuccess }: { onSuccess: () => void }) => {
                 <TextField label="Allocated cost" name="allocated_cost" required />
             </Field>
             {submitError && <FieldError className="mb-2">{submitError.message}</FieldError>}
-            <Button type="submit" className="w-full">
-                {isLoading || isSubmitting ? <div className="spinner" /> : 'Upload'}
+            <Button type="submit" className="w-full" loading={isLoading || isSubmitting}>
+                Upload
             </Button>
         </form>
     );
@@ -527,8 +528,8 @@ const SupplierForm = ({ onSuccess }: { onSuccess: () => void }) => {
                 <FieldHint>Double-check spelling! This is the name of the supplier that will be used to upload the items.</FieldHint>
             </Field>
             {submitError && <FieldError className="mb-2">{submitError.message}</FieldError>}
-            <Button type="submit" className="w-full">
-                {isSubmitting ? <div className="spinner" /> : 'Upload'}
+            <Button type="submit" className="w-full" loading={isSubmitting}>
+                Upload
             </Button>
         </form>
     );

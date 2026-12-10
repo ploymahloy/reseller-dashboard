@@ -77,7 +77,7 @@ export const TabList = ({ className, children, onKeyDown, ...props }: ComponentP
       role="tablist"
       aria-label={label}
       onKeyDown={handleKeyDown}
-      className={cx('flex gap-1 border-b border-border', className)}
+      className={cx('flex min-w-0 gap-1 overflow-x-auto border-b border-border', className)}
     >
       {children}
     </div>

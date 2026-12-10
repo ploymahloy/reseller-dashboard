@@ -4,8 +4,13 @@ import { cx } from '@/utils/cx'
 export const focusRing =
   'outline-none focus-visible:border-focus focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas data-[state=focus]:border-focus data-[state=focus]:ring-2 data-[state=focus]:ring-focus data-[state=focus]:ring-offset-2 data-[state=focus]:ring-offset-canvas'
 
+export const peerFocusRing = focusRing
+  .split(' ')
+  .map((token) => (token === 'outline-none' ? 'peer-focus-visible:outline-none' : `peer-${token}`))
+  .join(' ')
+
 export const controlClass = cx(
-  'w-full min-w-0 rounded-md border border-border bg-surface font-sans text-body text-fg',
+  'w-full min-w-0 rounded-md border border-border bg-surface font-sans text-base font-normal text-fg',
   'placeholder:text-fg-muted',
   'hover:border-border-strong',
   focusRing,
