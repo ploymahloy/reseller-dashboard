@@ -23,6 +23,52 @@ type AcquisitionPage = {
 };
 
 describe('acquisition API', () => {
+  it('requires an existing supplier before create (inline new-supplier upload sequence)', async () => {
+    const stamp = uniqueStamp();
+    const name = `Inline Supplier ${stamp}`;
+    const app = createTestApp();
+
+    await withTestServer(app, async (baseUrl) => {
+      await withRollback(async (tx) => {
+        const listedBefore = await apiRequest(baseUrl, 'GET', '/suppliers');
+        expect(listedBefore.status).toBe(200);
+        expect(listedBefore.json as string[]).not.toEqual(expect.arrayContaining([name]));
+
+        const missingSupplier = await apiRequest(baseUrl, 'POST', '/acquisitions', {
+          supplier_name: name,
+          purchase_date: '2026-12-11T15:00:00.000Z',
+          purchase_price: 12,
+          freight_cost: 0,
+        });
+        expect(missingSupplier.status).toBe(404);
+        expect(missingSupplier.json).toEqual({ error: 'Supplier does not exist.' });
+
+        const createdSupplier = await apiRequest(baseUrl, 'POST', '/suppliers', { name });
+        expect(createdSupplier.status).toBe(201);
+        expect(createdSupplier.json).toMatchObject({ name });
+
+        const listedAfter = await apiRequest(baseUrl, 'GET', '/suppliers');
+        expect(listedAfter.status).toBe(200);
+        expect(listedAfter.json as string[]).toEqual(expect.arrayContaining([name]));
+
+        await tx.execute(tx.raw.sql`SAVEPOINT inline_supplier_duplicate`.affectedCount().build());
+        const duplicate = await apiRequest(baseUrl, 'POST', '/suppliers', { name: name.toUpperCase() });
+        expect(duplicate.status).toBe(409);
+        await tx.execute(tx.raw.sql`ROLLBACK TO SAVEPOINT inline_supplier_duplicate`.affectedCount().build());
+
+        const createdAcquisition = await apiRequest(baseUrl, 'POST', '/acquisitions', {
+          supplier_name: name,
+          purchase_date: '2026-12-11T15:00:00.000Z',
+          purchase_price: 12,
+          freight_cost: 1.5,
+          notes: `inline-${stamp}`,
+        });
+        expect(createdAcquisition.status).toBe(201);
+        expect((createdAcquisition.json as Acquisition).supplier_name).toBe(name);
+      });
+    });
+  });
+
   it('creates acquisitions and pages/filters them over HTTP', async () => {
     const stamp = uniqueStamp();
     const canonical = `Probe Acq ${stamp}`;

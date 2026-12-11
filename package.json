@@ -11,7 +11,7 @@
     "dev:server": "npm run dev -w server",
     "dev:client": "npm run dev -w client",
     "storybook": "npm run storybook -w client",
-    "test": "npm run test -w server",
+    "test": "npm run test -w server && npm run test -w client",
     "build": "npm run build --workspaces --if-present",
     "start": "npm run start -w server",
     "contract:emit": "npm run contract:emit -w server",

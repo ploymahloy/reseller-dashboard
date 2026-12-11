@@ -9,6 +9,7 @@ import type { CreateSupplierRequest, Supplier } from "@server/supplier/supplier.
 import { allocateAcquisitionCosts, AllocationError } from "@server/item/allocate";
 import { ItemCondition, ItemConditionLabel, MAX_ITEMS_PER_ACQUISITION, type Item } from "@server/item/item.schema";
 import { formatCost } from "@server/shared/utils";
+import { isAcquisitionSupplierReady, validateNewSupplierName } from "./newSupplier";
 
 const MONEY = /^\d+(\.\d{0,2})?$/;
 
@@ -147,11 +148,17 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
     const nextLineKey = useRef(0);
     const [suppliers, setSuppliers] = useState<string[]>([]);
     const [supplierName, setSupplierName] = useState<Supplier['name'] | ''>('');
+    const [addingNewSupplier, setAddingNewSupplier] = useState(false);
+    const [newSupplierName, setNewSupplierName] = useState('');
+    const [newSupplierConfirm, setNewSupplierConfirm] = useState('');
+    const [newSupplierError, setNewSupplierError] = useState<string | undefined>();
+    const [isAddingSupplier, setIsAddingSupplier] = useState(false);
     const [showManifest, setShowManifest] = useState(false);
 
     // Request states
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const supplierReady = isAcquisitionSupplierReady(addingNewSupplier, supplierName);
     const purchaseDateId = useId();
     const purchasePriceId = useId();
     const freightCostId = useId();
@@ -258,16 +265,68 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
         setItemLines((lines) => lines.filter((line) => line.key !== key));
     };
 
+    const handleToggleNewSupplier = (checked: boolean) => {
+        setAddingNewSupplier(checked);
+        setNewSupplierError(undefined);
+        if (checked) {
+            setSupplierName('');
+            return;
+        }
+        setNewSupplierName('');
+        setNewSupplierConfirm('');
+    };
+
+    const handleAddSupplier = () => {
+        const validated = validateNewSupplierName(newSupplierName, newSupplierConfirm, suppliers);
+        if (!validated.ok) {
+            setNewSupplierError(validated.error);
+            return;
+        }
+
+        setNewSupplierError(undefined);
+        return request<Supplier>(`/suppliers`, {
+            method: 'POST',
+            body: { name: validated.name } satisfies CreateSupplierRequest,
+            setLoading: setIsAddingSupplier,
+        }).then((result) => {
+            if (!result.ok) {
+                const message = uploadErrorMessage(result.error, {
+                    'HTTP 409': 'Supplier already exists.',
+                }, 'Could not save this supplier. Please try again.');
+                setNewSupplierError(message);
+                showToast({
+                    variant: 'error',
+                    title: 'Supplier not uploaded',
+                    body: message,
+                });
+                return;
+            }
+
+            const createdName = result.data.name;
+            setSuppliers((list) => list.includes(createdName) ? list : [...list, createdName]);
+            setSupplierName(createdName);
+            setAddingNewSupplier(false);
+            setNewSupplierName('');
+            setNewSupplierConfirm('');
+            setNewSupplierError(undefined);
+            showToast({
+                variant: 'success',
+                title: 'Supplier uploaded',
+                body: `${createdName} is ready to use.`,
+            });
+        });
+    };
+
     const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (tooManyItems || allocationError) return;
+        if (!supplierReady || tooManyItems || allocationError) return;
         if (itemLines.some((line) => readLineCost(line.allocated_cost) === null)) return;
 
         const formData = new FormData(e.currentTarget);
         const data = Object.fromEntries(formData);
         const manifestText = showManifest ? String(data.manifest ?? '').trim() : '';
         const payload: AcquisitionPayload = {
-            supplier_name: String(data.supplier_name),
+            supplier_name: supplierName,
             purchase_date: String(data.purchase_date),
             purchase_price: parseFloat(data.purchase_price as string),
             freight_cost: parseFloat(data.freight_cost as string),
@@ -291,22 +350,67 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
 
     return (
         <form onSubmit={handleSubmit}>
+            {!addingNewSupplier && (
+                <Field className="mb-2">
+                    <Select
+                        label="Supplier name"
+                        name="supplier_name"
+                        required
+                        value={supplierName}
+                        onChange={(event) => setSupplierName(event.target.value as Supplier['name'])}
+                    >
+                        <option value="" disabled>Select</option>
+                        {suppliers.length > 0
+                            ? suppliers.map((supplier) => (
+                                <option key={supplier} value={supplier}>{supplier}</option>
+                            ))
+                            : <option value="" disabled>No suppliers found</option>}
+                    </Select>
+                </Field>
+            )}
             <Field className="mb-2">
-                <Select
-                    label="Supplier name"
-                    name="supplier_name"
-                    required
-                    value={supplierName}
-                    onChange={(event) => setSupplierName(event.target.value as Supplier['name'])}
-                >
-                    <option value="" disabled>Select</option>
-                    {suppliers.length > 0
-                        ? suppliers.map((supplier) => (
-                            <option key={supplier} value={supplier}>{supplier}</option>
-                        ))
-                        : <option value="" disabled>No suppliers found</option>}
-                </Select>
+                <Checkbox
+                    label="Add new supplier"
+                    checked={addingNewSupplier}
+                    onChange={(event) => handleToggleNewSupplier(event.target.checked)}
+                />
             </Field>
+            {addingNewSupplier && (
+                <div className="mb-2">
+                    <Field className="mb-2">
+                        <TextField
+                            label="Supplier name"
+                            value={newSupplierName}
+                            onChange={(event) => {
+                                setNewSupplierName(event.target.value);
+                                setNewSupplierError(undefined);
+                            }}
+                            autoComplete="off"
+                        />
+                    </Field>
+                    <Field className="mb-2">
+                        <TextField
+                            label="Confirm supplier name"
+                            value={newSupplierConfirm}
+                            onChange={(event) => {
+                                setNewSupplierConfirm(event.target.value);
+                                setNewSupplierError(undefined);
+                            }}
+                            autoComplete="off"
+                        />
+                    </Field>
+                    {newSupplierError && <FieldError className="mb-2">{newSupplierError}</FieldError>}
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        loading={isAddingSupplier}
+                        onClick={handleAddSupplier}
+                    >
+                        Add supplier
+                    </Button>
+                </div>
+            )}
             <Field className="mb-2">
                 <FieldLabel htmlFor={purchaseDateId} required>Purchase date</FieldLabel>
                 <input id={purchaseDateId} type="date" name="purchase_date" required className={cx(controlClass, 'h-9 px-3')} />
@@ -388,8 +492,13 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
                     </FieldError>
                 )}
             </div>
-            <Button type="submit" className="w-full" loading={isLoading || isSubmitting} disabled={tooManyItems || allocationError !== undefined}>
-                {supplierName === '' ? 'Select supplier' : 'Upload'}
+            <Button
+                type="submit"
+                className="w-full"
+                loading={isLoading || isSubmitting}
+                disabled={!supplierReady || tooManyItems || allocationError !== undefined}
+            >
+                {!supplierReady ? 'Select supplier' : 'Upload'}
             </Button>
         </form >
     );
