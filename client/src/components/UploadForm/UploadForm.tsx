@@ -139,7 +139,7 @@ const ItemLineRow = ({
     </div>
 );
 
-const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
+export const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
     const { showToast } = useToast();
     const [formData, setFormData] = useState<AcquisitionPayload | null>(null);
     const [itemLines, setItemLines] = useState<ItemLineDraft[]>([]);
@@ -501,81 +501,5 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
                 {!supplierReady ? 'Select supplier' : 'Upload'}
             </Button>
         </form >
-    );
-};
-
-const SupplierForm = ({ onSuccess }: { onSuccess: () => void }) => {
-    const { showToast } = useToast();
-    const [formData, setFormData] = useState<CreateSupplierRequest | null>(null);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-
-    useEffect(() => {
-        if (formData === null) return;
-
-        return request<Supplier>(`/suppliers`, {
-            method: 'POST',
-            body: formData,
-            setLoading: setIsSubmitting,
-        }).then((result) => {
-            if (!result.ok) {
-                const message = uploadErrorMessage(result.error, {
-                    'HTTP 409': 'Supplier already exists.',
-                }, 'Could not save this supplier. Please try again.');
-                showToast({
-                    variant: 'error',
-                    title: 'Supplier not uploaded',
-                    body: message,
-                });
-                return;
-            }
-
-            showToast({
-                variant: 'success',
-                title: 'Supplier uploaded',
-                body: `${result.data.name} is ready to use.`,
-            });
-            onSuccess();
-        });
-    }, [formData, onSuccess, showToast]);
-
-    const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const name = String(data.get('supplier_name') ?? '').trim();
-        setFormData({ name });
-    };
-
-    return (
-        <form onSubmit={handleSubmit}>
-            <Field className="mb-2">
-                <TextField label="Supplier name" name="supplier_name" required />
-                <FieldHint>Double-check spelling! This is the name of the supplier that will be used to upload the items.</FieldHint>
-            </Field>
-            <Button type="submit" className="w-full" loading={isSubmitting}>
-                Upload
-            </Button>
-        </form>
-    );
-};
-
-export const UploadForm = ({ onSuccess }: { onSuccess: () => void }) => {
-    const [uploadType, setUploadType] = useState<UploadType | ''>('');
-
-    return (
-        <>
-            {uploadType === '' && (
-                <Select
-                    label="Select upload type"
-                    value={uploadType}
-                    onChange={(event) => setUploadType(event.target.value as UploadType)}
-                >
-                    <option value="" disabled>Select</option>
-                    <option value={UploadType.Acquisition}>Acquisition</option>
-                    <option value={UploadType.Supplier}>Supplier</option>
-                </Select>
-            )}
-            {uploadType === UploadType.Acquisition && <AcquisitionForm onSuccess={onSuccess} />}
-            {uploadType === UploadType.Supplier && <SupplierForm onSuccess={onSuccess} />}
-        </>
     );
 };

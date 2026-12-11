@@ -1,1 +1,1 @@
-export { UploadForm } from './UploadForm'
+export { AcquisitionForm } from './UploadForm'

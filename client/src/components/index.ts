@@ -25,4 +25,4 @@ export { Table, type Column, type ColumnFilter, type TableProps, type TableSort,
 export { TextField } from './TextField'
 export { Textarea } from './Textarea'
 export { Toast, ToastProvider, useToast } from './Toast'
-export { UploadForm } from './UploadForm'
+export { AcquisitionForm } from './UploadForm'
