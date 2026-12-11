@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+
+import { db, uniqueStamp, withRollback } from './helpers/db.js';
+
+describe('joined transactions', () => {
+  it('joins nested db.transaction into the outer rollback tx', async () => {
+    const stamp = uniqueStamp();
+    const name = `Join Probe ${stamp}`;
+
+    await withRollback(async (outer) => {
+      const nested = await db.transaction(async (inner) => inner);
+      expect(nested).toBe(outer);
+
+      await outer.orm.public.Supplier.create({ name });
+      const found = await db.transaction(async (tx) => tx.orm.public.Supplier.where({ name }).first());
+      expect(found?.name).toBe(name);
+    });
+
+    const after = await db.orm.public.Supplier.where({ name }).first();
+    expect(after).toBeNull();
+  });
+});
