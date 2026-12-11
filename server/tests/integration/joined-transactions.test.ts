@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { db, uniqueStamp, withRollback } from './helpers/db.js';
+import { db, uniqueStamp, withRollback } from '../helpers/db.js';
 
 describe('joined transactions', () => {
   it('joins nested db.transaction into the outer rollback tx', async () => {

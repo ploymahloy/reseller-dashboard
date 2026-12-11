@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { createAcquisition } from '@/acquisition/acquisition.service.js';
 import { getItems } from '@/item/item.service.js';
-import { platformFromUrl } from '@/listing/listing.schema.js';
 import {
   DuplicateListingPlatformError,
   backfillListingFromItem,
@@ -13,14 +12,9 @@ import {
 } from '@/listing/listing.service.js';
 import { createSupplier } from '@/supplier/supplier.service.js';
 
-import { db, uniqueStamp, withRollback } from './helpers/db.js';
+import { db, uniqueStamp, withRollback } from '../helpers/db.js';
 
-describe('listing', () => {
-  it('maps hosts to platforms', () => {
-    expect(platformFromUrl('https://www.ebay.com/itm/1')).toBe('ebay');
-    expect(platformFromUrl('https://shop.example/a')).toBe('other');
-  });
-
+describe('listing flows', () => {
   it('backfills, rejects duplicate platforms, and tracks sold/end flows', async () => {
     const stamp = uniqueStamp();
     const canonical = `Probe Listing ${stamp}`;

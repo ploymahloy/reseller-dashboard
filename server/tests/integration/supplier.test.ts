@@ -8,7 +8,7 @@ import {
   listSupplierNames
 } from '@/supplier/supplier.service.js';
 
-import { uniqueStamp, withRollback } from './helpers/db.js';
+import { uniqueStamp, withRollback } from '../helpers/db.js';
 
 describe('supplier', () => {
   it('creates, resolves, and lists suppliers inside a rolled-back transaction', async () => {

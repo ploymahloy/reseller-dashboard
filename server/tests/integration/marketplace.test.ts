@@ -18,7 +18,7 @@ import { PublishBlockedError, endOnMarketplace, publishListing, retryListing } f
 import { pollSales } from '@/marketplace/sales.poller.js';
 import { createSupplier } from '@/supplier/supplier.service.js';
 
-import { uniqueStamp, withRollback } from './helpers/db.js';
+import { uniqueStamp, withRollback } from '../helpers/db.js';
 
 const startStub = async () => {
   let withdrawFails = true;
