@@ -4,73 +4,28 @@ import { Checkbox, Field, FieldError, FieldLabel, Select, Textarea, Button, Text
 import { controlClass } from "@/components/styles";
 import { cx } from "@/utils";
 import { request } from "@/api/request";
-import type { Acquisition, CreateAcquisitionRequest } from "@server/acquisition/acquisition.schema";
+import type { Acquisition } from "@server/acquisition/acquisition.schema";
 import type { CreateSupplierRequest, Supplier } from "@server/supplier/supplier.schema";
-import { allocateAcquisitionCosts, AllocationError } from "@server/item/allocate";
 import { ItemCondition, ItemConditionLabel, MAX_ITEMS_PER_ACQUISITION, type Item } from "@server/item/item.schema";
 import { formatCost } from "@server/shared/utils";
+import {
+    landedCost as computeLandedCost,
+    lineCostHint,
+    previewAllocation,
+    readLineCost,
+    readMoney,
+} from "./costs";
+import {
+    buildAcquisitionPayload,
+    emptyItemLine,
+    lineQuantity,
+    type AcquisitionPayload,
+    type ItemLineDraft,
+} from "./itemLines";
 import { isAcquisitionSupplierReady, validateNewSupplierName } from "./newSupplier";
-
-const MONEY = /^\d+(\.\d{0,2})?$/;
-
-const readMoney = (value: string) => (MONEY.test(value) ? Number(value) : undefined);
-
-const readLineCost = (value: string) => {
-    if (value === '') return undefined;
-    return MONEY.test(value) ? Number(value) : null;
-};
-
-const explicitSplitHint = (quantity: number, totalCents: number) => {
-    if (quantity < 2) return undefined;
-
-    const each = formatCost(Math.floor(totalCents / quantity) / 100);
-    const remainder = totalCents % quantity;
-    return remainder === 0
-        ? `${quantity} items at ${each} each`
-        : `${quantity} items at ${each} each, plus 1 cent on the first ${remainder}`;
-};
-
-const blankShareHint = (quantity: number, totalCents: number) => {
-    const split = explicitSplitHint(quantity, totalCents);
-    return split === undefined
-        ? `Share of the remainder: ${formatCost(totalCents / 100)}`
-        : `Share of the remainder: ${split}`;
-};
-
-const UploadType = {
-    Acquisition: "acquisition",
-    Supplier: "supplier"
-} as const;
 
 const uploadErrorMessage = (error: Error, byStatus: Record<string, string>, fallback: string) =>
     byStatus[error.message] ?? fallback;
-
-type UploadType = (typeof UploadType)[keyof typeof UploadType];
-
-type AcquisitionPayload = Omit<CreateAcquisitionRequest, 'purchase_date'> & { purchase_date: string };
-
-type ItemLineDraft = {
-    key: number;
-    name: string;
-    sku: string;
-    condition: Item['condition'] | '';
-    quantity: string;
-    allocated_cost: string;
-};
-
-const emptyItemLine = (key: number): ItemLineDraft => ({
-    key,
-    name: '',
-    sku: '',
-    condition: '',
-    quantity: '1',
-    allocated_cost: '',
-});
-
-const lineQuantity = (line: ItemLineDraft) => {
-    const quantity = Number(line.quantity);
-    return Number.isInteger(quantity) && quantity > 0 ? quantity : 0;
-};
 
 const ItemLineRow = ({
     line,
@@ -215,43 +170,9 @@ export const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
     const tooManyItems = totalItems > MAX_ITEMS_PER_ACQUISITION;
     const purchase = readMoney(purchasePrice);
     const freight = readMoney(freightCost);
-    const landedCost = purchase !== undefined && freight !== undefined
-        ? (Math.round(purchase * 100) + Math.round(freight * 100)) / 100
-        : undefined;
-
-    const allocation = (() => {
-        if (purchase === undefined || freight === undefined || itemLines.length === 0) return undefined;
-
-        const lines = [];
-        for (const line of itemLines) {
-            const quantity = lineQuantity(line);
-            const cost = readLineCost(line.allocated_cost);
-            if (quantity < 1 || cost === null) return undefined;
-            lines.push({ quantity, allocated_cost: cost });
-        }
-
-        try {
-            return { lines: allocateAcquisitionCosts(purchase, freight, lines) };
-        } catch (error) {
-            if (error instanceof AllocationError) return { error: error.message };
-            throw error;
-        }
-    })();
-
+    const landedCost = computeLandedCost(purchase, freight);
+    const allocation = previewAllocation(purchase, freight, itemLines);
     const allocationError = allocation && 'error' in allocation ? allocation.error : undefined;
-
-    const costHint = (line: ItemLineDraft, index: number) => {
-        const quantity = lineQuantity(line);
-        const cost = readLineCost(line.allocated_cost);
-        if (quantity < 1 || cost === null) return undefined;
-        if (cost !== undefined) return explicitSplitHint(quantity, Math.round(cost * 100));
-
-        const pricedLines = allocation && 'lines' in allocation ? allocation.lines : undefined;
-        const assigned = pricedLines?.[index]?.allocated_cost;
-        if (assigned !== undefined) return blankShareHint(quantity, Math.round(assigned * 100));
-        if (allocationError) return undefined;
-        return 'Leave blank to split the remaining landed cost';
-    };
 
     const addItemLine = () => {
         setItemLines((lines) => [...lines, emptyItemLine(nextLineKey.current++)]);
@@ -325,27 +246,15 @@ export const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
         const formData = new FormData(e.currentTarget);
         const data = Object.fromEntries(formData);
         const manifestText = showManifest ? String(data.manifest ?? '').trim() : '';
-        const payload: AcquisitionPayload = {
+        setFormData(buildAcquisitionPayload({
             supplier_name: supplierName,
             purchase_date: String(data.purchase_date),
             purchase_price: parseFloat(data.purchase_price as string),
             freight_cost: parseFloat(data.freight_cost as string),
             manifest: manifestText === '' ? null : manifestText,
             notes: String(data.notes ?? ''),
-            items: itemLines.map((line) => {
-                const item = {
-                    name: line.name,
-                    sku: line.sku,
-                    condition: line.condition as Item['condition'],
-                    status: 'purchased' as const,
-                    quantity: Number(line.quantity),
-                };
-                const cost = readLineCost(line.allocated_cost);
-                return cost === undefined || cost === null ? item : { ...item, allocated_cost: cost };
-            }),
-        };
-
-        setFormData(payload);
+            itemLines,
+        }));
     };
 
     return (
@@ -477,7 +386,7 @@ export const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
                         key={line.key}
                         line={line}
                         index={index}
-                        costHint={costHint(line, index)}
+                        costHint={lineCostHint(line, index, allocation)}
                         onChange={(patch) => updateItemLine(line.key, patch)}
                         onRemove={() => removeItemLine(line.key)}
                     />
