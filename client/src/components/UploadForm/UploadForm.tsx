@@ -449,12 +449,8 @@ const SupplierForm = ({ onSuccess }: { onSuccess: () => void }) => {
     );
 };
 
-export const UploadForm = ({ open = true, onSuccess }: { open?: boolean; onSuccess: () => void }) => {
+export const UploadForm = ({ onSuccess }: { onSuccess: () => void }) => {
     const [uploadType, setUploadType] = useState<UploadType | ''>('');
-
-    useEffect(() => {
-        if (!open) setUploadType('');
-    }, [open]);
 
     return (
         <>
