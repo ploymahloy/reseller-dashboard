@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ThemePanels } from '@/tokens/ThemePanels'
 import { Button } from '@/components/Button'
+import { Switch } from '@/components/Switch'
+import { Icon, MoonIcon } from '@/components/Icon'
 import { NavItem, Sidebar, TopBar } from './Nav'
 
 const meta = {
@@ -26,9 +28,26 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+const UtilitySwitch = () => (
+  <Switch
+    label={
+      <Icon size="sm">
+        <MoonIcon />
+      </Icon>
+    }
+    fieldClassName="!w-auto"
+    aria-label="Dark mode"
+  />
+)
+
 export const Top: Story = {
   render: () => (
-    <TopBar wordmark="Reseller" label="Primary" actions={<Button>List item</Button>}>
+    <TopBar
+      wordmark="Reseller"
+      label="Primary"
+      utility={<UtilitySwitch />}
+      actions={<Button>List item</Button>}
+    >
       <NavItem href="#acquisitions">Acquisitions</NavItem>
       <NavItem href="#listings">Listings</NavItem>
     </TopBar>
@@ -38,7 +57,12 @@ export const Top: Story = {
 export const Narrow: Story = {
   render: () => (
     <div className="max-w-sm">
-      <TopBar wordmark="Reseller" label="Primary" actions={<Button>List item</Button>}>
+      <TopBar
+        wordmark="Reseller"
+        label="Primary"
+        utility={<UtilitySwitch />}
+        actions={<Button>List item</Button>}
+      >
         <NavItem href="#acquisitions">Acquisitions</NavItem>
         <NavItem href="#listings">Listings</NavItem>
       </TopBar>

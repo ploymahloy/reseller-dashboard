@@ -18,16 +18,17 @@ type SwitchProps = Omit<ComponentProps<'input'>, 'type' | 'role'> & {
   label: ReactNode
   hint?: ReactNode
   error?: ReactNode
+  fieldClassName?: string
 }
 
-export const Switch = ({ label, hint, error, required, id, className, disabled, ...props }: SwitchProps) => {
+export const Switch = ({ label, hint, error, required, id, className, fieldClassName, disabled, ...props }: SwitchProps) => {
   const autoId = useId()
   const fieldId = id ?? autoId
   const hintId = useId()
   const errorId = useId()
 
   return (
-    <Field>
+    <Field className={fieldClassName}>
       <label
         htmlFor={fieldId}
         className="relative inline-flex cursor-pointer items-center gap-2 text-body text-fg has-disabled:cursor-not-allowed has-disabled:text-fg-muted"

@@ -19,6 +19,7 @@ export const ThemeToggle = () => {
           {theme === 'dark' ? <MoonIcon /> : <SunIcon />}
         </Icon>
       }
+      fieldClassName="!w-auto"
       aria-label="Dark mode"
       checked={theme === 'dark'}
       onChange={onChange}
