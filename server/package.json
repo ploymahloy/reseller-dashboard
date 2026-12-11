@@ -6,7 +6,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "test": "tsx tests/tests.ts",
+    "test": "vitest run",
     "build": "tsc --noEmit",
     "start": "node dist/index.js",
     "contract:emit": "prisma contract emit",
@@ -25,7 +25,8 @@
     "@types/pg": "^8.23.1",
     "prisma": "^8.0.0-rc.34",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
