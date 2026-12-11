@@ -30,4 +30,38 @@ describe('acquisition line totals', () => {
     });
     expect(issueMessages(shortfall)).toContain(LINE_TOTALS_LEAVE_A_SHORTFALL);
   });
+
+  it('caps quantity and defaults missing quantity to 1', () => {
+    const bulkRequest = {
+      supplier_name: 'Any',
+      purchase_date: new Date('2026-11-21T15:00:00.000Z'),
+      purchase_price: 40,
+      notes: 'validation'
+    };
+    const lineBase = { name: 'Kirkland Peanuts', condition: 'new' as const, status: 'purchased' as const };
+
+    const overCap = CreateAcquisitionRequest.safeParse({
+      ...bulkRequest,
+      items: [
+        { ...lineBase, sku: 'sku', quantity: 300, allocated_cost: 1 },
+        { ...lineBase, sku: 'sku', quantity: 201, allocated_cost: 1 }
+      ]
+    });
+    expect(overCap.success).toBe(false);
+
+    const atCap = CreateAcquisitionRequest.safeParse({
+      ...bulkRequest,
+      items: [{ ...lineBase, sku: 'sku', quantity: 500, allocated_cost: 40 }]
+    });
+    expect(atCap.success).toBe(true);
+
+    const defaultQuantity = CreateAcquisitionRequest.safeParse({
+      ...bulkRequest,
+      items: [{ ...lineBase, sku: 'sku', allocated_cost: 40 }]
+    });
+    expect(defaultQuantity.success).toBe(true);
+    if (defaultQuantity.success) {
+      expect(defaultQuantity.data.items?.[0]?.quantity).toBe(1);
+    }
+  });
 });

@@ -13,13 +13,26 @@ const client = db as {
 const realTransaction = client.transaction.bind(client);
 const realOrm = client.orm;
 let patched = false;
+let activeRollbackTx: Tx | null = null;
+
+export const setActiveRollbackTx = (tx: Tx | null) => {
+  activeRollbackTx = tx;
+};
+
+export const getActiveRollbackTx = () => activeRollbackTx ?? als.getStore() ?? null;
+
+export const runWithActiveTx = <T>(fn: () => T): T => {
+  const tx = getActiveRollbackTx();
+  if (!tx) return fn();
+  return als.run(tx, fn);
+};
 
 export const installJoinedTransactions = () => {
   if (patched) return;
   patched = true;
 
   client.transaction = (async (fn, options) => {
-    const existing = als.getStore();
+    const existing = als.getStore() ?? activeRollbackTx;
     if (existing) return fn(existing);
 
     return realTransaction(async (tx) => {
@@ -40,7 +53,12 @@ export const withRollback = async <T>(fn: (tx: Tx) => Promise<T>): Promise<T> =>
   let result!: T;
   try {
     await db.transaction(async (tx) => {
-      result = await fn(tx);
+      setActiveRollbackTx(tx);
+      try {
+        result = await fn(tx);
+      } finally {
+        setActiveRollbackTx(null);
+      }
       throw ROLLBACK;
     });
   } catch (error) {

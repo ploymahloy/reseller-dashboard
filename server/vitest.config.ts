@@ -26,9 +26,9 @@ export default defineConfig({
       {
         resolve: { alias },
         test: {
-          name: 'integration',
+          name: 'api',
           environment: 'node',
-          include: ['tests/integration/**/*.test.ts'],
+          include: ['tests/api/**/*.test.ts'],
           setupFiles: ['tests/helpers/setup.ts'],
           pool: 'forks',
           fileParallelism: true,
