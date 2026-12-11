@@ -78,6 +78,7 @@ type ItemDraft = {
   status: ItemStatus;
   list_price: string;
   listing_url: string;
+  listing_count: number;
 };
 
 type ItemDraftErrors = Partial<Record<keyof ItemDraft, string>>;
@@ -103,6 +104,9 @@ const itemFields: ItemField[] = [
   { id: "listing_url", header: "Listing URL", width: "200px" },
 ];
 
+const singleListingUrl = (item: Item) =>
+  item.listings.length === 1 ? (item.listings[0]?.url ?? "") : "";
+
 const toDraft = (item: Item): ItemDraft => ({
   name: item.name,
   sku: item.sku,
@@ -110,7 +114,8 @@ const toDraft = (item: Item): ItemDraft => ({
   condition: item.condition,
   status: item.status,
   list_price: item.list_price === null ? "" : item.list_price.toFixed(2),
-  listing_url: item.listing_url,
+  listing_url: item.listings.length > 1 ? "" : singleListingUrl(item) || item.listing_url,
+  listing_count: item.listings.length,
 });
 
 const emptyCreateDraft = (): ItemDraft => ({
@@ -121,6 +126,7 @@ const emptyCreateDraft = (): ItemDraft => ({
   status: "purchased",
   list_price: "",
   listing_url: "",
+  listing_count: 0,
 });
 
 const readMoney = (value: string): number | undefined =>
@@ -153,7 +159,7 @@ const validateDraft = (draft: ItemDraft): ItemDraftErrors => {
   }
 
   const url = draft.listing_url.trim();
-  if (url !== "" && !isListingUrl(url)) {
+  if (draft.listing_count <= 1 && url !== "" && !isListingUrl(url)) {
     errors.listing_url = "Enter an http or https listing URL.";
   }
 
@@ -162,7 +168,7 @@ const validateDraft = (draft: ItemDraft): ItemDraftErrors => {
       errors.list_price = "Listed items require a list price.";
     }
 
-    if (!isListingUrl(url)) {
+    if (draft.listing_count <= 1 && !isListingUrl(url)) {
       errors.listing_url = "Listed items require a listing URL.";
     }
   }
@@ -178,6 +184,7 @@ const draftToPatch = (item: Item, draft: ItemDraft): BatchUpdateItemEntry | null
   if (allocatedCost === undefined || (draft.list_price !== "" && listPrice === undefined)) return null;
 
   const listingUrl = draft.listing_url.trim();
+  const currentListingUrl = item.listings.length === 1 ? (item.listings[0]?.url ?? "") : item.listing_url;
   const patch: BatchUpdateItemEntry = { id: item.id };
   let changed = false;
 
@@ -211,7 +218,7 @@ const draftToPatch = (item: Item, draft: ItemDraft): BatchUpdateItemEntry | null
     changed = true;
   }
 
-  if (listingUrl !== item.listing_url) {
+  if (draft.listing_count <= 1 && listingUrl !== currentListingUrl) {
     patch.listing_url = listingUrl;
     changed = true;
   }
@@ -221,7 +228,7 @@ const draftToPatch = (item: Item, draft: ItemDraft): BatchUpdateItemEntry | null
   if (draft.status === "listed") {
     patch.status = "listed";
     patch.list_price = listPrice;
-    patch.listing_url = listingUrl;
+    if (draft.listing_count <= 1) patch.listing_url = listingUrl;
   }
 
   return patch;
@@ -242,7 +249,8 @@ const readOnlyCell = (item: Item, fieldId: ItemFieldId): ReactNode => {
     case "list_price":
       return item.list_price === null ? "" : formatCost(item.list_price);
     case "listing_url":
-      return item.listing_url;
+      if (item.listings.length > 1) return `${item.listings.length} listings`;
+      return item.listings.length === 1 ? (item.listings[0]?.url ?? "") : item.listing_url;
   }
 };
 
@@ -558,6 +566,9 @@ const AcquisitionItemsPanel = ({
           />
         );
       case "listing_url":
+        if (draft.listing_count > 1) {
+          return <span className="text-body">{draft.listing_count} listings</span>;
+        }
         return (
           <CompactInput
             label={field.header}

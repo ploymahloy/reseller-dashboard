@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'35486c8e222453a2270edd3d74e5566a6f095980c5bb0d8e089571ad782ef092'>;
+  StorageHashBase<'5cd5d39d53c1f839832f42a231e7737f0dc72605393ad5386dde9690e3f32913'>;
 export type ExecutionHash =
-  ExecutionHashBase<'bed3d4eb61fb4d2bc0d1c5b6731cac3a14209a845796a93fba5082e1945b4127'>;
+  ExecutionHashBase<'133e24ba0336e2ed2e3985b0efe8ab6448039519aa3eececeb75bc69b577450c'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -312,6 +312,26 @@ type FieldTypeOverrides = {
             | 'scrapped';
         };
       };
+      readonly Listing: {
+        readonly platform: {
+          readonly output:
+            'ebay' | 'etsy' | 'whatnot' | 'poshmark' | 'mercari' | 'depop' | 'facebook' | 'other';
+          readonly input:
+            'ebay' | 'etsy' | 'whatnot' | 'poshmark' | 'mercari' | 'depop' | 'facebook' | 'other';
+        };
+        readonly status: {
+          readonly output: 'draft' | 'active' | 'end_pending' | 'ended' | 'sold';
+          readonly input: 'draft' | 'active' | 'end_pending' | 'ended' | 'sold';
+        };
+      };
+      readonly MarketplaceConnection: {
+        readonly platform: {
+          readonly output:
+            'ebay' | 'etsy' | 'whatnot' | 'poshmark' | 'mercari' | 'depop' | 'facebook' | 'other';
+          readonly input:
+            'ebay' | 'etsy' | 'whatnot' | 'poshmark' | 'mercari' | 'depop' | 'facebook' | 'other';
+        };
+      };
     };
   };
 };
@@ -365,6 +385,26 @@ type ColumnTypeOverrides = {
           | 'scrapped';
       };
     };
+    readonly listing: {
+      readonly platform: {
+        readonly output:
+          'ebay' | 'etsy' | 'whatnot' | 'poshmark' | 'mercari' | 'depop' | 'facebook' | 'other';
+        readonly input:
+          'ebay' | 'etsy' | 'whatnot' | 'poshmark' | 'mercari' | 'depop' | 'facebook' | 'other';
+      };
+      readonly status: {
+        readonly output: 'draft' | 'active' | 'end_pending' | 'ended' | 'sold';
+        readonly input: 'draft' | 'active' | 'end_pending' | 'ended' | 'sold';
+      };
+    };
+    readonly marketplace_connection: {
+      readonly platform: {
+        readonly output:
+          'ebay' | 'etsy' | 'whatnot' | 'poshmark' | 'mercari' | 'depop' | 'facebook' | 'other';
+        readonly input:
+          'ebay' | 'etsy' | 'whatnot' | 'poshmark' | 'mercari' | 'depop' | 'facebook' | 'other';
+      };
+    };
   };
 };
 export type StorageColumnTypes = ColumnTypesFromStorage<
@@ -409,7 +449,45 @@ export namespace Models {
     status: FieldOutputTypes['public']['Item']['status'];
     updated_at: FieldOutputTypes['public']['Item']['updated_at'];
     acquisition: public_Acquisition;
-    readonly [RelationKeys]?: 'acquisition';
+    images: public_ItemImage[];
+    listings: public_Listing[];
+    readonly [RelationKeys]?: 'acquisition' | 'images' | 'listings';
+  };
+  export type public_ItemImage = {
+    created_at: FieldOutputTypes['public']['ItemImage']['created_at'];
+    id: FieldOutputTypes['public']['ItemImage']['id'];
+    item_id: FieldOutputTypes['public']['ItemImage']['item_id'];
+    position: FieldOutputTypes['public']['ItemImage']['position'];
+    url: FieldOutputTypes['public']['ItemImage']['url'];
+    item: public_Item;
+    readonly [RelationKeys]?: 'item';
+  };
+  export type public_Listing = {
+    category_id: FieldOutputTypes['public']['Listing']['category_id'];
+    created_at: FieldOutputTypes['public']['Listing']['created_at'];
+    details: FieldOutputTypes['public']['Listing']['details'];
+    external_id: FieldOutputTypes['public']['Listing']['external_id'];
+    id: FieldOutputTypes['public']['Listing']['id'];
+    item_id: FieldOutputTypes['public']['Listing']['item_id'];
+    last_error: FieldOutputTypes['public']['Listing']['last_error'];
+    platform: FieldOutputTypes['public']['Listing']['platform'];
+    price: FieldOutputTypes['public']['Listing']['price'];
+    status: FieldOutputTypes['public']['Listing']['status'];
+    updated_at: FieldOutputTypes['public']['Listing']['updated_at'];
+    url: FieldOutputTypes['public']['Listing']['url'];
+    item: public_Item;
+    readonly [RelationKeys]?: 'item';
+  };
+  export type public_MarketplaceConnection = {
+    access_token: FieldOutputTypes['public']['MarketplaceConnection']['access_token'];
+    created_at: FieldOutputTypes['public']['MarketplaceConnection']['created_at'];
+    expires_at: FieldOutputTypes['public']['MarketplaceConnection']['expires_at'];
+    external_account_id: FieldOutputTypes['public']['MarketplaceConnection']['external_account_id'];
+    platform: FieldOutputTypes['public']['MarketplaceConnection']['platform'];
+    refresh_token: FieldOutputTypes['public']['MarketplaceConnection']['refresh_token'];
+    settings: FieldOutputTypes['public']['MarketplaceConnection']['settings'];
+    updated_at: FieldOutputTypes['public']['MarketplaceConnection']['updated_at'];
+    readonly [RelationKeys]?: never;
   };
   export type public_Supplier = {
     created_at: FieldOutputTypes['public']['Supplier']['created_at'];
@@ -424,6 +502,9 @@ export declare const models: {
   public: {
     Acquisition: Models.public_Acquisition;
     Item: Models.public_Item;
+    ItemImage: Models.public_ItemImage;
+    Listing: Models.public_Listing;
+    MarketplaceConnection: Models.public_MarketplaceConnection;
     Supplier: Models.public_Supplier;
   };
 };
@@ -671,6 +752,281 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly item_image: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int8';
+                  readonly codecId: 'pg/int8number@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly item_id: {
+                  readonly dataType: 'pg/int8';
+                  readonly codecId: 'pg/int8number@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly position: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly url: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'item_image_item_id_idx_4b8ce5fb';
+                  readonly prefix: 'item_image_item_id_idx';
+                  readonly columns: readonly ['item_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'item_image_item_id_position_idx';
+                  readonly columns: readonly ['item_id', 'position'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'item_image';
+                    readonly columns: readonly ['item_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'item';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly listing: {
+              columns: {
+                readonly category_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly details: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', '{}'>;
+                  };
+                  readonly many: false;
+                };
+                readonly external_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int8';
+                  readonly codecId: 'pg/int8number@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly item_id: {
+                  readonly dataType: 'pg/int8';
+                  readonly codecId: 'pg/int8number@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly last_error: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly platform: {
+                  readonly dataType: 'pg/enum';
+                  readonly codecId: 'pg/enum@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly typeName: 'listing_platform' };
+                  readonly many: false;
+                };
+                readonly price: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 12; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/enum';
+                  readonly codecId: 'pg/enum@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/enum@1', 'draft'>;
+                  };
+                  readonly typeParams: { readonly typeName: 'listing_status' };
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly url: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', ''>;
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['item_id', 'platform'];
+                  readonly name: 'listing_item_id_platform_key';
+                },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'listing_item_id_idx_4b8ce5fb';
+                  readonly prefix: 'listing_item_id_idx';
+                  readonly columns: readonly ['item_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'listing';
+                    readonly columns: readonly ['item_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'item';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly marketplace_connection: {
+              columns: {
+                readonly access_token: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly expires_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly external_account_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', ''>;
+                  };
+                  readonly many: false;
+                };
+                readonly platform: {
+                  readonly dataType: 'pg/enum';
+                  readonly codecId: 'pg/enum@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly typeName: 'listing_platform' };
+                  readonly many: false;
+                };
+                readonly refresh_token: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', ''>;
+                  };
+                  readonly many: false;
+                };
+                readonly settings: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', '{}'>;
+                  };
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['platform'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly supplier: {
               columns: {
                 readonly created_at: {
@@ -737,6 +1093,23 @@ type ContractBase = Omit<
                 'scrapped',
               ];
             };
+            readonly ListingPlatform: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'ebay',
+                'etsy',
+                'whatnot',
+                'poshmark',
+                'mercari',
+                'depop',
+                'facebook',
+                'other',
+              ];
+            };
+            readonly ListingStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['draft', 'active', 'end_pending', 'ended', 'sold'];
+            };
           };
         };
       };
@@ -753,6 +1126,15 @@ type ContractBase = Omit<
       readonly model: 'Acquisition';
     };
     readonly item: { readonly namespace: 'public' & NamespaceId; readonly model: 'Item' };
+    readonly item_image: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ItemImage';
+    };
+    readonly listing: { readonly namespace: 'public' & NamespaceId; readonly model: 'Listing' };
+    readonly marketplace_connection: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'MarketplaceConnection';
+    };
     readonly supplier: { readonly namespace: 'public' & NamespaceId; readonly model: 'Supplier' };
   };
   readonly domain: {
@@ -928,6 +1310,28 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly images: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ItemImage';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['item_id'];
+                };
+              };
+              readonly listings: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Listing';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['item_id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'item';
@@ -943,6 +1347,224 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly sku: { readonly column: 'sku' };
                 readonly status: { readonly column: 'status' };
+                readonly updated_at: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly ItemImage: {
+            readonly fields: {
+              readonly created_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int8number@1' };
+              };
+              readonly item_id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int8number@1' };
+              };
+              readonly position: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly url: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly item: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Item' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['item_id'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'item_image';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly created_at: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly item_id: { readonly column: 'item_id' };
+                readonly position: { readonly column: 'position' };
+                readonly url: { readonly column: 'url' };
+              };
+            };
+          };
+          readonly Listing: {
+            readonly fields: {
+              readonly category_id: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly created_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly details: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly external_id: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int8number@1' };
+              };
+              readonly item_id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int8number@1' };
+              };
+              readonly last_error: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly platform: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/enum@1';
+                  readonly typeParams: { readonly typeName: 'listing_platform' };
+                };
+              };
+              readonly price: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 12; readonly scale: 2 };
+                };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/enum@1';
+                  readonly typeParams: { readonly typeName: 'listing_status' };
+                };
+              };
+              readonly updated_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly url: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly item: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Item' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['item_id'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'listing';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly category_id: { readonly column: 'category_id' };
+                readonly created_at: { readonly column: 'created_at' };
+                readonly details: { readonly column: 'details' };
+                readonly external_id: { readonly column: 'external_id' };
+                readonly id: { readonly column: 'id' };
+                readonly item_id: { readonly column: 'item_id' };
+                readonly last_error: { readonly column: 'last_error' };
+                readonly platform: { readonly column: 'platform' };
+                readonly price: { readonly column: 'price' };
+                readonly status: { readonly column: 'status' };
+                readonly updated_at: { readonly column: 'updated_at' };
+                readonly url: { readonly column: 'url' };
+              };
+            };
+          };
+          readonly MarketplaceConnection: {
+            readonly fields: {
+              readonly access_token: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly created_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly expires_at: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly external_account_id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly platform: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/enum@1';
+                  readonly typeParams: { readonly typeName: 'listing_platform' };
+                };
+              };
+              readonly refresh_token: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly settings: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updated_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'marketplace_connection';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly access_token: { readonly column: 'access_token' };
+                readonly created_at: { readonly column: 'created_at' };
+                readonly expires_at: { readonly column: 'expires_at' };
+                readonly external_account_id: { readonly column: 'external_account_id' };
+                readonly platform: { readonly column: 'platform' };
+                readonly refresh_token: { readonly column: 'refresh_token' };
+                readonly settings: { readonly column: 'settings' };
                 readonly updated_at: { readonly column: 'updated_at' };
               };
             };
@@ -1084,6 +1706,76 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'item';
+            readonly field: 'updated_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 6 };
+          };
+          readonly ref: {
+            readonly entry: 'item_image';
+            readonly field: 'created_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 6 };
+          };
+          readonly ref: {
+            readonly entry: 'listing';
+            readonly field: 'created_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 6 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 6 };
+          };
+          readonly ref: {
+            readonly entry: 'listing';
+            readonly field: 'updated_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 6 };
+          };
+          readonly ref: {
+            readonly entry: 'marketplace_connection';
+            readonly field: 'created_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 6 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 6 };
+          };
+          readonly ref: {
+            readonly entry: 'marketplace_connection';
             readonly field: 'updated_at';
             readonly namespace: 'public';
           };

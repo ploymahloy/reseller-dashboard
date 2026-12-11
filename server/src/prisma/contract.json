@@ -12,6 +12,18 @@
       "model": "Item",
       "namespace": "public"
     },
+    "item_image": {
+      "model": "ItemImage",
+      "namespace": "public"
+    },
+    "listing": {
+      "model": "Listing",
+      "namespace": "public"
+    },
+    "marketplace_connection": {
+      "model": "MarketplaceConnection",
+      "namespace": "public"
+    },
     "supplier": {
       "model": "Supplier",
       "namespace": "public"
@@ -269,6 +281,36 @@
                   "model": "Acquisition",
                   "namespace": "public"
                 }
+              },
+              "images": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "item_id"
+                  ]
+                },
+                "to": {
+                  "model": "ItemImage",
+                  "namespace": "public"
+                }
+              },
+              "listings": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "item_id"
+                  ]
+                },
+                "to": {
+                  "model": "Listing",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -309,6 +351,354 @@
               },
               "namespaceId": "public",
               "table": "item"
+            }
+          },
+          "ItemImage": {
+            "fields": {
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
+                  "kind": "scalar"
+                }
+              },
+              "item_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
+                  "kind": "scalar"
+                }
+              },
+              "position": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "url": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "item": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "item_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Item",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "created_at": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "item_id": {
+                  "column": "item_id"
+                },
+                "position": {
+                  "column": "position"
+                },
+                "url": {
+                  "column": "url"
+                }
+              },
+              "namespaceId": "public",
+              "table": "item_image"
+            }
+          },
+          "Listing": {
+            "fields": {
+              "category_id": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "details": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "external_id": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
+                  "kind": "scalar"
+                }
+              },
+              "item_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
+                  "kind": "scalar"
+                }
+              },
+              "last_error": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "platform": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/enum@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "typeName": "listing_platform"
+                  }
+                }
+              },
+              "price": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 12,
+                    "scale": 2
+                  }
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/enum@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "typeName": "listing_status"
+                  }
+                }
+              },
+              "updated_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "url": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "item": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "item_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Item",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "category_id": {
+                  "column": "category_id"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "details": {
+                  "column": "details"
+                },
+                "external_id": {
+                  "column": "external_id"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "item_id": {
+                  "column": "item_id"
+                },
+                "last_error": {
+                  "column": "last_error"
+                },
+                "platform": {
+                  "column": "platform"
+                },
+                "price": {
+                  "column": "price"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "updated_at": {
+                  "column": "updated_at"
+                },
+                "url": {
+                  "column": "url"
+                }
+              },
+              "namespaceId": "public",
+              "table": "listing"
+            }
+          },
+          "MarketplaceConnection": {
+            "fields": {
+              "access_token": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "expires_at": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "external_account_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "platform": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/enum@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "typeName": "listing_platform"
+                  }
+                }
+              },
+              "refresh_token": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "settings": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updated_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "access_token": {
+                  "column": "access_token"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "expires_at": {
+                  "column": "expires_at"
+                },
+                "external_account_id": {
+                  "column": "external_account_id"
+                },
+                "platform": {
+                  "column": "platform"
+                },
+                "refresh_token": {
+                  "column": "refresh_token"
+                },
+                "settings": {
+                  "column": "settings"
+                },
+                "updated_at": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "marketplace_connection"
             }
           },
           "Supplier": {
@@ -411,6 +801,31 @@
                 "scrapped"
               ],
               "typeName": "item_status"
+            },
+            "listing_platform": {
+              "kind": "postgres-enum",
+              "members": [
+                "ebay",
+                "etsy",
+                "whatnot",
+                "poshmark",
+                "mercari",
+                "depop",
+                "facebook",
+                "other"
+              ],
+              "typeName": "listing_platform"
+            },
+            "listing_status": {
+              "kind": "postgres-enum",
+              "members": [
+                "draft",
+                "active",
+                "end_pending",
+                "ended",
+                "sold"
+              ],
+              "typeName": "listing_status"
             }
           },
           "table": {
@@ -740,6 +1155,384 @@
               },
               "uniques": []
             },
+            "item_image": {
+              "checks": [
+                {
+                  "expression": "position >= 0",
+                  "name": "item_image_position_nonnegative_c03c2ccb",
+                  "prefix": "item_image_position_nonnegative"
+                },
+                {
+                  "expression": "url ~ '^https://[^[:space:]]+$'",
+                  "name": "item_image_url_https_7240d628",
+                  "prefix": "item_image_url_https"
+                }
+              ],
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "item_id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
+                  "nullable": false
+                },
+                "position": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "url": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "item_image_item_id_idx_4b8ce5fb"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "item_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "item_image"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "item"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "item_id"
+                  ],
+                  "name": "item_image_item_id_idx_4b8ce5fb",
+                  "prefix": "item_image_item_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "item_id",
+                    "position"
+                  ],
+                  "name": "item_image_item_id_position_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "listing": {
+              "checks": [
+                {
+                  "expression": "category_id IS NULL OR TRIM(category_id) <> ''",
+                  "name": "listing_category_id_not_blank_b84c0285",
+                  "prefix": "listing_category_id_not_blank"
+                },
+                {
+                  "expression": "price >= 0",
+                  "name": "listing_price_nonnegative_faabb23d",
+                  "prefix": "listing_price_nonnegative"
+                },
+                {
+                  "expression": "url = '' OR url ~ '^https?://[^[:space:]]+$'",
+                  "name": "listing_url_http_f03665d3",
+                  "prefix": "listing_url_http"
+                }
+              ],
+              "columns": {
+                "category_id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "details": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "{}"
+                  },
+                  "nullable": false
+                },
+                "external_id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "item_id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
+                  "nullable": false
+                },
+                "last_error": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "platform": {
+                  "codecId": "pg/enum@1",
+                  "dataType": "pg/enum",
+                  "nullable": false,
+                  "typeParams": {
+                    "typeName": "listing_platform"
+                  },
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "ListingPlatform",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "price": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 12,
+                    "scale": 2
+                  }
+                },
+                "status": {
+                  "codecId": "pg/enum@1",
+                  "dataType": "pg/enum",
+                  "default": {
+                    "kind": "literal",
+                    "value": "draft"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "typeName": "listing_status"
+                  },
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "ListingStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "url": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": ""
+                  },
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "listing_item_id_idx_4b8ce5fb"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "item_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "listing"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "item"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "item_id"
+                  ],
+                  "name": "listing_item_id_idx_4b8ce5fb",
+                  "prefix": "listing_item_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "item_id",
+                    "platform"
+                  ],
+                  "name": "listing_item_id_platform_key"
+                }
+              ]
+            },
+            "marketplace_connection": {
+              "checks": [
+                {
+                  "expression": "TRIM(access_token) <> ''",
+                  "name": "marketplace_connection_token_not_blank_82760e46",
+                  "prefix": "marketplace_connection_token_not_blank"
+                }
+              ],
+              "columns": {
+                "access_token": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "expires_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "external_account_id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": ""
+                  },
+                  "nullable": false
+                },
+                "platform": {
+                  "codecId": "pg/enum@1",
+                  "dataType": "pg/enum",
+                  "nullable": false,
+                  "typeParams": {
+                    "typeName": "listing_platform"
+                  },
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "ListingPlatform",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "refresh_token": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": ""
+                  },
+                  "nullable": false
+                },
+                "settings": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "{}"
+                  },
+                  "nullable": false
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "platform"
+                ]
+              },
+              "uniques": []
+            },
             "supplier": {
               "checks": [
                 {
@@ -823,6 +1616,29 @@
                 "unlisted",
                 "scrapped"
               ]
+            },
+            "ListingPlatform": {
+              "kind": "valueSet",
+              "values": [
+                "ebay",
+                "etsy",
+                "whatnot",
+                "poshmark",
+                "mercari",
+                "depop",
+                "facebook",
+                "other"
+              ]
+            },
+            "ListingStatus": {
+              "kind": "valueSet",
+              "values": [
+                "draft",
+                "active",
+                "end_pending",
+                "ended",
+                "sold"
+              ]
             }
           }
         },
@@ -830,10 +1646,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "35486c8e222453a2270edd3d74e5566a6f095980c5bb0d8e089571ad782ef092"
+    "storageHash": "5cd5d39d53c1f839832f42a231e7737f0dc72605393ad5386dde9690e3f32913"
   },
   "execution": {
-    "executionHash": "bed3d4eb61fb4d2bc0d1c5b6731cac3a14209a845796a93fba5082e1945b4127",
+    "executionHash": "133e24ba0336e2ed2e3985b0efe8ab6448039519aa3eececeb75bc69b577450c",
     "mutations": {
       "defaults": [
         {
@@ -902,6 +1718,90 @@
           },
           "ref": {
             "entry": "item",
+            "field": "updated_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "ref": {
+            "entry": "item_image",
+            "field": "created_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "ref": {
+            "entry": "listing",
+            "field": "created_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "ref": {
+            "entry": "listing",
+            "field": "updated_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "ref": {
+            "entry": "marketplace_connection",
+            "field": "created_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "ref": {
+            "entry": "marketplace_connection",
             "field": "updated_at",
             "namespace": "public"
           }

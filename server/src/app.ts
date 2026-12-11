@@ -2,6 +2,8 @@ import cors from 'cors';
 import express from 'express';
 import { acquisitionRouter } from './acquisition/acquisition.router.js';
 import { itemRouter } from './item/item.router.js';
+import { itemListingRouter, listingRouter } from './listing/listing.router.js';
+import { marketplaceRouter } from './marketplace/marketplace.router.js';
 import { supplierRouter } from './supplier/supplier.router.js';
 
 export const createApp = () => {
@@ -10,7 +12,10 @@ export const createApp = () => {
   app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
   app.use(express.json());
   app.use('/acquisitions', acquisitionRouter);
+  app.use('/items/:itemId/listings', itemListingRouter);
   app.use('/items', itemRouter);
+  app.use('/listings', listingRouter);
   app.use('/suppliers', supplierRouter);
+  app.use('/marketplace', marketplaceRouter);
   return app;
 };

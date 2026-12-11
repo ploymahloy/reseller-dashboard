@@ -2,11 +2,13 @@ import { type JSX, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { request } from "@/api/request";
-import { Button, Dialog, DialogBody, DialogClose, DialogDescription, DialogFooter, DialogTitle, Icon, ItemConditionBadge, Pagination, SpinnerIcon, Tab, TabList, TabPanel, Table, Tabs, TextField, useToast, type Column, type TableFilter, type TableSort } from "@/components";
+import { Button, Dialog, DialogBody, DialogClose, DialogDescription, DialogFooter, DialogTitle, Icon, ItemConditionBadge, Pagination, Select, SpinnerIcon, Tab, TabList, TabPanel, Table, Tabs, Textarea, TextField, useToast, type Column, type TableFilter, type TableSort } from "@/components";
 import { focusRing } from "@/components/styles";
 import { useDebouncedValue } from "@/hooks";
 import { cx } from "@/utils/cx";
 import { type Item, type ItemPage, isListingUrl, ItemCondition, ItemConditionLabel } from "@server/item/item.schema";
+import { type Listing, isApiPlatform, ListingPlatform, ListingPlatformLabel } from "@server/listing/listing.schema";
+import { MarketplacePanel } from "@/pages/MarketplacePanel";
 import { formatCost } from "@server/shared/utils";
 
 const MONEY = /^\d+(\.\d{0,2})?$/;
@@ -18,10 +20,10 @@ const isListingTab = (value: string | null): value is ListingTab =>
   value === "ready_to_list" || value === "listed";
 
 type ListingAction =
-  | { mode: "list" | "edit"; item: Item }
-  | { mode: "sold"; item: Item };
+  | { mode: "list" | "edit" | "sold"; item: Item }
+  | { mode: "confirm"; item: Item; listing: Listing };
 
-type ListingSave = ListingAction["mode"] | "take-down";
+type ListingSave = "list" | "edit" | "sold" | "take-down" | "confirm";
 
 const conditionOptions = ItemCondition.options.map((value) => ({
   value,
@@ -57,13 +59,23 @@ const dataColumns: Array<Column<Item>> = [
   },
   {
     id: "listing_url",
-    header: "Listing",
-    width: "180px",
+    header: "Listings",
+    width: "220px",
     filter: { type: "text" },
-    cell: (item) => item.listing_url === "" ? "N/A" : (
-      <a href={item.listing_url} target="_blank" rel="noopener noreferrer" className={cx("block max-w-44 truncate text-brand-fg underline", focusRing)}>
-        {item.listing_url}
-      </a>
+    cell: (item) => item.listings.length === 0 ? "N/A" : (
+      <span className="flex min-w-0 flex-col gap-1">
+        {item.listings.map((listing) => (
+          <span key={listing.id} className="block max-w-52 truncate">
+            <span className="text-fg-muted">{ListingPlatformLabel[listing.platform]}: </span>
+            {listing.url === "" ? listing.status : (
+              <a href={listing.url} target="_blank" rel="noopener noreferrer" className={cx("text-brand-fg underline", focusRing)}>
+                {listing.url}
+              </a>
+            )}
+            {listing.last_error && <span className="block truncate text-caption text-error-fg">{listing.last_error}</span>}
+          </span>
+        ))}
+      </span>
     ),
   },
 ];
@@ -102,6 +114,7 @@ export const ListingsPage = () => {
       page_size: pageSize.toString(),
       status: tab,
     });
+    if (tab === "listed") params.set("pending_takedown", "true");
 
     if (debouncedSort) {
       params.set("sort", debouncedSort.columnId);
@@ -189,15 +202,35 @@ export const ListingsPage = () => {
       width: "250px",
       sortable: false,
       cell: (item) => (
-        <div className="flex min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:justify-end">
+        <div className="flex min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+          {item.listings.filter((listing) => listing.last_error).map((listing) => (
+            <Button key={`retry-${listing.id}`} variant="outline" onClick={() => {
+              request<Listing>(`/listings/${listing.id}/retry`, { method: "POST" }).then((result) => {
+                if (!result.ok) {
+                  showToast({ variant: "error", title: "Retry failed", body: "The marketplace did not accept this listing." });
+                  setRevision((current) => current + 1);
+                  return;
+                }
+                setRevision((current) => current + 1);
+                showToast({ variant: "success", title: "Listing retried", body: `${ListingPlatformLabel[listing.platform]} was submitted again.` });
+              });
+            }}>
+              Retry {ListingPlatformLabel[listing.platform]}
+            </Button>
+          ))}
+          {item.listings.filter((listing) => listing.status === "end_pending").map((listing) => (
+            <Button key={listing.id} variant="outline" onClick={() => setAction({ mode: "confirm", item, listing })}>
+              {ListingPlatformLabel[listing.platform]} is down
+            </Button>
+          ))}
           {item.status === "listed" ? (
             <>
               <Button variant="outline" onClick={() => openPrice("edit", item)}>Edit listing</Button>
               <Button variant="outline" onClick={() => setAction({ mode: "sold", item })}>Sold</Button>
             </>
-          ) : (
+          ) : item.listings.every((listing) => listing.status !== "end_pending") ? (
             <Button variant="outline" onClick={() => openPrice("list", item)}>List</Button>
-          )}
+          ) : null}
         </div>
       ),
     },
@@ -208,20 +241,28 @@ export const ListingsPage = () => {
       {action && (
         <ListingDialog
           action={action}
-          onClose={() => setAction(null)}
+          onClose={() => {
+            setAction(null);
+            setRevision((current) => current + 1);
+          }}
           onSaved={(mode) => {
             setAction(null);
             setRevision((current) => current + 1);
             if (mode === "edit") {
-              showToast({ variant: "success", title: "Listing updated", body: "List price and URL saved." });
+              showToast({ variant: "success", title: "Listing updated", body: "Platform listings saved." });
             } else if (mode === "take-down") {
               showToast({ variant: "success", title: "Listing taken down", body: "Item returned to Ready to list." });
             } else if (mode === "sold") {
-              showToast({ variant: "success", title: "Marked sold", body: "Item removed from Listed." });
+              showToast({ variant: "success", title: "Marked sold", body: "Other listings are waiting to be taken down." });
+            } else if (mode === "confirm") {
+              showToast({ variant: "success", title: "Listing ended", body: "That platform is marked down." });
+            } else if (mode === "list") {
+              showToast({ variant: "success", title: "Item listed", body: "The platform listings are active." });
             }
           }}
         />
       )}
+      <MarketplacePanel />
       <div className="rounded-lg bg-surface p-3">
         <Tabs
           label="Listings"
@@ -285,6 +326,59 @@ export const ListingsPage = () => {
   );
 };
 
+type ListingDraft = {
+  key: string;
+  id: number | null;
+  platform: ListingPlatform;
+  price: string;
+  url: string;
+  status: Listing["status"];
+  locked: boolean;
+  categoryId: string;
+  aspects: string;
+};
+
+const listingDrafts = (item: Item): ListingDraft[] => {
+  if (item.listings.length === 0) {
+    return [{
+      key: "new-0",
+      id: null,
+      platform: "ebay",
+      price: item.list_price === null ? "" : item.list_price.toFixed(2),
+      url: "",
+      status: "draft",
+      locked: false,
+      categoryId: "",
+      aspects: "",
+    }];
+  }
+
+  return item.listings.map((listing) => ({
+    key: String(listing.id),
+    id: listing.id,
+    platform: listing.platform,
+    price: listing.price.toFixed(2),
+    url: listing.url,
+    status: listing.status,
+    locked: listing.status === "sold" || listing.status === "end_pending",
+    categoryId: listing.category_id ?? "",
+    aspects: listing.details.aspects.map((aspect) => `${aspect.name}=${aspect.value}`).join("\n"),
+  }));
+};
+
+const aspectPairs = (value: string) =>
+  value.split("\n").flatMap((line) => {
+    const [name, ...rest] = line.split("=");
+    const aspectValue = rest.join("=").trim();
+    if (!name?.trim() || aspectValue === "") return [];
+    return [{ name: name.trim(), value: aspectValue }];
+  });
+
+const send = <T,>(url: string, options: { method?: string; body?: unknown }) =>
+  new Promise<{ ok: true; data: T } | { ok: false; error: Error }>((resolve) => {
+    request<T>(url, options).then(resolve);
+  });
+
 const ListingDialog = ({
   action,
   onClose,
@@ -296,67 +390,136 @@ const ListingDialog = ({
 }) => {
   const { item } = action;
   const [price, setPrice] = useState(item.list_price === null ? "" : item.list_price.toFixed(2));
-  const [listingUrl, setListingUrl] = useState(item.listing_url);
+  const [rows, setRows] = useState<ListingDraft[]>(() => listingDrafts(item));
+  const [images, setImages] = useState("");
+  useEffect(() => {
+    return request<{ urls: string[] }>(`/items/${item.id}/images`).then((result) => {
+      if (result.ok) setImages(result.data.urls.join("\n"));
+    });
+  }, [item.id]);
+  const [soldListingId, setSoldListingId] = useState<string>(() => {
+    const active = item.listings.find((listing) => listing.status === "active") ?? item.listings[0];
+    return active ? String(active.id) : "";
+  });
   const [priceError, setPriceError] = useState<string | null>(null);
-  const [urlError, setUrlError] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [pending, setPending] = useState<"save" | "take-down" | "sold" | null>(null);
+  const [pending, setPending] = useState<"save" | "take-down" | "sold" | "confirm" | null>(null);
   const saving = pending !== null;
+  const usedPlatforms = new Set(rows.map((row) => row.platform));
+  const nextPlatform = ListingPlatform.options.find((platform) => !usedPlatforms.has(platform));
+  const title = action.mode === "list"
+    ? "List item"
+    : action.mode === "edit"
+      ? "Edit listings"
+      : action.mode === "confirm"
+        ? "Confirm takedown"
+        : "Mark sold";
 
-  const submitPrice = () => {
+  const saveRows = async () => {
     const parsed = readPrice(price);
-    const url = listingUrl.trim();
-    const priceInvalid = parsed === undefined;
-    const urlInvalid = !isListingUrl(url);
-    setPriceError(priceInvalid ? "Enter a list price of zero or more." : null);
-    setUrlError(urlInvalid ? "Enter an http or https listing URL." : null);
-    if (priceInvalid || urlInvalid || parsed === undefined) return;
+    setPriceError(parsed === undefined ? "Enter a list price of zero or more." : null);
+    if (parsed === undefined) return;
+
+    const invalid = rows.find((row) => !row.locked && row.url.trim() !== "" && !isListingUrl(row.url.trim()));
+    const activeCount = rows.filter((row) => !row.locked && isListingUrl(row.url.trim())).length;
+    const canSaveDraft = rows.some((row) => !row.locked && isApiPlatform(row.platform));
+    setRowError(invalid ? "Each listing URL must be http or https." : activeCount === 0 && !canSaveDraft ? "Add at least one listing URL." : null);
+    if (invalid || (activeCount === 0 && !canSaveDraft)) return;
 
     setSubmitError(null);
     setPending("save");
-    const body = action.mode === "list"
-      ? { status: "listed" as const, list_price: parsed, listing_url: url }
-      : { list_price: parsed, listing_url: url };
-
-    request<Item>(`/items/${item.id}`, { method: "PATCH", body }).then((result) => {
-      setPending(null);
-      if (!result.ok) {
-        setSubmitError("Could not save this listing. Please try again.");
+    const urls = images.split("\n").map((url) => url.trim()).filter((url) => url !== "");
+    if (urls.length > 0) {
+      const savedImages = await send<{ urls: string[] }>(`/items/${item.id}/images`, { method: "PUT", body: { urls } });
+      if (!savedImages.ok) {
+        setPending(null);
+        setSubmitError("Image URLs must be https.");
         return;
       }
-      onSaved(action.mode === "list" ? "list" : "edit");
-    });
+    }
+    const priced = await send<Item>(`/items/${item.id}`, { method: "PATCH", body: { list_price: parsed } });
+    if (!priced.ok) {
+      setPending(null);
+      setSubmitError("Could not save this listing. Please try again.");
+      return;
+    }
+
+    for (const row of rows) {
+      if (row.locked) continue;
+      const original = item.listings.find((listing) => listing.id === row.id);
+      const body = {
+        platform: row.platform,
+        price: readPrice(row.price) ?? parsed,
+        url: row.url.trim(),
+        status: isListingUrl(row.url.trim()) ? "active" as const : "draft" as const,
+        category_id: row.categoryId.trim() === "" ? null : row.categoryId.trim(),
+        details: {
+          aspects: aspectPairs(row.aspects),
+          ...(original?.details.dimensions ? { dimensions: original.details.dimensions } : {}),
+          ...(original?.details.offer_id ? { offer_id: original.details.offer_id } : {}),
+        },
+      };
+      const result = row.id === null
+        ? await send<Listing>(`/items/${item.id}/listings`, { method: "POST", body })
+        : await send<Listing>(`/listings/${row.id}`, { method: "PATCH", body });
+      if (!result.ok) {
+        setPending(null);
+        setSubmitError(result.error.message === "HTTP 409"
+          ? "This item already has a listing on that platform."
+          : "Could not save this listing. Please try again.");
+        return;
+      }
+    }
+
+    setPending(null);
+    onSaved(activeCount > 0 && action.mode === "list" ? "list" : "edit");
   };
 
-  const takeDown = () => {
+  const takeDown = async () => {
+    const active = item.listings.filter((listing) => listing.status === "active");
     setSubmitError(null);
     setPending("take-down");
-    request<Item>(`/items/${item.id}`, { method: "PATCH", body: { status: "ready_to_list" } }).then((result) => {
-      setPending(null);
+    for (const listing of active) {
+      const result = await send<Listing>(`/listings/${listing.id}/end`, { method: "POST" });
       if (!result.ok) {
+        setPending(null);
         setSubmitError("Could not take down this listing. Please try again.");
         return;
       }
-      onSaved("take-down");
-    });
+    }
+    setPending(null);
+    onSaved("take-down");
   };
 
-  const markSold = () => {
+  const markSold = async () => {
+    if (soldListingId === "") {
+      setSubmitError("Choose the platform that sold.");
+      return;
+    }
     setSubmitError(null);
     setPending("sold");
-    request<Item>(`/items/${item.id}`, { method: "PATCH", body: { status: "sold" } }).then((result) => {
-      setPending(null);
-      if (!result.ok) {
-        setSubmitError("Could not mark this item sold. Please try again.");
-        return;
-      }
-      onSaved("sold");
-    });
+    const result = await send<Listing>(`/listings/${soldListingId}/sold`, { method: "POST" });
+    setPending(null);
+    if (!result.ok) {
+      setSubmitError("Could not mark this item sold. Please try again.");
+      return;
+    }
+    onSaved("sold");
   };
 
-  const keptPrice = item.list_price === null ? "unset" : formatCost(item.list_price);
-  const keptUrl = item.listing_url === "" ? "unset" : item.listing_url;
-  const title = action.mode === "list" ? "List item" : action.mode === "edit" ? "Edit listing" : "Mark sold";
+  const confirmDown = async () => {
+    if (action.mode !== "confirm") return;
+    setSubmitError(null);
+    setPending("confirm");
+    const result = await send<Listing>(`/listings/${action.listing.id}/confirm`, { method: "POST" });
+    setPending(null);
+    if (!result.ok) {
+      setSubmitError("Could not confirm this takedown. Please try again.");
+      return;
+    }
+    onSaved("confirm");
+  };
 
   return (
     <Dialog open onClose={onClose}>
@@ -369,28 +532,59 @@ const ListingDialog = ({
         </div>
         <DialogClose />
       </div>
-      {action.mode === "sold" ? (
+      {action.mode === "confirm" ? (
         <>
           <DialogBody>
-            <p>This item is marked sold and removed from Listed. Its list price stays {keptPrice}, and its listing URL stays {keptUrl}.</p>
+            <p>
+              Confirm {ListingPlatformLabel[action.listing.platform]} is no longer for sale.
+              {action.listing.url === "" ? "" : ` ${action.listing.url}`}
+            </p>
             {submitError && <p role="alert" className="mt-2 text-caption text-error-fg">{submitError}</p>}
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-            <Button loading={pending === "sold"} onClick={markSold}>Sold</Button>
+            <Button loading={pending === "confirm"} onClick={() => void confirmDown()}>Confirm</Button>
+          </DialogFooter>
+        </>
+      ) : action.mode === "sold" ? (
+        <>
+          <DialogBody>
+            <p>The platform that sold is marked sold. Every other active listing waits until you confirm it is down.</p>
+            <div className="mt-3">
+              <Select
+                label="Sold on"
+                value={soldListingId}
+                onChange={(event) => setSoldListingId(event.target.value)}
+              >
+                {item.listings.filter((listing) => listing.status === "active" || listing.status === "end_pending").map((listing) => (
+                  <option key={listing.id} value={listing.id}>{ListingPlatformLabel[listing.platform]}</option>
+                ))}
+              </Select>
+            </div>
+            {submitError && <p role="alert" className="mt-2 text-caption text-error-fg">{submitError}</p>}
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
+            <Button loading={pending === "sold"} onClick={() => void markSold()}>Sold</Button>
           </DialogFooter>
         </>
       ) : (
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            submitPrice();
+            void saveRows();
           }}
         >
           <DialogBody>
             <div className="grid gap-3">
+              <Textarea
+                label="Image URLs"
+                value={images}
+                hint="One public https URL per line. Required before publishing."
+                onChange={(event) => setImages(event.target.value)}
+              />
               <TextField
-                label="List price"
+                label="Asking price"
                 inputMode="decimal"
                 required
                 value={price}
@@ -400,31 +594,125 @@ const ListingDialog = ({
                   setPriceError(null);
                 }}
               />
-              <TextField
-                label="Listing URL"
-                inputMode="url"
-                required
-                value={listingUrl}
-                error={urlError ?? undefined}
-                onChange={(event) => {
-                  setListingUrl(event.target.value);
-                  setUrlError(null);
-                }}
-              />
+              {rows.map((row) => (
+                <div key={row.key} className="grid gap-2 rounded-md border border-border p-3">
+                  <Select
+                    label="Platform"
+                    value={row.platform}
+                    disabled={row.locked || row.id !== null}
+                    onChange={(event) => {
+                      const platform = ListingPlatform.safeParse(event.target.value);
+                      if (!platform.success) return;
+                      setRows((current) => current.map((entry) => entry.key === row.key ? {
+                        ...entry,
+                        platform: platform.data,
+                        ...(isApiPlatform(platform.data) ? {} : { categoryId: "", aspects: "" }),
+                      } : entry));
+                    }}
+                  >
+                    {ListingPlatform.options.map((platform) => (
+                      <option key={platform} value={platform} disabled={usedPlatforms.has(platform) && platform !== row.platform}>
+                        {ListingPlatformLabel[platform]}
+                      </option>
+                    ))}
+                  </Select>
+                  <TextField
+                    label="Price"
+                    inputMode="decimal"
+                    value={row.price}
+                    disabled={row.locked}
+                    onChange={(event) => {
+                      setRows((current) => current.map((entry) => entry.key === row.key ? { ...entry, price: event.target.value } : entry));
+                    }}
+                  />
+                  <TextField
+                    label="Listing URL"
+                    inputMode="url"
+                    value={row.url}
+                    disabled={row.locked}
+                    onChange={(event) => {
+                      setRows((current) => current.map((entry) => entry.key === row.key ? { ...entry, url: event.target.value } : entry));
+                      setRowError(null);
+                    }}
+                  />
+                  {isApiPlatform(row.platform) && (
+                    <>
+                      <TextField
+                        label="Category ID"
+                        value={row.categoryId}
+                        disabled={row.locked}
+                        onChange={(event) => {
+                          setRows((current) => current.map((entry) => entry.key === row.key ? { ...entry, categoryId: event.target.value } : entry));
+                        }}
+                      />
+                      <Textarea
+                        label="Aspects"
+                        value={row.aspects}
+                        hint="One name=value pair per line."
+                        disabled={row.locked}
+                        onChange={(event) => {
+                          setRows((current) => current.map((entry) => entry.key === row.key ? { ...entry, aspects: event.target.value } : entry));
+                        }}
+                      />
+                    </>
+                  )}
+                  {row.locked && <p className="text-caption text-fg-muted">{row.status === "sold" ? "Sold" : "Waiting for takedown"}</p>}
+                  {row.id !== null && isApiPlatform(row.platform) && !row.locked && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={saving}
+                      onClick={() => {
+                        setSubmitError(null);
+                        setPending("save");
+                        void send<Listing>(`/listings/${row.id}/publish`, { method: "POST" }).then((result) => {
+                          setPending(null);
+                          if (!result.ok) {
+                            setSubmitError("Publish failed. Close this dialog to read the marketplace error.");
+                            return;
+                          }
+                          onSaved("edit");
+                        });
+                      }}
+                    >
+                      Publish to {ListingPlatformLabel[row.platform]}
+                    </Button>
+                  )}
+                </div>
+              ))}
+              {nextPlatform && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setRows((current) => [...current, {
+                      key: `new-${current.length}`,
+                      id: null,
+                      platform: nextPlatform,
+                      price,
+                      url: "",
+                      status: "draft",
+                      locked: false,
+                      categoryId: "",
+                      aspects: "",
+                    }]);
+                  }}
+                >
+                  Add platform
+                </Button>
+              )}
             </div>
-            {action.mode === "edit" && (
-              <p className="mt-3 text-fg-muted">This item returns to Ready to list. Its list price stays {keptPrice}, and its listing URL stays {keptUrl}.</p>
-            )}
+            {rowError && <p role="alert" className="mt-2 text-caption text-error-fg">{rowError}</p>}
             {submitError && <p role="alert" className="mt-2 text-caption text-error-fg">{submitError}</p>}
           </DialogBody>
           <DialogFooter>
             {action.mode === "edit" && (
-              <Button type="button" variant="outline" className="mr-auto" loading={pending === "take-down"} disabled={saving} onClick={takeDown}>
+              <Button type="button" variant="outline" className="mr-auto" loading={pending === "take-down"} disabled={saving} onClick={() => void takeDown()}>
                 Take down
               </Button>
             )}
             <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-            <Button type="submit" loading={pending === "save"} disabled={saving}>{action.mode === "list" ? "List" : "Save"}</Button>
+            <Button type="submit" loading={pending === "save"} disabled={saving}>{action.mode === "list" && rows.some((row) => isListingUrl(row.url.trim())) ? "List" : "Save"}</Button>
           </DialogFooter>
         </form>
       )}

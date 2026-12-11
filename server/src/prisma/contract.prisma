@@ -26,6 +26,29 @@ native_enum ItemStatus {
   @@map("item_status")
 }
 
+native_enum ListingPlatform {
+  ebay = "ebay"
+  etsy = "etsy"
+  whatnot = "whatnot"
+  poshmark = "poshmark"
+  mercari = "mercari"
+  depop = "depop"
+  facebook = "facebook"
+  other = "other"
+
+  @@map("listing_platform")
+}
+
+native_enum ListingStatus {
+  draft = "draft"
+  active = "active"
+  end_pending = "end_pending"
+  ended = "ended"
+  sold = "sold"
+
+  @@map("listing_status")
+}
+
 model Supplier {
   name         String                 @id
   created_at   DateTime(precision: 6) @default(now()) @onCreate(now())
@@ -68,6 +91,8 @@ model Item {
   status         pg.enum(ItemStatus)               @default("purchased")
   created_at     DateTime(precision: 6)            @default(now()) @onCreate(now())
   updated_at     DateTime(precision: 6)            @default(now()) @onCreate(now()) @onUpdate(now())
+  listings       Listing[]
+  images         ItemImage[]
 
   @@check(expression: sql`TRIM(name) <> ''`, name: "item_name_not_blank")
   @@check(expression: sql`TRIM(sku) <> ''`, name: "item_sku_not_blank")
@@ -78,4 +103,54 @@ model Item {
   @@index([acquisition_id, status], map: "item_acquisition_id_status_idx")
   @@index([status], map: "item_status_idx")
   @@map("item")
+}
+
+model Listing {
+  id           BigInt(as: number)                @id @default(autoincrement())
+  item_id      BigInt(as: number)
+  item         Item                              @relation(fields: [item_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  platform     pg.enum(ListingPlatform)
+  status       pg.enum(ListingStatus)            @default("draft")
+  price        Decimal(precision: 12, scale: 2)
+  url          String                            @default("")
+  external_id  String?
+  category_id  String?
+  details      String                            @default("{}")
+  last_error   String?
+  created_at   DateTime(precision: 6)            @default(now()) @onCreate(now())
+  updated_at   DateTime(precision: 6)            @default(now()) @onCreate(now()) @onUpdate(now())
+
+  @@unique([item_id, platform], map: "listing_item_id_platform_key")
+  @@check(expression: sql`price >= 0`, name: "listing_price_nonnegative")
+  @@check(expression: sql`url = '' OR url ~ '^https?://[^[:space:]]+$'`, name: "listing_url_http")
+  @@check(expression: sql`category_id IS NULL OR TRIM(category_id) <> ''`, name: "listing_category_id_not_blank")
+  @@map("listing")
+}
+
+model ItemImage {
+  id         BigInt(as: number)     @id @default(autoincrement())
+  item_id    BigInt(as: number)
+  item       Item                   @relation(fields: [item_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  url        String
+  position   Int                    @default(0)
+  created_at DateTime(precision: 6) @default(now()) @onCreate(now())
+
+  @@check(expression: sql`url ~ '^https://[^[:space:]]+$'`, name: "item_image_url_https")
+  @@check(expression: sql`position >= 0`, name: "item_image_position_nonnegative")
+  @@index([item_id, position], map: "item_image_item_id_position_idx")
+  @@map("item_image")
+}
+
+model MarketplaceConnection {
+  platform            pg.enum(ListingPlatform)   @id
+  access_token        String
+  refresh_token       String                     @default("")
+  expires_at          DateTime(precision: 6)?
+  external_account_id String                     @default("")
+  settings            String                     @default("{}")
+  created_at          DateTime(precision: 6)     @default(now()) @onCreate(now())
+  updated_at          DateTime(precision: 6)     @default(now()) @onCreate(now()) @onUpdate(now())
+
+  @@check(expression: sql`TRIM(access_token) <> ''`, name: "marketplace_connection_token_not_blank")
+  @@map("marketplace_connection")
 }

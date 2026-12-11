@@ -1,0 +1,568 @@
+[
+  {
+    "id": "createNativeEnumType.listing_platform",
+    "label": "Create enum type \"listing_platform\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "listing_platform"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"listing_platform\"",
+        "sql": "CREATE TYPE \"public\".\"listing_platform\" AS ENUM ('ebay', 'etsy', 'whatnot', 'poshmark', 'mercari', 'depop', 'facebook', 'other')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.listing_status",
+    "label": "Create enum type \"listing_status\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "listing_status"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"listing_status\"",
+        "sql": "CREATE TYPE \"public\".\"listing_status\" AS ENUM ('draft', 'active', 'end_pending', 'ended', 'sold')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.item_image",
+    "label": "Create table \"item_image\"",
+    "summary": "Creates table \"item_image\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "item_image"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"item_image\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"item_image\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"item_image\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"item_image\"",
+        "sql": "CREATE TABLE \"public\".\"item_image\" (\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"item_id\" int8 NOT NULL,\n  \"position\" int4 DEFAULT 0 NOT NULL,\n  \"url\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"item_image_position_nonnegative_c03c2ccb\" CHECK (position >= 0),\n  CONSTRAINT \"item_image_url_https_7240d628\" CHECK (url ~ '^https://[^[:space:]]+$')\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"item_image\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"item_image\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"item_image\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.listing",
+    "label": "Create table \"listing\"",
+    "summary": "Creates table \"listing\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "listing"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"listing\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"listing\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"listing\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"listing\"",
+        "sql": "CREATE TABLE \"public\".\"listing\" (\n  \"category_id\" text,\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"details\" text DEFAULT '{}' NOT NULL,\n  \"external_id\" text,\n  \"id\" BIGSERIAL NOT NULL,\n  \"item_id\" int8 NOT NULL,\n  \"last_error\" text,\n  \"platform\" \"listing_platform\" NOT NULL,\n  \"price\" numeric(12,2) NOT NULL,\n  \"status\" \"listing_status\" DEFAULT 'draft'::\"listing_status\" NOT NULL,\n  \"updated_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"url\" text DEFAULT '' NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"listing_category_id_not_blank_b84c0285\" CHECK (category_id IS NULL OR TRIM(category_id) <> ''),\n  CONSTRAINT \"listing_price_nonnegative_faabb23d\" CHECK (price >= 0),\n  CONSTRAINT \"listing_url_http_f03665d3\" CHECK (url = '' OR url ~ '^https?://[^[:space:]]+$')\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"listing\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"listing\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"listing\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketplace_connection",
+    "label": "Create table \"marketplace_connection\"",
+    "summary": "Creates table \"marketplace_connection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketplace_connection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketplace_connection\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketplace_connection\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketplace_connection\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketplace_connection\"",
+        "sql": "CREATE TABLE \"public\".\"marketplace_connection\" (\n  \"access_token\" text NOT NULL,\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"expires_at\" timestamptz(6),\n  \"external_account_id\" text DEFAULT '' NOT NULL,\n  \"platform\" \"listing_platform\" NOT NULL,\n  \"refresh_token\" text DEFAULT '' NOT NULL,\n  \"settings\" text DEFAULT '{}' NOT NULL,\n  \"updated_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"platform\"),\n  CONSTRAINT \"marketplace_connection_token_not_blank_82760e46\" CHECK (TRIM(access_token) <> '')\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketplace_connection\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketplace_connection\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketplace_connection\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.listing.listing_item_id_platform_key",
+    "label": "Add unique constraint on \"listing\" (item_id, platform)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "listing_item_id_platform_key",
+        "table": "listing"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"listing_item_id_platform_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "listing_item_id_platform_key",
+          "public",
+          "\"public\".\"listing\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"listing_item_id_platform_key\" on \"listing\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"listing_item_id_platform_key\"",
+        "sql": "ALTER TABLE \"public\".\"listing\" ADD CONSTRAINT \"listing_item_id_platform_key\" UNIQUE (\"item_id\", \"platform\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"listing_item_id_platform_key\" exists on (item_id, platform)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "listing_item_id_platform_key",
+          "public",
+          "\"public\".\"listing\"",
+          "u",
+          "[\"item_id\",\"platform\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.item_image.item_image_item_id_idx_4b8ce5fb",
+    "label": "Create index \"item_image_item_id_idx_4b8ce5fb\" on \"item_image\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "item_image_item_id_idx_4b8ce5fb",
+        "table": "item_image"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"item_image_item_id_idx_4b8ce5fb\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"item_image_item_id_idx_4b8ce5fb\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"item_image_item_id_idx_4b8ce5fb\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"item_image_item_id_idx_4b8ce5fb\"",
+        "sql": "CREATE INDEX \"item_image_item_id_idx_4b8ce5fb\" ON \"public\".\"item_image\" (\"item_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"item_image_item_id_idx_4b8ce5fb\" exists on \"item_image\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"item_image_item_id_idx_4b8ce5fb\"",
+          "i",
+          "I",
+          "\"public\".\"item_image\"",
+          "btree",
+          "[\"item_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.item_image.item_image_item_id_position_idx",
+    "label": "Create index \"item_image_item_id_position_idx\" on \"item_image\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "item_image_item_id_position_idx",
+        "table": "item_image"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"item_image_item_id_position_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"item_image_item_id_position_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"item_image_item_id_position_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"item_image_item_id_position_idx\"",
+        "sql": "CREATE INDEX \"item_image_item_id_position_idx\" ON \"public\".\"item_image\" (\"item_id\", \"position\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"item_image_item_id_position_idx\" exists on \"item_image\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"item_image_item_id_position_idx\"",
+          "i",
+          "I",
+          "\"public\".\"item_image\"",
+          "btree",
+          "[\"item_id\",\"position\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.listing.listing_item_id_idx_4b8ce5fb",
+    "label": "Create index \"listing_item_id_idx_4b8ce5fb\" on \"listing\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "listing_item_id_idx_4b8ce5fb",
+        "table": "listing"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"listing_item_id_idx_4b8ce5fb\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"listing_item_id_idx_4b8ce5fb\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"listing_item_id_idx_4b8ce5fb\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"listing_item_id_idx_4b8ce5fb\"",
+        "sql": "CREATE INDEX \"listing_item_id_idx_4b8ce5fb\" ON \"public\".\"listing\" (\"item_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"listing_item_id_idx_4b8ce5fb\" exists on \"listing\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"listing_item_id_idx_4b8ce5fb\"",
+          "i",
+          "I",
+          "\"public\".\"listing\"",
+          "btree",
+          "[\"item_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.item_image.item_image_item_id_fkey",
+    "label": "Add foreign key \"item_image_item_id_fkey\" on \"item_image\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "item_image_item_id_fkey",
+        "table": "item_image"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"item_image_item_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "item_image_item_id_fkey",
+          "public",
+          "\"public\".\"item_image\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"item_image_item_id_fkey\" on \"item_image\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"item_image_item_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"item_image\"\nADD CONSTRAINT \"item_image_item_id_fkey\"\nFOREIGN KEY (\"item_id\")\nREFERENCES \"public\".\"item\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"item_image_item_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "item_image_item_id_fkey",
+          "public",
+          "\"public\".\"item_image\"",
+          "f",
+          "[\"item_id\"]",
+          "\"public\".\"item\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.listing.listing_item_id_fkey",
+    "label": "Add foreign key \"listing_item_id_fkey\" on \"listing\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "listing_item_id_fkey",
+        "table": "listing"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"listing_item_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "listing_item_id_fkey",
+          "public",
+          "\"public\".\"listing\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"listing_item_id_fkey\" on \"listing\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"listing_item_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"listing\"\nADD CONSTRAINT \"listing_item_id_fkey\"\nFOREIGN KEY (\"item_id\")\nREFERENCES \"public\".\"item\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"listing_item_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "listing_item_id_fkey",
+          "public",
+          "\"public\".\"listing\"",
+          "f",
+          "[\"item_id\"]",
+          "\"public\".\"item\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "listing.backfill_from_item_url",
+    "label": "Backfill listing rows from item.listing_url",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "insert one listing per item that already has a URL",
+        "sql": "INSERT INTO listing (item_id, platform, status, price, url)\n                  SELECT\n                    item.id,\n                    CASE\n                      WHEN host ~ '(^|\\.)ebay\\.' THEN 'ebay'\n                      WHEN host ~ '(^|\\.)etsy\\.com$' THEN 'etsy'\n                      WHEN host ~ '(^|\\.)whatnot\\.com$' THEN 'whatnot'\n                      WHEN host ~ '(^|\\.)poshmark\\.' THEN 'poshmark'\n                      WHEN host ~ '(^|\\.)mercari\\.com$' THEN 'mercari'\n                      WHEN host ~ '(^|\\.)depop\\.com$' THEN 'depop'\n                      WHEN host ~ '(^|\\.)facebook\\.com$' OR host ~ '(^|\\.)fb\\.com$' THEN 'facebook'\n                      ELSE 'other'\n                    END::listing_platform,\n                    CASE WHEN item.status = 'listed' THEN 'active' ELSE 'draft' END::listing_status,\n                    COALESCE(item.list_price, 0),\n                    item.listing_url\n                  FROM (\n                    SELECT\n                      id,\n                      listing_url,\n                      status,\n                      list_price,\n                      lower(substring(listing_url from 'https?://([^/:]+)')) AS host\n                    FROM item\n                    WHERE listing_url <> ''\n                  ) AS item\n                  WHERE NOT EXISTS (\n                    SELECT 1 FROM listing WHERE listing.item_id = item.id\n                  )"
+      },
+      {
+        "description": "clear listing_url when the item does not have exactly one active listing",
+        "sql": "UPDATE item\n                  SET listing_url = ''\n                  WHERE listing_url <> ''\n                    AND (\n                      SELECT count(*) FROM listing\n                      WHERE listing.item_id = item.id AND listing.status = 'active'\n                    ) <> 1"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "every item URL has a listing row",
+        "sql": "SELECT NOT EXISTS (\n                    SELECT 1 FROM item\n                    WHERE listing_url <> ''\n                      AND NOT EXISTS (SELECT 1 FROM listing WHERE listing.item_id = item.id)\n                  )",
+        "expectation": {
+          "expects": "present",
+          "object": "listing backfill"
+        }
+      }
+    ]
+  },
+  {
+    "id": "trigger.listing_set_updated_at",
+    "label": "Create trigger listing_set_updated_at",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create trigger listing_set_updated_at",
+        "sql": "CREATE TRIGGER listing_set_updated_at\n                  BEFORE UPDATE ON listing\n                  FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "trigger listing_set_updated_at exists",
+        "sql": "SELECT EXISTS (\n                    SELECT 1 FROM pg_trigger t\n                    JOIN pg_class c ON c.oid = t.tgrelid\n                    JOIN pg_namespace n ON n.oid = c.relnamespace\n                    WHERE n.nspname = 'public'\n                      AND c.relname = 'listing'\n                      AND t.tgname = 'listing_set_updated_at'\n                      AND NOT t.tgisinternal\n                  )",
+        "expectation": {
+          "expects": "present",
+          "object": "trigger listing_set_updated_at on listing"
+        }
+      }
+    ]
+  },
+  {
+    "id": "trigger.marketplace_connection_set_updated_at",
+    "label": "Create trigger marketplace_connection_set_updated_at",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create trigger marketplace_connection_set_updated_at",
+        "sql": "CREATE TRIGGER marketplace_connection_set_updated_at\n                  BEFORE UPDATE ON marketplace_connection\n                  FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "trigger marketplace_connection_set_updated_at exists",
+        "sql": "SELECT EXISTS (\n                    SELECT 1 FROM pg_trigger t\n                    JOIN pg_class c ON c.oid = t.tgrelid\n                    JOIN pg_namespace n ON n.oid = c.relnamespace\n                    WHERE n.nspname = 'public'\n                      AND c.relname = 'marketplace_connection'\n                      AND t.tgname = 'marketplace_connection_set_updated_at'\n                      AND NOT t.tgisinternal\n                  )",
+        "expectation": {
+          "expects": "present",
+          "object": "trigger marketplace_connection_set_updated_at"
+        }
+      }
+    ]
+  }
+]

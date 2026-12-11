@@ -1,8 +1,21 @@
+import http from 'node:http';
+
 import { SqlQueryError } from '@prisma/orm-family-sql/errors';
 
 import { CreateAcquisitionRequest } from '@/acquisition/acquisition.schema.js';
 import { createAcquisition, getAcquisitions } from '@/acquisition/acquisition.service.js';
 import { LINE_TOTALS_EXCEED_LANDED_COST, LINE_TOTALS_LEAVE_A_SHORTFALL } from '@/item/allocate.js';
+import { replaceItemImages } from '@/item/image.service.js';
+import { platformFromUrl } from '@/listing/listing.schema.js';
+import {
+  DuplicateListingPlatformError,
+  backfillListingFromItem,
+  confirmListingEnded,
+  createListing,
+  endListing,
+  markListingSold,
+  updateListing
+} from '@/listing/listing.service.js';
 import { ItemListQuerySchema, UpdateItemRequestSchema } from '@/item/item.schema.js';
 import {
   BatchItemUpdateError,
@@ -14,6 +27,11 @@ import {
   updateItem,
   updateItems
 } from '@/item/item.service.js';
+import { disconnectMarketplace, getConnection, saveConnection, updateConnectionSettings } from '@/marketplace/connection.service.js';
+import { fetchHttp } from '@/marketplace/http.js';
+import { acceptWhatnotToken, exchangeEbayCode, exchangeEtsyCode } from '@/marketplace/oauth.js';
+import { PublishBlockedError, endOnMarketplace, publishListing, retryListing } from '@/marketplace/publish.js';
+import { pollSales } from '@/marketplace/sales.poller.js';
 import { db, type Tx } from '@/prisma/db.js';
 import {
   createSupplier,
@@ -903,6 +921,113 @@ try {
       explicitZero.items.map((item) => item.allocated_cost)
     );
 
+    check('an eBay host maps to ebay', platformFromUrl('https://www.ebay.com/itm/1') === 'ebay');
+    check('an unknown host maps to other', platformFromUrl('https://shop.example/a') === 'other');
+
+    const crossSku = `sku-cross-${stamp}`;
+    const crossItem = await tx.orm.public.Item.create({
+      acquisition_id: acquisition.id,
+      name: 'Cross list probe',
+      sku: crossSku,
+      condition: 'new',
+      allocated_cost: '1.00',
+      list_price: '15.00',
+      listing_url: 'https://www.ebay.com/itm/99',
+      status: 'listed'
+    });
+    const backfilled = await backfillListingFromItem(db, crossItem.id);
+    const backfilledItem = (await getItems({ id: crossItem.id })).items[0];
+    check(
+      'an item URL backfills one listing and the host selects the platform',
+      backfilled?.platform === 'ebay' &&
+      backfilled.status === 'active' &&
+      backfilled.url === 'https://www.ebay.com/itm/99' &&
+      backfilledItem?.listing_url === 'https://www.ebay.com/itm/99' &&
+      backfilledItem.listings.length === 1,
+      backfilled
+    );
+
+    const second = await createListing({
+      item_id: crossItem.id,
+      platform: 'poshmark',
+      price: 18,
+      url: 'https://poshmark.com/listing/abc'
+    });
+    let duplicateFailed = false;
+    try {
+      await createListing({
+        item_id: crossItem.id,
+        platform: 'poshmark',
+        price: 18,
+        url: 'https://poshmark.com/listing/again'
+      });
+    } catch (error) {
+      duplicateFailed = error instanceof DuplicateListingPlatformError;
+    }
+    const crossPage = await getItems({ id: crossItem.id, listing_url: 'poshmark.com' });
+    check(
+      'a second platform is stored, a duplicate platform is rejected, and URL search reads listing rows',
+      second.platform === 'poshmark' &&
+      second.status === 'active' &&
+      duplicateFailed &&
+      crossPage.total_items === 1 &&
+      crossPage.items[0]?.listing_url === '' &&
+      crossPage.items[0]?.listings.length === 2,
+      { second, duplicateFailed, listing_url: crossPage.items[0]?.listing_url }
+    );
+
+    const readyItem = await tx.orm.public.Item.create({
+      acquisition_id: acquisition.id,
+      name: 'Take down probe',
+      sku: `sku-down-${stamp}`,
+      condition: 'new',
+      allocated_cost: '1.00',
+      list_price: '12.00',
+      status: 'ready_to_list'
+    });
+    const onlyListing = await createListing({
+      item_id: readyItem.id,
+      platform: 'depop',
+      price: 12,
+      url: 'https://www.depop.com/products/coat'
+    });
+    await endListing(onlyListing.id);
+    const takenDownItem = (await getItems({ id: readyItem.id })).items[0];
+    check(
+      'taking down the last active listing returns the item to ready to list and keeps the row',
+      takenDownItem?.status === 'ready_to_list' &&
+      takenDownItem.listings.length === 1 &&
+      takenDownItem.listings[0]?.status === 'ended' &&
+      takenDownItem.listings[0]?.url === 'https://www.depop.com/products/coat' &&
+      takenDownItem.listings[0]?.price === 12,
+      takenDownItem
+    );
+
+    const soldListing = crossPage.items[0]?.listings.find((listing) => listing.platform === 'ebay');
+    const sold = soldListing ? await markListingSold(soldListing.id) : null;
+    const afterSale = (await getItems({ id: crossItem.id })).items[0];
+    const listedOnly = await getItems({ id: crossItem.id, status: 'listed' });
+    const withPending = await getItems({ id: crossItem.id, status: 'listed', pending_takedown: 'true' });
+    const pending = afterSale?.listings.find((listing) => listing.platform === 'poshmark');
+    check(
+      'selling one listing marks the item sold and queues the other listing',
+      sold?.status === 'sold' &&
+      afterSale?.status === 'sold' &&
+      pending?.status === 'end_pending' &&
+      listedOnly.total_items === 0 &&
+      withPending.total_items === 1,
+      afterSale?.listings.map((listing) => ({ platform: listing.platform, status: listing.status }))
+    );
+
+    if (pending) await confirmListingEnded(pending.id);
+    const afterEnd = (await getItems({ id: crossItem.id })).items[0];
+    const ended = afterEnd?.listings.find((listing) => listing.platform === 'poshmark');
+    check(
+      'confirming the last queued listing leaves the item sold and that listing ended',
+      afterEnd?.status === 'sold' && ended?.status === 'ended' && ended.url === 'https://poshmark.com/listing/abc',
+      ended
+    );
+
     const issueMessages = (result: ReturnType<typeof CreateAcquisitionRequest.safeParse>) =>
       result.success ? [] : result.error.issues.map((issue) => issue.message);
 
@@ -928,6 +1053,326 @@ try {
       issueMessages(shortfall).includes(LINE_TOTALS_LEAVE_A_SHORTFALL),
       issueMessages(shortfall)
     );
+
+    let withdrawFails = true;
+    let publishCount = 0;
+    const ok = (payload: unknown) => ({ status: 200, payload });
+    const fail = (status: number) => ({ status, payload: {} });
+    const stubResponse = (method: string, url: string, body: string, auth: string) => {
+      if (url.includes('/identity/v1/oauth2/token')) {
+        return body.includes('code=bad')
+          ? fail(400)
+          : ok({ access_token: 'ebay-access-2', refresh_token: 'ebay-refresh-2', expires_in: 100 });
+      }
+      if (url.includes('/oauth/token')) {
+        return body.includes('code=bad')
+          ? fail(400)
+          : ok({ access_token: '44.etsy-access', refresh_token: 'etsy-refresh', expires_in: 100 });
+      }
+      if (url.endsWith('/me')) {
+        return auth.includes('bad-token') ? fail(401) : ok({ id: 'wn-user' });
+      }
+
+      if (method === 'POST' && url.endsWith('/sell/inventory/v1/offer')) return ok({ offerId: 'off-1' });
+      if (url.endsWith('/publish')) {
+        publishCount += 1;
+        return ok({ listingId: publishCount === 1 ? '111' : '222' });
+      }
+      if (url.endsWith('/withdraw')) {
+        if (!withdrawFails) return ok({});
+        withdrawFails = false;
+        return fail(500);
+      }
+      if (url.includes('/sell/fulfillment/v1/order')) {
+        return ok({ orders: [{ lineItems: [{ legacyItemId: '111' }] }] });
+      }
+
+      if (method === 'POST' && url.endsWith('/listings')) {
+        return ok({ listing_id: 55, url: 'https://www.etsy.com/listing/55' });
+      }
+      if (url.endsWith('/receipts')) return ok({ results: [] });
+
+      if (method === 'POST' && url.endsWith('/products')) {
+        return ok({ id: 'wn-prod', url: 'https://www.whatnot.com/products/wn-prod' });
+      }
+      if (method === 'GET' && url.endsWith('/variants')) return ok({ variants: [{ id: 'var-1' }] });
+      if (url.endsWith('/orders')) return ok({ orders: [] });
+
+      return ok({});
+    };
+    const stub = await new Promise<{ url: string; close: () => Promise<void> }>((resolve) => {
+      const server = http.createServer((req, res) => {
+        const chunks: Buffer[] = [];
+        req.on('data', (chunk: Buffer) => chunks.push(chunk));
+        req.on('end', () => {
+          const { status, payload } = stubResponse(
+            req.method ?? 'GET',
+            req.url ?? '/',
+            Buffer.concat(chunks).toString(),
+            String(req.headers['authorization'] ?? '')
+          );
+          res.statusCode = status;
+          res.end(JSON.stringify(payload));
+        });
+      });
+      server.listen(0, '127.0.0.1', () => {
+        const address = server.address();
+        const port = typeof address === 'object' && address ? address.port : 0;
+        resolve({
+          url: `http://127.0.0.1:${port}`,
+          close: () => new Promise((done) => server.close(() => done()))
+        });
+      });
+    });
+
+    try {
+      const ebayConfig = {
+        clientId: 'ebay-client',
+        clientSecret: 'ebay-secret',
+        ruName: 'Reseller-RuName',
+        sandbox: true
+      };
+      const etsyConfig = { clientId: 'etsy-key', redirectUri: `${stub.url}/marketplace/etsy/callback` };
+      const origins = { ebay: stub.url, etsy: stub.url, whatnot: stub.url };
+      await exchangeEbayCode(ebayConfig, 'good', fetchHttp, `${stub.url}/identity/v1/oauth2/token`);
+      const firstEbay = await getConnection('ebay');
+      await exchangeEbayCode(ebayConfig, 'again', fetchHttp, `${stub.url}/identity/v1/oauth2/token`);
+      const replacedEbay = await getConnection('ebay');
+      check(
+        'eBay connect stores one refresh token and a second connect replaces it',
+        firstEbay?.refresh_token === 'ebay-refresh-2' &&
+        replacedEbay?.refresh_token === 'ebay-refresh-2' &&
+        replacedEbay.access_token === 'ebay-access-2',
+        replacedEbay?.refresh_token
+      );
+      let etsyRejected = false;
+      try {
+        await exchangeEtsyCode(etsyConfig, 'bad', 'verifier', fetchHttp, `${stub.url}/oauth/token`);
+      } catch {
+        etsyRejected = true;
+      }
+      const ebayAfterEtsyFailure = await getConnection('ebay');
+      await exchangeEtsyCode(etsyConfig, 'good', 'verifier', fetchHttp, `${stub.url}/oauth/token`);
+      const etsyConnection = await getConnection('etsy');
+      check(
+        'a rejected Etsy token keeps the eBay connection and a valid code stores the shop id',
+        etsyRejected &&
+        ebayAfterEtsyFailure?.access_token === 'ebay-access-2' &&
+        etsyConnection?.external_account_id === '44',
+        etsyConnection?.external_account_id
+      );
+      let whatnotRejected = false;
+      try {
+        await acceptWhatnotToken('bad-token', fetchHttp, stub.url);
+      } catch {
+        whatnotRejected = true;
+      }
+      await acceptWhatnotToken('good-token', fetchHttp, stub.url);
+      await disconnectMarketplace('whatnot');
+      const whatnotGone = await getConnection('whatnot');
+      const ebayStill = await getConnection('ebay');
+      const etsyStill = await getConnection('etsy');
+      check(
+        'a rejected Whatnot token is not stored and disconnect leaves the other connections',
+        whatnotRejected && whatnotGone === null && ebayStill !== null && etsyStill !== null
+      );
+
+      const marketItem = await tx.orm.public.Item.create({
+        acquisition_id: acquisition.id,
+        name: 'Camera',
+        sku: `sku-market-${stamp}`,
+        condition: 'used_good',
+        allocated_cost: '5.00',
+        list_price: '40.00',
+        status: 'ready_to_list'
+      });
+      let imageRejected = false;
+      try {
+        await replaceItemImages(marketItem.id, ['http://images.example/camera.jpg']);
+      } catch {
+        imageRejected = true;
+      }
+      const images = await replaceItemImages(marketItem.id, ['https://images.example/camera.jpg']);
+      check('an image URL must be https and a saved URL is returned', imageRejected && images[0] === 'https://images.example/camera.jpg', images);
+
+      await saveConnection({
+        platform: 'ebay',
+        access_token: 'ebay-access-2',
+        refresh_token: 'ebay-refresh-2',
+        settings: {
+          ebay: {
+            fulfillment_policy_id: 'ful',
+            payment_policy_id: 'pay',
+            return_policy_id: 'ret',
+            merchant_location_key: 'home'
+          }
+        }
+      });
+      await updateConnectionSettings('etsy', { etsy: { shop_id: '44', shipping_profile_id: '77' } });
+      await saveConnection({
+        platform: 'whatnot',
+        access_token: 'good-token',
+        settings: {
+          whatnot: { weight: 8, weight_unit: 'ounce', length: 6, width: 4, height: 2, dimension_unit: 'inch' }
+        }
+      });
+      const savedDefaults = await getConnection('ebay');
+      check(
+        'marketplace defaults persist on the connection',
+        savedDefaults?.settings.ebay?.merchant_location_key === 'home',
+        savedDefaults?.settings
+      );
+
+      const bareItem = await tx.orm.public.Item.create({
+        acquisition_id: acquisition.id,
+        name: 'Bare',
+        sku: `sku-bare-${stamp}`,
+        condition: 'new',
+        allocated_cost: '1.00',
+        list_price: '10.00',
+        status: 'ready_to_list'
+      });
+      const bareListing = await createListing({
+        item_id: bareItem.id,
+        platform: 'ebay',
+        price: 10,
+        url: '',
+        category_id: '123'
+      });
+      let missingImage = false;
+      try {
+        await publishListing(bareListing.id, fetchHttp, origins);
+      } catch {
+        missingImage = true;
+      }
+      const bareAfter = (await getItems({ id: bareItem.id })).items[0]?.listings[0];
+      check(
+        'publishing without an image leaves the listing draft and stores the error',
+        missingImage && bareAfter?.status === 'draft' && (bareAfter.last_error?.includes('image') ?? false),
+        bareAfter
+      );
+
+      const pasted = await createListing({
+        item_id: marketItem.id,
+        platform: 'ebay',
+        price: 40,
+        url: 'https://www.ebay.com/itm/manual'
+      });
+      let blocked = false;
+      try {
+        await publishListing(pasted.id, fetchHttp, origins);
+      } catch (error) {
+        blocked = error instanceof PublishBlockedError;
+      }
+      const pastedAfter = (await getItems({ id: marketItem.id })).items[0]?.listings.find((listing) => listing.id === pasted.id);
+      check(
+        'a pasted eBay URL is not replaced by publish',
+        blocked && pastedAfter?.url === 'https://www.ebay.com/itm/manual' && pastedAfter.external_id === null,
+        pastedAfter
+      );
+      await endListing(pasted.id);
+      await updateListing(pasted.id, {
+        url: '',
+        status: 'draft',
+        category_id: '177',
+        details: { aspects: [{ name: 'Brand', value: 'Canon' }] }
+      });
+      const publishedEbay = await publishListing(pasted.id, fetchHttp, origins);
+      check(
+        'eBay publish stores the listing id and URL',
+        publishedEbay.status === 'active' &&
+        publishedEbay.external_id === '111' &&
+        publishedEbay.url.endsWith('/itm/111') &&
+        publishedEbay.details.offer_id === 'off-1',
+        publishedEbay
+      );
+
+      const etsyListing = await createListing({
+        item_id: marketItem.id,
+        platform: 'etsy',
+        price: 42,
+        url: '',
+        category_id: '9'
+      });
+      const publishedEtsy = await publishListing(etsyListing.id, fetchHttp, origins);
+      const whatnotListing = await createListing({
+        item_id: marketItem.id,
+        platform: 'whatnot',
+        price: 44,
+        url: '',
+        category_id: '42'
+      });
+      const publishedWhatnot = await publishListing(whatnotListing.id, fetchHttp, origins);
+      await createListing({
+        item_id: marketItem.id,
+        platform: 'poshmark',
+        price: 39,
+        url: 'https://poshmark.com/listing/camera'
+      });
+      check(
+        'Etsy and Whatnot publish store their ids',
+        publishedEtsy.external_id === '55' && publishedEtsy.status === 'active' &&
+        publishedWhatnot.external_id === 'wn-prod' && publishedWhatnot.url.includes('wn-prod'),
+        { etsy: publishedEtsy.external_id, whatnot: publishedWhatnot.external_id }
+      );
+
+      const retryItem = await tx.orm.public.Item.create({
+        acquisition_id: acquisition.id,
+        name: 'Retry camera',
+        sku: `sku-retry-${stamp}`,
+        condition: 'used_good',
+        allocated_cost: '5.00',
+        list_price: '20.00',
+        status: 'ready_to_list'
+      });
+      await replaceItemImages(retryItem.id, ['https://images.example/retry.jpg']);
+      const retryListingRow = await createListing({
+        item_id: retryItem.id,
+        platform: 'ebay',
+        price: 20,
+        url: '',
+        category_id: '177'
+      });
+      await publishListing(retryListingRow.id, fetchHttp, origins);
+      let endFailed = false;
+      try {
+        await endOnMarketplace(retryListingRow.id, fetchHttp, origins);
+      } catch {
+        endFailed = true;
+      }
+      const retryAfterFail = (await getItems({ id: retryItem.id })).items[0]?.listings[0];
+      const retried = await retryListing(retryListingRow.id, fetchHttp, origins);
+      check(
+        'a failed end stays pending and retry ends that listing only',
+        endFailed && retryAfterFail?.status === 'end_pending' && (retryAfterFail.last_error?.length ?? 0) > 0 &&
+        retried.status === 'ended',
+        { endFailed, status: retried.status, error: retryAfterFail?.last_error }
+      );
+
+      await pollSales(fetchHttp, origins);
+      const afterPoll = (await getItems({ id: marketItem.id })).items[0];
+      const ebaySold = afterPoll?.listings.find((listing) => listing.platform === 'ebay');
+      const etsyEnded = afterPoll?.listings.find((listing) => listing.platform === 'etsy');
+      const whatnotEnded = afterPoll?.listings.find((listing) => listing.platform === 'whatnot');
+      const poshPending = afterPoll?.listings.find((listing) => listing.platform === 'poshmark');
+      check(
+        'a sale ends API listings and queues the manual listing',
+        afterPoll?.status === 'sold' &&
+        ebaySold?.status === 'sold' &&
+        etsyEnded?.status === 'ended' &&
+        whatnotEnded?.status === 'ended' &&
+        poshPending?.status === 'end_pending',
+        afterPoll?.listings.map((listing) => ({ platform: listing.platform, status: listing.status }))
+      );
+      await pollSales(fetchHttp, origins);
+      const afterSecondPoll = (await getItems({ id: marketItem.id })).items[0];
+      check(
+        'a second poll does not sell the item again',
+        afterSecondPoll?.listings.filter((listing) => listing.status === 'sold').length === 1
+      );
+    } finally {
+      await stub.close();
+    }
 
     throw new RollbackCheck();
   });

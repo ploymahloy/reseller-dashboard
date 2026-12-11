@@ -1,5 +1,10 @@
 import { SqlQueryError } from '@prisma/orm-family-sql/errors';
 import { Router, type Request, type Response } from 'express';
+import { z } from 'zod';
+
+import { listItemImageUrls, replaceItemImages } from '@/item/image.service.js';
+import { db } from '@/prisma/db.js';
+import { HttpsUrl } from '@/shared/url.js';
 import {
   getItems,
   getItemQuantities,
@@ -77,6 +82,46 @@ itemRouter.patch('/', async (req: Request, res: Response) => {
 
     console.error(error);
     res.status(500).json({ error: 'Failed to update items.' });
+  }
+});
+
+const itemIdFrom = (value: string | string[] | undefined): number | null => {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (raw === undefined || raw.trim() === '') return null;
+  const id = Number(raw);
+  return Number.isInteger(id) ? id : null;
+};
+
+itemRouter.get('/:id/images', async (req: Request, res: Response) => {
+  const itemId = itemIdFrom(req.params['id']);
+  if (itemId === null) {
+    res.status(400).json({ error: 'Item ID is required.' });
+    return;
+  }
+  const urls = await listItemImageUrls(db, itemId);
+  res.status(200).json({ urls });
+});
+
+itemRouter.put('/:id/images', async (req: Request, res: Response) => {
+  const itemId = itemIdFrom(req.params['id']);
+  if (itemId === null) {
+    res.status(400).json({ error: 'Item ID is required.' });
+    return;
+  }
+  const parsed = z.object({ urls: z.array(HttpsUrl) }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Image URL must be an https URL.', issues: parsed.error.issues });
+    return;
+  }
+  try {
+    const urls = await replaceItemImages(itemId, parsed.data.urls);
+    res.status(200).json({ urls });
+  } catch (error) {
+    if (error instanceof Error && error.message === 'Item does not exist') {
+      res.status(404).json({ error: error.message });
+      return;
+    }
+    res.status(400).json({ error: error instanceof Error ? error.message : 'Could not save images.' });
   }
 });
 

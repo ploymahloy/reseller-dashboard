@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
-import { SortOrder } from '@/shared/schema.js';
+import { ListingSchema } from '../listing/listing.schema.js';
+import { SortOrder } from '../shared/schema.js';
+import { ListingUrl } from '../shared/url.js';
+
+export { isListingUrl, ListingUrl } from '../shared/url.js';
 
 export const ItemCondition = z.enum(['new', 'like_new', 'refurbished', 'used_good', 'used_fair', 'salvage']);
 
@@ -45,20 +49,6 @@ export const ItemConditionLabel: Record<z.infer<typeof ItemCondition>, string> =
   salvage: "Salvage"
 } as const;
 
-export const isListingUrl = (value: string) => {
-  try {
-    const url = new URL(value);
-    return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname !== '';
-  } catch {
-    return false;
-  }
-};
-
-export const ListingUrl = z.string().trim().refine(
-  (value) => value === '' || isListingUrl(value),
-  { error: 'Listing URL must be an http or https URL.' }
-);
-
 export const ItemSchema = z.object({
   id: z.number(),
   acquisition_id: z.number(),
@@ -68,6 +58,7 @@ export const ItemSchema = z.object({
   allocated_cost: z.number().nonnegative({ error: 'Allocated cost cannot be negative.' }),
   list_price: z.number().nonnegative({ error: 'List price cannot be negative.' }).nullable(),
   listing_url: ListingUrl,
+  listings: z.array(ListingSchema).default([]),
   status: ItemStatus.default('purchased'),
   created_at: z.coerce.date(),
   updated_at: z.coerce.date()
@@ -80,7 +71,7 @@ const ListPriceInput = z.union([
   z.coerce.number().nonnegative({ error: 'List price cannot be negative.' })
 ]);
 
-export const UpdateItemRequestSchema = ItemSchema.partial().extend({
+export const UpdateItemRequestSchema = ItemSchema.omit({ listings: true }).partial().extend({
   id: z.coerce.number().optional(),
   acquisition_id: z.coerce.number().optional(),
   allocated_cost: z.coerce.number().nonnegative({ error: 'Allocated cost cannot be negative.' }).optional(),
@@ -95,6 +86,7 @@ export const CreateItemRequest = ItemSchema.omit({
   id: true,
   list_price: true,
   listing_url: true,
+  listings: true,
   created_at: true,
   updated_at: true
 });
@@ -153,6 +145,7 @@ export const ItemFilterSchema = z.object({
   list_price_max: z.coerce.number().nonnegative().optional(),
   listing_url: z.string().trim().min(1).optional(),
   status: ItemStatus.optional(),
+  pending_takedown: z.enum(['true']).optional(),
   created_at: ItemSchema.shape.created_at.optional(),
   updated_at: ItemSchema.shape.updated_at.optional()
 });

@@ -282,7 +282,7 @@ const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
                     quantity: Number(line.quantity),
                 };
                 const cost = readLineCost(line.allocated_cost);
-                return cost === undefined ? item : { ...item, allocated_cost: cost };
+                return cost === undefined || cost === null ? item : { ...item, allocated_cost: cost };
             }),
         };
 

@@ -1,5 +1,14 @@
+import { or } from '@prisma/orm-postgres/orm-client';
+
 import { type AllocatedLine } from '@/item/allocate.js';
+import { mirroredListingUrl } from '@/listing/listing.schema.js';
+import {
+  listingsForItems,
+  syncListingFromUrl,
+  toListing
+} from '@/listing/listing.service.js';
 import { db, Tx } from '@/prisma/db.js';
+import { isListingUrl } from '@/shared/url.js';
 
 import {
   type Item,
@@ -50,15 +59,27 @@ export class BatchItemUpdateError extends Error {
 
 const asListPrice = (value: string | null): number | null => (value === null ? null : asMoney(value));
 
-const toItem = (row: { allocated_cost: string; list_price: string | null }): Item =>
-  ItemSchema.parse({
+const toItem = (
+  row: { id: number; allocated_cost: string; list_price: string | null },
+  listings: Parameters<typeof toListing>[0][] = []
+): Item => {
+  const parsedListings = listings.map((listing) => toListing(listing));
+  return ItemSchema.parse({
     ...row,
     allocated_cost: asMoney(row.allocated_cost),
-    list_price: asListPrice(row.list_price)
+    list_price: asListPrice(row.list_price),
+    listing_url: mirroredListingUrl(parsedListings),
+    listings: parsedListings
   });
+};
 
-const asItems = (rows: ReadonlyArray<{ allocated_cost: string; list_price: string | null }>): Item[] =>
-  rows.map((item) => toItem(item));
+const asItems = async (
+  client: ItemClient,
+  rows: ReadonlyArray<{ id: number; allocated_cost: string; list_price: string | null }>
+): Promise<Item[]> => {
+  const listings = await listingsForItems(client, rows.map((row) => row.id));
+  return rows.map((row) => toItem(row, listings.filter((listing) => listing.item_id === row.id)));
+};
 
 const compareInOrder = <Value>(
   left: Value,
@@ -131,13 +152,28 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
   if (sku !== undefined) query = query.where((item) => item.sku.like(`%${sku}%`));
 
   const listingUrl = filter.listing_url;
-  if (listingUrl !== undefined) query = query.where((item) => item.listing_url.ilike(`%${escapeLike(listingUrl)}%`));
+  if (listingUrl !== undefined) {
+    const matched = await db.orm.public.Listing
+      .where((listing) => listing.url.ilike(`%${escapeLike(listingUrl)}%`))
+      .all();
+    const ids = [...new Set(matched.map((listing) => listing.item_id))];
+    query = ids.length === 0
+      ? query.where((item) => item.id.eq(-1))
+      : query.where((item) => item.id.in(ids));
+  }
 
   const condition = filter.condition;
   if (condition !== undefined) query = query.where((item) => item.condition.eq(condition));
 
   const status = filter.status;
-  if (status !== undefined) query = query.where((item) => item.status.eq(status));
+  if (status !== undefined && filter.pending_takedown === 'true') {
+    query = query.where((item) => or(
+      item.status.eq(status),
+      item.listings.some((listing) => listing.status.eq('end_pending'))
+    ));
+  } else if (status !== undefined) {
+    query = query.where((item) => item.status.eq(status));
+  }
 
   const createdAt = filter.created_at;
   if (createdAt !== undefined) {
@@ -188,7 +224,7 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
 
   const paginated = filter.page !== undefined || filter.page_size !== undefined;
   if (!paginated) {
-    const items = asItems(await (sorted ?? query).all());
+    const items = await asItems(db, await (sorted ?? query).all());
     return {
       items,
       page: 1,
@@ -208,7 +244,7 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
   const rows = await pageQuery.offset((page - 1) * pageSize).limit(pageSize).all();
 
   return {
-    items: asItems(rows),
+    items: await asItems(db, rows),
     page,
     page_size: pageSize,
     total_items: counted.total_items,
@@ -260,22 +296,43 @@ const updateItemWith = async (
 
   const nextStatus = data.status ?? current.status;
   const nextPrice = data.list_price !== undefined ? data.list_price : asListPrice(current.list_price);
-  const nextUrl = data.listing_url !== undefined ? data.listing_url.trim() : current.listing_url;
+  const existingListings = await listingsForItems(client, [id]);
+  const providedUrl = data.listing_url;
+  const urlProvided = providedUrl !== undefined;
+  const trimmedUrl = providedUrl === undefined ? '' : providedUrl.trim();
+  const willHaveActiveListing = urlProvided && existingListings.length <= 1
+    ? isListingUrl(trimmedUrl)
+    : existingListings.some((listing) => listing.status === 'active');
   if (nextStatus === 'listed' && nextPrice === null) throw new ListedWithoutPriceError();
-  if (nextStatus === 'listed' && nextUrl === '') throw new ListedWithoutUrlError();
+  if (nextStatus === 'listed' && !willHaveActiveListing) throw new ListedWithoutUrlError();
 
-  const { allocated_cost: allocatedCost, list_price: listPrice, listing_url: listingUrl, ...fields } = data;
+  const {
+    allocated_cost: allocatedCost,
+    list_price: listPrice,
+    listing_url: listingUrl,
+    listings: _listings,
+    ...fields
+  } = data;
+  void _listings;
   const changes = {
     ...fields,
     ...(allocatedCost === undefined ? {} : { allocated_cost: allocatedCost.toFixed(2) }),
-    ...(listPrice === undefined ? {} : { list_price: listPrice === null ? null : listPrice.toFixed(2) }),
-    ...(listingUrl === undefined ? {} : { listing_url: listingUrl.trim() })
+    ...(listPrice === undefined ? {} : { list_price: listPrice === null ? null : listPrice.toFixed(2) })
   };
 
   const updatedItem = await client.orm.public.Item.where({ id }).update(changes);
   if (updatedItem === null) throw new Error('Item does not exist');
 
-  return toItem(updatedItem);
+  if (listingUrl !== undefined && existingListings.length <= 1) {
+    await syncListingFromUrl(client, id, listingUrl, nextPrice);
+  } else if (listingUrl !== undefined) {
+    await client.orm.public.Item.where({ id }).update({
+      listing_url: mirroredListingUrl(existingListings.map((listing) => toListing(listing)))
+    });
+  }
+
+  const listings = await listingsForItems(client, [id]);
+  return toItem(updatedItem, listings);
 };
 
 export const updateItem = async (id: Item['id'], data: Partial<Item>): Promise<Item> =>

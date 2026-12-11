@@ -1,0 +1,117 @@
+import { db } from '@/prisma/db.js';
+
+import type { ListingPlatform } from '../listing/listing.schema.js';
+import {
+  type ConnectionSettings,
+  type MarketplaceView,
+  parseConnectionSettings
+} from './marketplace.schema.js';
+
+export const API_CONNECTION_PLATFORMS = ['ebay', 'etsy', 'whatnot'] as const;
+export type ApiConnectionPlatform = (typeof API_CONNECTION_PLATFORMS)[number];
+
+export class MarketplaceNotConnectedError extends Error {
+  constructor(platform: string) {
+    super(`${platform} is not connected.`);
+    this.name = 'MarketplaceNotConnectedError';
+  }
+}
+
+type ConnectionRow = {
+  platform: ListingPlatform;
+  access_token: string;
+  refresh_token: string;
+  expires_at: Date | null;
+  external_account_id: string;
+  settings: string;
+};
+
+export type StoredConnection = {
+  platform: ApiConnectionPlatform;
+  access_token: string;
+  refresh_token: string;
+  expires_at: Date | null;
+  external_account_id: string;
+  settings: ConnectionSettings;
+};
+
+const isApiPlatform = (platform: ListingPlatform): platform is ApiConnectionPlatform =>
+  (API_CONNECTION_PLATFORMS as readonly string[]).includes(platform);
+
+const toStored = (row: ConnectionRow): StoredConnection | null => {
+  if (!isApiPlatform(row.platform)) return null;
+  return {
+    platform: row.platform,
+    access_token: row.access_token,
+    refresh_token: row.refresh_token,
+    expires_at: row.expires_at,
+    external_account_id: row.external_account_id,
+    settings: parseConnectionSettings(row.settings)
+  };
+};
+
+export const toMarketplaceView = (connection: StoredConnection | null, platform: ApiConnectionPlatform): MarketplaceView => ({
+  platform,
+  connected: connection !== null,
+  external_account_id: connection?.external_account_id ?? '',
+  settings: connection?.settings ?? {}
+});
+
+export const listConnections = async (): Promise<StoredConnection[]> => {
+  const rows = await db.orm.public.MarketplaceConnection.all();
+  return rows.flatMap((row) => {
+    const stored = toStored(row);
+    return stored ? [stored] : [];
+  });
+};
+
+export const getConnection = async (platform: ApiConnectionPlatform): Promise<StoredConnection | null> => {
+  const row = await db.orm.public.MarketplaceConnection.where({ platform }).first();
+  return row ? toStored(row) : null;
+};
+
+export const saveConnection = async (input: {
+  platform: ApiConnectionPlatform;
+  access_token: string;
+  refresh_token?: string;
+  expires_at?: Date | null;
+  external_account_id?: string;
+  settings?: ConnectionSettings;
+}): Promise<StoredConnection> => {
+  const settings = JSON.stringify(input.settings ?? {});
+  const existing = await db.orm.public.MarketplaceConnection.where({ platform: input.platform }).first();
+  const data = {
+    access_token: input.access_token,
+    refresh_token: input.refresh_token ?? '',
+    expires_at: input.expires_at ?? null,
+    external_account_id: input.external_account_id ?? '',
+    settings
+  };
+  const row = existing
+    ? await db.orm.public.MarketplaceConnection.where({ platform: input.platform }).update(data)
+    : await db.orm.public.MarketplaceConnection.create({ platform: input.platform, ...data });
+  if (!row) throw new Error('Failed to save marketplace connection');
+  const stored = toStored(row);
+  if (!stored) throw new Error('Failed to save marketplace connection');
+  return stored;
+};
+
+export const updateConnectionSettings = async (
+  platform: ApiConnectionPlatform,
+  settings: ConnectionSettings
+): Promise<StoredConnection> => {
+  const current = await getConnection(platform);
+  if (!current) throw new MarketplaceNotConnectedError(platform);
+  const merged = { ...current.settings, ...settings };
+  const row = await db.orm.public.MarketplaceConnection.where({ platform }).update({
+    settings: JSON.stringify(merged)
+  });
+  if (!row) throw new MarketplaceNotConnectedError(platform);
+  const stored = toStored(row);
+  if (!stored) throw new MarketplaceNotConnectedError(platform);
+  return stored;
+};
+
+export const disconnectMarketplace = async (platform: ApiConnectionPlatform): Promise<void> => {
+  await db.orm.public.MarketplaceConnection.where({ platform }).deleteAll();
+};

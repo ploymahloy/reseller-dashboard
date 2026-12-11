@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-import { allocateAcquisitionCosts, AllocationError } from '@/item/allocate.js';
-import { AcquisitionItemLine, MAX_ITEMS_PER_ACQUISITION } from '@/item/item.schema.js';
-import { SafeCoercedDateSchema, SortOrder } from '@/shared/schema.js';
-import { SupplierName } from '@/supplier/supplier.schema.js';
+import { allocateAcquisitionCosts, AllocationError } from '../item/allocate.js';
+import { AcquisitionItemLine, MAX_ITEMS_PER_ACQUISITION } from '../item/item.schema.js';
+import { SafeCoercedDateSchema, SortOrder } from '../shared/schema.js';
+import { SupplierName } from '../supplier/supplier.schema.js';
 
 export const Acquisition = z.object({
   id: z.number(),
