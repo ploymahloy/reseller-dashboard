@@ -27,6 +27,7 @@ import {
   ItemStatusBadge,
   Pagination,
   PlusIcon,
+  SidePanel,
   SpinnerIcon,
   Table,
   useToast,
@@ -382,8 +383,7 @@ const AcquisitionItemsPanel = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- avoid aborting in-flight fetch when cache flips to loading
   }, [acquisitionId]);
 
-  const panelClassName =
-    "mx-2 min-w-0 max-w-full overflow-x-auto rounded-md border border-border bg-canvas px-3 py-2 group-data-[layout=table]:ml-6 group-data-[layout=table]:px-0 group-data-[layout=table]:py-0";
+  const panelClassName = "min-w-0 max-w-full overflow-x-auto";
 
   const items = entry?.status === "ready" ? entry.items : [];
 
@@ -651,24 +651,14 @@ const AcquisitionItemsPanel = ({
     <td
       key={field.id}
       className={cx(
-        "flex min-w-0 items-baseline justify-between gap-3 py-2",
-        "group-data-[layout=table]:table-cell group-data-[layout=table]:px-4 group-data-[layout=table]:py-2",
-        field.align === "right"
-          ? "group-data-[layout=table]:text-right group-data-[layout=table]:tabular-nums"
-          : "group-data-[layout=table]:text-left",
+        "min-w-0 px-3 py-2",
+        field.align === "right" ? "text-right tabular-nums" : "text-left",
       )}
     >
       <span
-        aria-hidden="true"
-        className="shrink-0 text-label text-fg-muted group-data-[layout=table]:hidden"
-      >
-        {field.header}
-      </span>
-      <span
         className={cx(
-          "min-w-0 wrap-break-word group-data-[layout=table]:overflow-hidden group-data-[layout=table]:text-ellipsis group-data-[layout=table]:whitespace-nowrap",
-          interactive ? "flex-1" : undefined,
-          field.align === "right" ? "text-right tabular-nums" : "text-left",
+          "min-w-0 overflow-hidden text-ellipsis whitespace-nowrap",
+          interactive ? "block" : undefined,
         )}
       >
         {content}
@@ -677,8 +667,8 @@ const AcquisitionItemsPanel = ({
   );
 
   return (
-    <div className={panelClassName}>
-      <div className="mb-2 flex flex-wrap items-center justify-end gap-2 group-data-[layout=table]:px-4 group-data-[layout=table]:pt-2">
+    <div className={cx("group", panelClassName)} data-layout="table">
+      <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
         {adding ? (
           <>
             <Button variant="ghost" onClick={cancelAdd} disabled={addSaving}>Cancel</Button>
@@ -706,31 +696,31 @@ const AcquisitionItemsPanel = ({
         )}
       </div>
       {submitError && (
-        <p role="alert" className="mb-2 text-caption text-error-fg group-data-[layout=table]:px-4">
+        <p role="alert" className="mb-2 text-caption text-error-fg">
           {submitError}
         </p>
       )}
       {items.length === 0 && !adding ? (
-        <p className="text-fg-muted group-data-[layout=table]:px-4 group-data-[layout=table]:pb-2">
+        <p className="text-fg-muted">
           No items in this acquisition.
         </p>
       ) : (
         <div className="w-full min-w-0 overflow-x-auto">
-          <table className="block w-full font-sans text-body text-fg group-data-[layout=table]:table group-data-[layout=table]:w-max group-data-[layout=table]:min-w-full group-data-[layout=table]:border-collapse">
+          <table className="table w-max min-w-full border-collapse font-sans text-body text-fg">
             <caption className="sr-only">Items</caption>
-            <colgroup className="hidden group-data-[layout=table]:table-column-group">
+            <colgroup>
               {itemFields.map((field) => (
                 <col key={field.id} style={{ width: field.width, minWidth: field.width }} />
               ))}
             </colgroup>
-            <thead className="block group-data-[layout=table]:table-header-group">
-              <tr className="sr-only border-b border-border text-label text-fg-muted group-data-[layout=table]:not-sr-only group-data-[layout=table]:table-row">
+            <thead>
+              <tr className="border-b border-border text-label text-fg-muted">
                 {itemFields.map((field) => (
                   <th
                     key={field.id}
                     scope="col"
                     className={cx(
-                      "px-4 py-2 whitespace-nowrap",
+                      "px-3 py-2 whitespace-nowrap",
                       field.align === "right" ? "text-right" : "text-left",
                     )}
                   >
@@ -739,11 +729,11 @@ const AcquisitionItemsPanel = ({
                 ))}
               </tr>
             </thead>
-            <tbody className="block group-data-[layout=table]:table-row-group">
+            <tbody>
               {items.map((item) => (
                 <tr
                   key={item.id}
-                  className="block border-b border-border py-1 last:border-b-0 group-data-[layout=table]:table-row group-data-[layout=table]:py-0"
+                  className="border-b border-border last:border-b-0"
                 >
                   {itemFields.map((field) =>
                     renderItemCell(
@@ -755,7 +745,7 @@ const AcquisitionItemsPanel = ({
                 </tr>
               ))}
               {adding ? (
-                <tr className="block border-b border-border py-1 last:border-b-0 group-data-[layout=table]:table-row group-data-[layout=table]:py-0">
+                <tr className="border-b border-border last:border-b-0">
                   {itemFields.map((field) =>
                     renderItemCell(renderAddControl(field), field, true),
                   )}
@@ -779,7 +769,7 @@ export const AcquisitionsPage = () => {
   const [highestPurchasePrice, setHighestPurchasePrice] = useState(0);
   const [highestFreightCost, setHighestFreightCost] = useState(0);
   const [itemsCache, setItemsCache] = useState<ItemsCache>({});
-  const [expandedRowKeys, setExpandedRowKeys] = useState<Array<string | number>>([]);
+  const [selectedAcquisition, setSelectedAcquisition] = useState<Acquisition | null>(null);
 
   // Request states
   const [isLoading, setIsLoading] = useState(true);
@@ -920,8 +910,24 @@ export const AcquisitionsPage = () => {
       }
 
       return column;
-    })
+    }),
+    {
+      id: "items",
+      header: "Items",
+      align: "right",
+      width: "110px",
+      sortable: false,
+      cell: (acquisition) => (
+        <Button variant="outline" onClick={() => setSelectedAcquisition(acquisition)}>
+          Items
+        </Button>
+      ),
+    },
   ];
+
+  const panelTitle = selectedAcquisition
+    ? `${selectedAcquisition.supplier_name} · ${formatDate(selectedAcquisition.purchase_date)}`
+    : "Items";
 
   return (
     <>
@@ -936,7 +942,22 @@ export const AcquisitionsPage = () => {
           </DialogBody>
         </Dialog>
       )}
-      <div className="rounded-lg bg-surface p-4">
+      <SidePanel
+        open={selectedAcquisition !== null}
+        onClose={() => setSelectedAcquisition(null)}
+        title={panelTitle}
+      >
+        {selectedAcquisition ? (
+          <AcquisitionItemsPanel
+            acquisitionId={selectedAcquisition.id}
+            cache={itemsCache}
+            onCacheUpdate={updateItemsCache}
+            onItemsSaved={replaceCachedItems}
+            onItemCreated={appendCachedItem}
+          />
+        ) : null}
+      </SidePanel>
+      <div className="rounded-lg bg-surface">
         <Table
           caption="Acquisitions"
           columns={tableColumns}
@@ -945,17 +966,8 @@ export const AcquisitionsPage = () => {
           rows={data}
           sort={sort}
           filters={filters}
-          expandedRowKeys={expandedRowKeys}
-          onExpandedRowKeysChange={setExpandedRowKeys}
-          renderExpandedRow={(acquisition) => (
-            <AcquisitionItemsPanel
-              acquisitionId={acquisition.id}
-              cache={itemsCache}
-              onCacheUpdate={updateItemsCache}
-              onItemsSaved={replaceCachedItems}
-              onItemCreated={appendCachedItem}
-            />
-          )}
+          framed={false}
+          className="p-3"
           onSort={({ columnId, order }) => {
             setSort({ columnId, order });
             setPage(1);

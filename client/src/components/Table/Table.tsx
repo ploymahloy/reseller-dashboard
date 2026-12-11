@@ -4,7 +4,7 @@ import { SortOrder } from '@server/shared/schema'
 import { cx } from '@/utils/cx'
 import { Button } from '@/components/Button'
 import { Dialog, DialogBody, DialogClose, DialogDescription, DialogTitle } from '@/components/Dialog'
-import { FilterIcon, Icon, SortIcon } from '@/components/Icon'
+import { CloseIcon, FilterIcon, Icon, SortIcon } from '@/components/Icon'
 import { Range, type RangeValue } from '@/components/Range'
 import { Select } from '@/components/Select'
 import { TextField } from '@/components/TextField'
@@ -48,6 +48,9 @@ export type TableProps<Row> = {
   renderExpandedRow?: (row: Row) => ReactNode
   expandedRowKeys?: Array<string | number>
   onExpandedRowKeysChange?: (keys: Array<string | number>) => void
+  /** When false, omit the rounded surface shell (for nesting inside another workspace). */
+  framed?: boolean
+  className?: string
 }
 
 type TableLayout = 'stacked' | 'table'
@@ -58,8 +61,8 @@ const isInteractiveTarget = (target: EventTarget | null): boolean => {
 }
 
 const DEFAULT_COLUMN_WIDTH = 120
-/** Horizontal padding on the table shell (`p-4` → 1rem each side). */
-const TABLE_PADDING_X = 32
+/** Horizontal padding on the table shell (`p-3` → 0.75rem each side). */
+const TABLE_PADDING_X = 24
 
 const sortOptionValue = (columnId: string, order: SortOrder): string => `${columnId}:${order}`
 
@@ -84,6 +87,19 @@ const rangeValue = (value: string, min: number, max: number): RangeValue => {
   return [Number.isFinite(low) ? low : min, Number.isFinite(high) ? high : max]
 }
 
+const formatFilterDisplay = (column: Column<unknown>, value: string): string => {
+  const filter = column.filter
+  if (!filter) return value
+  if (filter.type === 'range') {
+    const [low, high] = value.split(',')
+    return `${low ?? ''}–${high ?? ''}`
+  }
+  if (filter.type === 'select') {
+    return filter.options.find((option) => option.value === value)?.label ?? value
+  }
+  return value
+}
+
 const ariaSortFor = (columnId: string, sort: TableSort | undefined): 'ascending' | 'descending' | 'none' => {
   if (sort?.columnId !== columnId) return 'none'
   return sort.order === 'asc' ? 'ascending' : 'descending'
@@ -98,6 +114,10 @@ const parseColumnWidth = (width: string | undefined): number => {
 const requiredTableWidth = (columns: Array<{ width?: string }>): number =>
   columns.reduce((sum, column) => sum + parseColumnWidth(column.width), 0) + TABLE_PADDING_X
 
+const chipClass = cx(
+  'inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-canvas px-2 py-1 font-sans text-caption text-fg',
+)
+
 export const Table = <Row,>({
   columns,
   rows,
@@ -111,6 +131,8 @@ export const Table = <Row,>({
   renderExpandedRow,
   expandedRowKeys,
   onExpandedRowKeysChange,
+  framed = true,
+  className,
 }: TableProps<Row>) => {
   const captionId = useId()
   const sortId = useId()
@@ -121,9 +143,14 @@ export const Table = <Row,>({
   const [uncontrolledExpandedKeys, setUncontrolledExpandedKeys] = useState<Array<string | number>>([])
   const filterColumns = columns.filter((column) => column.filter)
   const sortedColumn = columns.find((column) => column.id === sort?.columnId)
-  const sortStatus = sort
-    ? `Sorted by ${columnLabel(sortedColumn?.header ?? sort.columnId, sort.columnId)}, ${sort.order === 'asc' ? 'ascending' : 'descending'}`
+  const sortLabel = sort
+    ? columnLabel(sortedColumn?.header ?? sort.columnId, sort.columnId)
     : ''
+  const sortStatus = sort
+    ? `Sorted by ${sortLabel}, ${sort.order === 'asc' ? 'ascending' : 'descending'}`
+    : ''
+  const activeFilters = filters.filter((filter) => filter.value.trim() !== '')
+  const showViewStrip = activeFilters.length > 0 || sort !== undefined
   const expandable = renderExpandedRow !== undefined
   const requiredWidth = requiredTableWidth(columns)
   const currentExpandedKeys = expandedRowKeys ?? uncontrolledExpandedKeys
@@ -172,25 +199,26 @@ export const Table = <Row,>({
       ref={rootRef}
       data-layout={layout}
       className={cx(
-        'group @container w-full min-w-0 max-w-full overflow-x-hidden rounded-lg bg-surface p-4',
+        'group @container w-full min-w-0 max-w-full overflow-x-hidden',
+        framed && 'rounded-lg bg-surface p-3',
+        className,
       )}
     >
       <div className="flex flex-col sm:gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1
           id={captionId}
-          className="m-0 py-3 text-center text-heading sm:text-left group-data-[layout=table]:px-4"
+          className="m-0 py-3 text-center text-heading sm:text-left group-data-[layout=table]:px-3"
         >
           {caption}
         </h1>
         <div className="flex w-full items-center gap-2 sm:w-auto sm:justify-end">
           {filterColumns.length > 0 ? (
             <>
-              {/* Filter */}
               <Button
                 variant="outline"
                 className="h-9 min-w-0 flex-1 px-0! sm:size-9 sm:flex-none"
                 aria-label="Filter"
-                aria-pressed={filters.some((filter) => filter.value.trim() !== '')}
+                aria-pressed={activeFilters.length > 0}
                 onClick={() => setFilterDialogOpen(true)}
               >
                 <Icon className="size-6 md:size-7">
@@ -281,7 +309,6 @@ export const Table = <Row,>({
                 ))
               })}
             </select>
-            {/* Sort */}
             <Button
               variant="outline"
               tabIndex={-1}
@@ -300,6 +327,42 @@ export const Table = <Row,>({
           </div>
         </div>
       </div>
+      {showViewStrip ? (
+        <div className="mb-2 flex flex-wrap items-center gap-2 group-data-[layout=table]:px-3" aria-label="Active view">
+          {activeFilters.map((filter) => {
+            const column = columns.find((entry) => entry.id === filter.columnId)
+            const label = columnLabel(column?.header ?? filter.columnId, filter.columnId)
+            const display = column
+              ? formatFilterDisplay(column as Column<unknown>, filter.value)
+              : filter.value
+            return (
+              <span key={filter.columnId} className={chipClass}>
+                <span className="min-w-0 truncate">
+                  <span className="text-fg-muted">{label}: </span>
+                  {display}
+                </span>
+                <button
+                  type="button"
+                  className={cx('inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-fg-muted hover:bg-neutral-100 hover:text-fg dark:hover:bg-neutral-800', focusRing)}
+                  aria-label={`Clear ${label} filter`}
+                  onClick={() => onFilter({ columnId: filter.columnId, value: '' })}
+                >
+                  <Icon size="sm">
+                    <CloseIcon />
+                  </Icon>
+                </button>
+              </span>
+            )
+          })}
+          {sort ? (
+            <span className={chipClass}>
+              <span className="min-w-0 truncate">
+                Sorted by {sortLabel} {sort.order === 'asc' ? 'ascending' : 'descending'}
+              </span>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       <p className="sr-only" aria-live="polite">
         {sortStatus}
       </p>
@@ -326,7 +389,7 @@ export const Table = <Row,>({
                   role="columnheader"
                   scope="col"
                   aria-sort={column.sortable === false ? undefined : ariaSortFor(column.id, sort)}
-                  className={cx('px-4 py-3', alignRight ? 'text-right tabular-nums' : column.align === 'center' ? 'text-center' : 'text-left')}
+                  className={cx('px-3 py-3', alignRight ? 'text-right tabular-nums' : column.align === 'center' ? 'text-center' : 'text-left')}
                 >
                   <span className={column.align === 'center' ? 'text-center' : 'text-left'}>{column.header}</span>
                 </th>
@@ -342,7 +405,7 @@ export const Table = <Row,>({
                 colSpan={columns.length}
                 aria-colspan={columns.length}
                 aria-live="polite"
-                className="block px-0 py-6 text-center text-fg-muted group-data-[layout=table]:table-cell group-data-[layout=table]:px-4"
+                className="block px-0 py-6 text-center text-fg-muted group-data-[layout=table]:table-cell group-data-[layout=table]:px-3"
               >
                 <span className="mx-auto flex h-lh w-fit max-w-full items-center justify-center">{empty}</span>
               </td>
@@ -377,7 +440,7 @@ export const Table = <Row,>({
                         role="cell"
                         className={cx(
                           'flex min-w-0 items-baseline justify-between gap-3 py-2',
-                          'group-data-[layout=table]:table-cell group-data-[layout=table]:px-4 group-data-[layout=table]:py-3',
+                          'group-data-[layout=table]:table-cell group-data-[layout=table]:px-3 group-data-[layout=table]:py-3',
                           column.align === 'right'
                             ? 'group-data-[layout=table]:text-right group-data-[layout=table]:tabular-nums'
                             : column.align === 'center'
@@ -413,7 +476,7 @@ export const Table = <Row,>({
                         role="cell"
                         colSpan={columns.length}
                         aria-colspan={columns.length}
-                        className="block min-w-0 max-w-full overflow-hidden px-0 py-3 group-data-[layout=table]:table-cell group-data-[layout=table]:px-4"
+                        className="block min-w-0 max-w-full overflow-hidden px-0 py-3 group-data-[layout=table]:table-cell group-data-[layout=table]:px-3"
                       >
                         {renderExpandedRow(row)}
                       </td>

@@ -53,14 +53,14 @@ const dataColumns: Array<Column<Item>> = [
     align: "right",
     width: "120px",
     filter: { type: "range", min: 0, max: 0, step: 0.01 },
-    cell: (item) => (item.list_price === null ? "—" : formatCost(item.list_price)),
+    cell: (item) => (item.list_price === null ? "N/A" : formatCost(item.list_price)),
   },
   {
     id: "listing_url",
     header: "Listing",
     width: "180px",
     filter: { type: "text" },
-    cell: (item) => item.listing_url === "" ? "—" : (
+    cell: (item) => item.listing_url === "" ? "N/A" : (
       <a href={item.listing_url} target="_blank" rel="noopener noreferrer" className={cx("block max-w-44 truncate text-brand-fg underline", focusRing)}>
         {item.listing_url}
       </a>
@@ -222,7 +222,7 @@ export const ListingsPage = () => {
           }}
         />
       )}
-      <div className="rounded-lg bg-surface p-4">
+      <div className="rounded-lg bg-surface p-3">
         <Tabs
           label="Listings"
           value={tab}
@@ -254,6 +254,7 @@ export const ListingsPage = () => {
               rows={data}
               sort={sort}
               filters={filters}
+              framed={false}
               onSort={({ columnId, order }) => {
                 setSort({ columnId, order });
                 setPage(1);

@@ -4,13 +4,14 @@ import { Navbar } from "./layout";
 import { AcquisitionsPage } from "./pages/AcquisitionsPage";
 import { ListingsPage } from "./pages/ListingsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { UploadPage } from "./pages/UploadPage";
 
 const AppLayout = () => {
   return (
     <ToastProvider>
       <div className="flex min-h-svh w-full min-w-0 flex-col">
         <Navbar />
-        <main className="flex min-w-0 flex-1 flex-col bg-neutral-200 p-4 sm:p-8 lg:p-12">
+        <main className="flex min-w-0 flex-1 flex-col bg-neutral-200 p-3 sm:p-4">
           <Outlet />
         </main>
       </div>
@@ -25,6 +26,7 @@ const App = () => {
         <Route index element={<Navigate to="/acquisitions" replace />} />
         <Route path="acquisitions" element={<AcquisitionsPage />} />
         <Route path="listings" element={<ListingsPage />} />
+        <Route path="upload" element={<UploadPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

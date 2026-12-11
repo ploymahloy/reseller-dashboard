@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ThemePanels } from '@/tokens/ThemePanels'
-import { Table, type Column, type TableProps, type TableSort } from './Table'
+import { Table, type Column, type TableFilter, type TableProps, type TableSort } from './Table'
 
 type SampleRow = {
   id: string
@@ -19,12 +19,13 @@ const sampleRows: SampleRow[] = [
 const formatCost = (cost: number) => `$${cost.toFixed(2)}`
 
 const columns: Array<Column<SampleRow>> = [
-  { id: 'name', header: 'Name', cell: (row) => row.name },
-  { id: 'sku', header: 'SKU', cell: (row) => row.sku },
+  { id: 'name', header: 'Name', filter: { type: 'text' }, cell: (row) => row.name },
+  { id: 'sku', header: 'SKU', filter: { type: 'text' }, cell: (row) => row.sku },
   {
     id: 'cost',
     header: 'Cost',
     align: 'right',
+    filter: { type: 'range', min: 0, max: 100, step: 1 },
     cell: (row) => formatCost(row.cost),
   },
 ]
@@ -93,6 +94,38 @@ export const Sorted: Story = {
     sort: { columnId: 'cost', order: 'desc' },
     onSort: () => {},
   },
+}
+
+const FilteredAndSortedTable = () => {
+  const [sort, setSort] = useState<TableSort | undefined>({ columnId: 'cost', order: 'desc' })
+  const [filters, setFilters] = useState<TableFilter[]>([
+    { columnId: 'name', value: 'camera' },
+    { columnId: 'cost', value: '10,90' },
+  ])
+  const rows = sort?.columnId === 'cost' ? [...sampleRows].sort(byCost(sort.order)) : sampleRows
+
+  return (
+    <CatalogTable
+      caption="Catalog"
+      columns={columns}
+      rows={rows}
+      getRowKey={(row) => row.id}
+      sort={sort}
+      filters={filters}
+      onSort={setSort}
+      onFilter={(next) => {
+        setFilters((current) => {
+          const rest = current.filter((entry) => entry.columnId !== next.columnId)
+          if (next.value.trim() === '') return rest
+          return [...rest, next]
+        })
+      }}
+    />
+  )
+}
+
+export const FilteredAndSorted: Story = {
+  render: () => <FilteredAndSortedTable />,
 }
 
 const ExpandableTable = () => {
