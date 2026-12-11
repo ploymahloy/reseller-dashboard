@@ -11,7 +11,7 @@ const AppLayout = () => {
     <ToastProvider>
       <div className="flex min-h-svh w-full min-w-0 flex-col">
         <Navbar />
-        <main className="flex min-w-0 flex-1 flex-col bg-neutral-200 p-3 sm:p-4">
+        <main className="flex min-w-0 flex-1 flex-col bg-canvas p-3 sm:p-4">
           <Outlet />
         </main>
       </div>

@@ -2,6 +2,7 @@ import type { JSX, ReactNode } from "react";
 import { NavLink, useMatch, useNavigate } from "react-router";
 
 import { Button, Icon, NavItem, PlusIcon, TopBar } from "@/components";
+import { ThemeToggle } from "./ThemeToggle";
 
 type RoutedNavItemProps = {
     to: string
@@ -22,15 +23,18 @@ const RoutedNavItem = ({ to, end = false, children }: RoutedNavItemProps) => {
 export const Navbar = () => {
     const navigate = useNavigate();
 
-    const actionButton: JSX.Element = (
-        <Button onClick={() => navigate("/upload")}>
-            <Icon><PlusIcon /></Icon>
-            Upload
-        </Button>
+    const actions: JSX.Element = (
+        <>
+            <ThemeToggle />
+            <Button onClick={() => navigate("/upload")}>
+                <Icon><PlusIcon /></Icon>
+                Upload
+            </Button>
+        </>
     )
 
     return (
-        <TopBar wordmark="Reseller Dashboard" label="Primary" actions={actionButton}>
+        <TopBar wordmark="Reseller Dashboard" label="Primary" actions={actions}>
             <RoutedNavItem to="/acquisitions">Acquisitions</RoutedNavItem>
             <RoutedNavItem to="/listings">Listings</RoutedNavItem>
         </TopBar>
