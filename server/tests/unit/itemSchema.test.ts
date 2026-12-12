@@ -16,6 +16,8 @@ describe('item schemas', () => {
     expect(parsedSort.data.sort).toBe('allocated_cost');
     expect(parsedSort.data.order).toBe('desc');
     expect(ItemListQuerySchema.safeParse({ sort: 'created_at', order: 'asc' }).success).toBe(true);
+    expect(ItemListQuerySchema.safeParse({ sort: 'date_listed', order: 'asc' }).success).toBe(true);
+    expect(ItemListQuerySchema.safeParse({ sort: 'date_listed', order: 'desc' }).success).toBe(true);
     expect(ItemListQuerySchema.safeParse({ order: 'sideways' }).success).toBe(false);
   });
 

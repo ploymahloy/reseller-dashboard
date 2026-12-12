@@ -140,6 +140,16 @@ const sortItems = (query: typeof db.orm.public.Item, sort: ItemListQuery['sort']
       return query
         .orderBy((item) => direction(item.acquisition_id, order))
         .orderBy((item) => direction(item.id, order));
+    case 'date_listed':
+      return query
+        .orderBy((item, { fns }) => {
+          const listedAt = fns.raw`(SELECT MIN(listing.created_at) FROM listing WHERE listing.item_id = ${item.id})`
+            .returns({ codecId: 'pg/timestamptz-date@1', nullable: true });
+          return order === 'desc'
+            ? listedAt.desc({ nulls: 'last' })
+            : listedAt.asc({ nulls: 'last' });
+        })
+        .orderBy((item) => direction(item.id, order));
     default:
       return query
         .orderBy((item) => direction(item.id, order))

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { emptyListingCopy } from "./listingColumns";
+import { emptyListingCopy, listingColumnsWithFilters } from "./listingColumns";
 
 describe("emptyListingCopy", () => {
   it("uses filter copy when filters are active", () => {
@@ -14,5 +14,15 @@ describe("emptyListingCopy", () => {
 
   it("uses listed copy for listed items", () => {
     expect(emptyListingCopy("listed", false)).toBe("No listed items");
+  });
+});
+
+describe("listingColumnsWithFilters", () => {
+  it("adds Date Listed as a sort-only column", () => {
+    const columns = listingColumnsWithFilters(0, 0, []);
+    const dateListed = columns.find((column) => column.id === "date_listed");
+    expect(dateListed?.header).toBe("Date Listed");
+    expect(dateListed?.sortable).toBe(true);
+    expect(dateListed?.filter).toBeUndefined();
   });
 });

@@ -278,4 +278,109 @@ const listed = (await getItems(baseUrl)).items;
       });
     });
   });
+
+  it('sorts listed items by earliest listing date over HTTP', async () => {
+    const stamp = uniqueStamp();
+    const supplier = `Date Listed ${stamp}`;
+    const skuEarly = `sku-early-${stamp}`;
+    const skuMid = `sku-mid-${stamp}`;
+    const skuLate = `sku-late-${stamp}`;
+    const skuBare = `sku-bare-date-${stamp}`;
+    const app = createTestApp();
+
+    await withTestServer(app, async (baseUrl) => {
+      await withRollback(async (tx) => {
+        expect((await apiRequest(baseUrl, 'POST', '/suppliers', { name: supplier })).status).toBe(201);
+        const acquisitionRes = await apiRequest(baseUrl, 'POST', '/acquisitions', {
+          supplier_name: supplier,
+          purchase_date: '2026-11-20T15:00:00.000Z',
+          purchase_price: 12,
+          freight_cost: 0,
+          notes: `date-listed-${stamp}`
+        });
+        expect(acquisitionRes.status).toBe(201);
+        const acquisition = acquisitionRes.json as { id: number };
+
+        const createListed = (name: string, sku: string) => tx.orm.public.Item.create({
+          acquisition_id: acquisition.id,
+          name,
+          sku,
+          condition: 'new',
+          allocated_cost: '4.00',
+          list_price: '10.00',
+          status: 'listed'
+        });
+
+        const early = await createListed('Cross listed first', skuEarly);
+        const mid = await createListed('Listed second', skuMid);
+        const late = await createListed('Listed third', skuLate);
+        const bare = await createListed('No listing date', skuBare);
+
+        const earlyEbay = await tx.orm.public.Listing.create({
+          item_id: early.id,
+          platform: 'ebay',
+          status: 'active',
+          price: '10.00',
+          url: `https://www.ebay.com/itm/${stamp}-early`
+        });
+        const earlyPosh = await tx.orm.public.Listing.create({
+          item_id: early.id,
+          platform: 'poshmark',
+          status: 'active',
+          price: '11.00',
+          url: `https://poshmark.com/listing/${stamp}-early`
+        });
+        const midListing = await tx.orm.public.Listing.create({
+          item_id: mid.id,
+          platform: 'ebay',
+          status: 'active',
+          price: '10.00',
+          url: `https://www.ebay.com/itm/${stamp}-mid`
+        });
+        const lateListing = await tx.orm.public.Listing.create({
+          item_id: late.id,
+          platform: 'ebay',
+          status: 'active',
+          price: '10.00',
+          url: `https://www.ebay.com/itm/${stamp}-late`
+        });
+
+        expect((await tx.orm.public.Listing.where({ id: earlyEbay.id }).update({
+          created_at: new Date('2026-01-01T12:00:00.000Z')
+        }))?.id).toBe(earlyEbay.id);
+        expect((await tx.orm.public.Listing.where({ id: earlyPosh.id }).update({
+          created_at: new Date('2026-01-04T12:00:00.000Z')
+        }))?.id).toBe(earlyPosh.id);
+        expect((await tx.orm.public.Listing.where({ id: midListing.id }).update({
+          created_at: new Date('2026-01-02T12:00:00.000Z')
+        }))?.id).toBe(midListing.id);
+        expect((await tx.orm.public.Listing.where({ id: lateListing.id }).update({
+          created_at: new Date('2026-01-03T12:00:00.000Z')
+        }))?.id).toBe(lateListing.id);
+
+        const dated = {
+          acquisition_id: acquisition.id,
+          status: 'listed',
+          sort: 'date_listed'
+        };
+
+        const byDateAsc = (await getItems(baseUrl, { ...dated, order: 'asc' })).items;
+        expect(byDateAsc.map((item) => item.sku)).toEqual([skuEarly, skuMid, skuLate, skuBare]);
+
+        const byDateDesc = (await getItems(baseUrl, { ...dated, order: 'desc' })).items;
+        expect(byDateDesc.map((item) => item.sku)).toEqual([skuLate, skuMid, skuEarly, skuBare]);
+
+        const firstAsc = await getItems(baseUrl, { ...dated, order: 'asc', page: 1, page_size: 1 });
+        expect(firstAsc.total_items).toBe(4);
+        expect(firstAsc.items).toHaveLength(1);
+        expect(firstAsc.items[0]?.sku).toBe(skuEarly);
+
+        const firstDesc = await getItems(baseUrl, { ...dated, order: 'desc', page: 1, page_size: 1 });
+        expect(firstDesc.items[0]?.sku).toBe(skuLate);
+
+        const secondAsc = await getItems(baseUrl, { ...dated, order: 'asc', page: 2, page_size: 1 });
+        expect(secondAsc.items[0]?.sku).toBe(skuMid);
+      });
+    });
+  });
 });

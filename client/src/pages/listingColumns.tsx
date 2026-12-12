@@ -71,8 +71,8 @@ export const listingColumnsWithFilters = (
   highestAllocatedCost: number,
   highestListPrice: number,
   availableConditions: Array<Partial<ItemCondition>>,
-): Array<Column<Item>> =>
-  dataColumns.map((column) => {
+): Array<Column<Item>> => [
+  ...dataColumns.map((column) => {
     if (column.id === "allocated_cost" && column.filter?.type === "range") {
       return { ...column, filter: { ...column.filter, max: highestAllocatedCost } };
     }
@@ -92,4 +92,11 @@ export const listingColumnsWithFilters = (
       };
     }
     return column;
-  });
+  }),
+  {
+    id: "date_listed",
+    header: "Date Listed",
+    sortable: true,
+    cell: () => null,
+  },
+];

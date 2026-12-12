@@ -154,7 +154,7 @@ export const ItemFilterSchema = z.object({
 
 export type ItemFilter = z.infer<typeof ItemFilterSchema>;
 
-export const ItemSortField = ItemSchema.keyof();
+export const ItemSortField = z.union([ItemSchema.keyof(), z.literal('date_listed')]);
 export type ItemSortField = z.infer<typeof ItemSortField>;
 
 export const ItemListQuerySchema = ItemFilterSchema.extend({
