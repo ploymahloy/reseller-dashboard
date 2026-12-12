@@ -1027,16 +1027,7 @@ export const AcquisitionsPage = () => {
       }
 
       return column;
-    }),
-    {
-      id: "items",
-      header: "Items",
-      align: "right",
-      width: "110px",
-      sortable: false,
-      stack: "action",
-      cell: () => null
-    },
+    })
   ];
 
   const panelTitle = selectedAcquisition
