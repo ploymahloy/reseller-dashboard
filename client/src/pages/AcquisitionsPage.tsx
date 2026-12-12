@@ -383,6 +383,7 @@ const AcquisitionItemsPanel = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [addDraft, setAddDraft] = useState<ItemDraft>(emptyCreateDraft);
+  const [addAttempted, setAddAttempted] = useState(false);
   const [addSaving, setAddSaving] = useState(false);
 
   useEffect(() => {
@@ -439,11 +440,9 @@ const AcquisitionItemsPanel = ({
   );
 
   const addDraftErrors = useMemo(
-    () => (adding ? validateDraft(addDraft) : {}),
-    [adding, addDraft],
+    () => (adding && addAttempted ? validateDraft(addDraft) : {}),
+    [adding, addAttempted, addDraft],
   );
-
-  const hasAddDraftErrors = Object.keys(addDraftErrors).length > 0;
 
   const startEdit = () => {
     setDrafts(Object.fromEntries(items.map((item) => [item.id, toDraft(item)])));
@@ -459,11 +458,13 @@ const AcquisitionItemsPanel = ({
 
   const startAdd = () => {
     setAddDraft(emptyCreateDraft());
+    setAddAttempted(false);
     setAdding(true);
   };
 
   const cancelAdd = () => {
     setAdding(false);
+    setAddAttempted(false);
     setAddDraft(emptyCreateDraft());
   };
 
@@ -516,7 +517,9 @@ const AcquisitionItemsPanel = ({
   };
 
   const saveAdd = () => {
-    if (hasAddDraftErrors) return;
+    setAddAttempted(true);
+    const errors = validateDraft(addDraft);
+    if (Object.keys(errors).length > 0) return;
 
     const body = draftToCreateBody(acquisitionId, addDraft);
     if (!body) return;
@@ -530,6 +533,7 @@ const AcquisitionItemsPanel = ({
       }
       onItemCreated(acquisitionId, result.data);
       setAdding(false);
+      setAddAttempted(false);
       setAddDraft(emptyCreateDraft());
       showToast({
         variant: "success",
@@ -754,7 +758,7 @@ const AcquisitionItemsPanel = ({
         {adding ? (
           <>
             <Button variant="ghost" onClick={cancelAdd} disabled={addSaving}>Cancel</Button>
-            <Button onClick={saveAdd} loading={addSaving} disabled={addSaving || hasAddDraftErrors}>
+            <Button onClick={saveAdd} loading={addSaving} disabled={addSaving}>
               Save item
             </Button>
           </>
