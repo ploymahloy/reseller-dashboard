@@ -15,6 +15,16 @@ export type ColumnFilter =
   | { type: 'select'; options: ReadonlyArray<{ value: string; label: string }> }
   | { type: 'text' }
 
+/** How a column appears when the table is in stacked (narrow) layout. */
+export type ColumnStack =
+  | 'field' // default label / value pair
+  | 'title' // primary heading
+  | 'aside' // sits beside the title (e.g. date)
+  | 'badge' // compact id near the title
+  | 'meta' // joined on a second line
+  | 'detail' // third line; hidden when the cell is empty
+  | 'action' // action cluster; omitted from the width threshold
+
 export type Column<Row> = {
   id: string
   header: ReactNode
@@ -23,6 +33,15 @@ export type Column<Row> = {
   width?: string
   filter?: ColumnFilter
   sortable?: boolean
+  /** Stacked layout role. Defaults to `field`. */
+  stack?: ColumnStack
+  /** Optional stacked-only cell content (falls back to `cell`). */
+  stackCell?: (row: Row) => ReactNode
+  /**
+   * When false, omit from the ResizeObserver width threshold that flips stacked → table.
+   * Defaults to false for `stack: 'action'`, otherwise true.
+   */
+  countsTowardWidth?: boolean
 }
 
 export type TableSort = {
@@ -48,6 +67,8 @@ export type TableProps<Row> = {
   renderExpandedRow?: (row: Row) => ReactNode
   expandedRowKeys?: Array<string | number>
   onExpandedRowKeysChange?: (keys: Array<string | number>) => void
+  /** Activate a row (click / Enter / Space). Ignored for interactive targets. */
+  onRowActivate?: (row: Row) => void
   /** When false, omit the rounded surface shell (for nesting inside another workspace). */
   framed?: boolean
   className?: string
@@ -58,6 +79,24 @@ type TableLayout = 'stacked' | 'table'
 const isInteractiveTarget = (target: EventTarget | null): boolean => {
   if (!(target instanceof Element)) return false
   return Boolean(target.closest('a, button, input, select, textarea, label, [role="button"]'))
+}
+
+const isEmptyNode = (node: ReactNode): boolean => {
+  if (node == null || node === false || node === true) return true
+  if (typeof node === 'string') return node.trim() === ''
+  if (typeof node === 'number') return false
+  if (Array.isArray(node)) return node.every(isEmptyNode)
+  return false
+}
+
+const stackRole = <Row,>(column: Column<Row>): ColumnStack => column.stack ?? 'field'
+
+const stackContent = <Row,>(column: Column<Row>, row: Row): ReactNode =>
+  column.stackCell ? column.stackCell(row) : column.cell(row)
+
+const columnCountsTowardWidth = <Row,>(column: Column<Row>): boolean => {
+  if (column.countsTowardWidth !== undefined) return column.countsTowardWidth
+  return stackRole(column) !== 'action'
 }
 
 const DEFAULT_COLUMN_WIDTH = 120
@@ -111,12 +150,114 @@ const parseColumnWidth = (width: string | undefined): number => {
   return Number.isFinite(parsed) ? parsed : DEFAULT_COLUMN_WIDTH
 }
 
-const requiredTableWidth = (columns: Array<{ width?: string }>): number =>
-  columns.reduce((sum, column) => sum + parseColumnWidth(column.width), 0) + TABLE_PADDING_X
+const requiredTableWidth = <Row,>(columns: Array<Column<Row>>): number =>
+  columns
+    .filter(columnCountsTowardWidth)
+    .reduce((sum, column) => sum + parseColumnWidth(column.width), 0) + TABLE_PADDING_X
 
 const chipClass = cx(
   'inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-canvas px-2 py-1 font-sans text-caption text-fg',
 )
+
+/** Apply on cells — `tr` backgrounds/cursors are unreliable in table layout. */
+const rowHoverCellClass = cx(
+  'cursor-pointer',
+  'group-hover/row:bg-neutral-50 group-active/row:bg-neutral-100 dark:group-hover/row:bg-neutral-800 dark:group-active/row:bg-neutral-700',
+)
+
+const StackedCard = <Row,>({
+  columns,
+  row,
+}: {
+  columns: Array<Column<Row>>
+  row: Row
+}) => {
+  const byRole = (role: ColumnStack) => columns.filter((column) => stackRole(column) === role)
+  const titleColumns = byRole('title')
+  const asideColumns = byRole('aside')
+  const badgeColumns = byRole('badge')
+  const metaColumns = byRole('meta')
+  const detailColumns = byRole('detail')
+  const actionColumns = byRole('action')
+  const fieldColumns = byRole('field')
+
+  const metaParts = metaColumns
+    .map((column) => ({ column, content: stackContent(column, row) }))
+    .filter((entry) => !isEmptyNode(entry.content))
+  const detailParts = detailColumns
+    .map((column) => ({ column, content: stackContent(column, row) }))
+    .filter((entry) => !isEmptyNode(entry.content))
+  const actionParts = actionColumns
+    .map((column) => ({ column, content: stackContent(column, row) }))
+    .filter((entry) => !isEmptyNode(entry.content))
+
+  return (
+    <div className="grid gap-1.5 px-1 py-2 group-data-[layout=table]:hidden">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            {badgeColumns.map((column) => (
+              <span key={column.id} className="shrink-0 font-mono text-caption text-fg-muted">
+                #{stackContent(column, row)}
+              </span>
+            ))}
+            {titleColumns.map((column) => (
+              <span key={column.id} className="min-w-0 text-body font-medium text-fg wrap-break-word">
+                {stackContent(column, row)}
+              </span>
+            ))}
+            {asideColumns.map((column) => (
+              <span key={column.id} className="shrink-0 text-caption text-fg-muted">
+                {stackContent(column, row)}
+              </span>
+            ))}
+          </div>
+        </div>
+        {actionParts.length > 0 ? (
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            {actionParts.map(({ column, content }) => (
+              <span key={column.id} className="inline-flex items-center">
+                {content}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      {metaParts.length > 0 ? (
+        <p className="m-0 text-body-sm text-fg tabular-nums">
+          {metaParts.map((entry, index) => (
+            <Fragment key={entry.column.id}>
+              {index > 0 ? <span className="text-fg-muted"> · </span> : null}
+              <span>{entry.content}</span>
+            </Fragment>
+          ))}
+        </p>
+      ) : null}
+      {detailParts.map(({ column, content }) => (
+        <p key={column.id} className="m-0 truncate text-caption text-fg-muted">
+          {content}
+        </p>
+      ))}
+      {fieldColumns.map((column) => {
+        const content = stackContent(column, row)
+        if (isEmptyNode(content)) return null
+        return (
+          <div key={column.id} className="flex min-w-0 items-baseline justify-between gap-3">
+            <span className="min-w-0 text-label text-fg-muted wrap-break-word">{column.header}</span>
+            <span
+              className={cx(
+                'min-w-0 wrap-break-word',
+                column.align === 'right' ? 'text-right tabular-nums' : column.align === 'center' ? 'text-center' : 'text-left',
+              )}
+            >
+              {content}
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
 
 export const Table = <Row,>({
   columns,
@@ -131,6 +272,7 @@ export const Table = <Row,>({
   renderExpandedRow,
   expandedRowKeys,
   onExpandedRowKeysChange,
+  onRowActivate,
   framed = true,
   className,
 }: TableProps<Row>) => {
@@ -152,8 +294,13 @@ export const Table = <Row,>({
   const activeFilters = filters.filter((filter) => filter.value.trim() !== '')
   const showViewStrip = activeFilters.length > 0 || sort !== undefined
   const expandable = renderExpandedRow !== undefined
+  const cardStack = columns.some((column) => {
+    const role = stackRole(column)
+    return role === 'title' || role === 'aside' || role === 'badge' || role === 'meta' || role === 'detail'
+  })
   const requiredWidth = requiredTableWidth(columns)
   const currentExpandedKeys = expandedRowKeys ?? uncontrolledExpandedKeys
+  const rowActivatable = expandable || onRowActivate !== undefined
 
   const setExpandedKeys = (keys: Array<string | number>) => {
     if (expandedRowKeys === undefined) setUncontrolledExpandedKeys(keys)
@@ -168,16 +315,23 @@ export const Table = <Row,>({
     )
   }
 
-  const handleExpandableRowClick = (key: string | number, event: MouseEvent<HTMLTableRowElement>) => {
-    if (isInteractiveTarget(event.target)) return
-    toggleExpanded(key)
+  const activateRow = (row: Row, key: string | number) => {
+    if (expandable) toggleExpanded(key)
+    onRowActivate?.(row)
   }
 
-  const handleExpandableRowKeyDown = (key: string | number, event: KeyboardEvent<HTMLTableRowElement>) => {
+  const handleRowClick = (row: Row, key: string | number, event: MouseEvent<HTMLTableRowElement>) => {
+    if (!rowActivatable) return
+    if (isInteractiveTarget(event.target)) return
+    activateRow(row, key)
+  }
+
+  const handleRowKeyDown = (row: Row, key: string | number, event: KeyboardEvent<HTMLTableRowElement>) => {
+    if (!rowActivatable) return
     if (event.target !== event.currentTarget) return
     if (event.key !== 'Enter' && event.key !== ' ') return
     event.preventDefault()
-    toggleExpanded(key)
+    activateRow(row, key)
   }
 
   useEffect(() => {
@@ -204,19 +358,19 @@ export const Table = <Row,>({
         className,
       )}
     >
-      <div className="flex flex-col sm:gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center justify-between gap-3">
         <h1
           id={captionId}
-          className="m-0 py-3 text-center text-heading sm:text-left group-data-[layout=table]:px-3"
+          className="m-0 min-w-0 flex-1 py-2 text-left text-heading group-data-[layout=table]:px-3"
         >
           {caption}
         </h1>
-        <div className="flex w-full items-center gap-2 sm:w-auto sm:justify-end">
+        <div className="flex shrink-0 items-center gap-2">
           {filterColumns.length > 0 ? (
             <>
               <Button
                 variant="outline"
-                className="h-9 min-w-0 flex-1 px-0! sm:size-9 sm:flex-none"
+                className="size-9 px-0!"
                 aria-label="Filter"
                 aria-pressed={activeFilters.length > 0}
                 onClick={() => setFilterDialogOpen(true)}
@@ -286,7 +440,7 @@ export const Table = <Row,>({
           ) : (
             null
           )}
-          <div className="relative h-9 min-w-0 flex-1 sm:size-9 sm:flex-none">
+          <div className="relative size-9">
             <select
               id={sortId}
               aria-label="Sort"
@@ -314,7 +468,7 @@ export const Table = <Row,>({
               tabIndex={-1}
               aria-hidden
               className={cx(
-                'pointer-events-none h-9 w-full px-0! sm:size-9',
+                'pointer-events-none size-9 px-0!',
                 'peer-hover:bg-neutral-100 peer-active:bg-neutral-200',
                 'dark:peer-hover:bg-neutral-800 dark:peer-active:bg-neutral-700',
                 'peer-focus-visible:border-focus peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-canvas',
@@ -420,51 +574,81 @@ export const Table = <Row,>({
                 <Fragment key={rowKey}>
                   <tr
                     role="row"
-                    tabIndex={expandable ? 0 : undefined}
+                    tabIndex={rowActivatable ? 0 : undefined}
                     aria-expanded={expandable ? expanded : undefined}
                     aria-controls={expandable && expanded ? expandedContentId : undefined}
-                    onClick={expandable ? (event) => handleExpandableRowClick(rowKey, event) : undefined}
-                    onKeyDown={expandable ? (event) => handleExpandableRowKeyDown(rowKey, event) : undefined}
+                    onClick={rowActivatable ? (event) => handleRowClick(row, rowKey, event) : undefined}
+                    onKeyDown={rowActivatable ? (event) => handleRowKeyDown(row, rowKey, event) : undefined}
                     className={cx(
-                      'block border-b border-border py-1 group-data-[layout=table]:table-row group-data-[layout=table]:py-0',
-                      expandable &&
-                      cx(
-                        'cursor-pointer hover:bg-neutral-50 active:bg-neutral-100 dark:hover:bg-neutral-900 dark:active:bg-neutral-800',
-                        focusRing,
-                      ),
+                      'group/row block border-b border-border py-1 group-data-[layout=table]:table-row group-data-[layout=table]:py-0',
+                      rowActivatable && cx('cursor-pointer', focusRing),
                     )}
                   >
-                    {columns.map((column, columnIndex) => (
-                      <td
-                        key={column.id}
-                        role="cell"
-                        className={cx(
-                          'flex min-w-0 items-baseline justify-between gap-3 py-2',
-                          'group-data-[layout=table]:table-cell group-data-[layout=table]:px-3 group-data-[layout=table]:py-3',
-                          column.align === 'right'
-                            ? 'group-data-[layout=table]:text-right group-data-[layout=table]:tabular-nums'
-                            : column.align === 'center'
-                              ? 'group-data-[layout=table]:text-center'
-                              : 'group-data-[layout=table]:text-left',
-                        )}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="min-w-0 text-label text-fg-muted wrap-break-word group-data-[layout=table]:hidden"
-                        >
-                          {column.header}
-                        </span>
-                        <span
+                    {cardStack ? (
+                      <>
+                        <td
+                          role="cell"
+                          colSpan={columns.length}
+                          aria-colspan={columns.length}
                           className={cx(
-                            'min-w-0 wrap-break-word',
-                            expandable && columnIndex === 0 && 'inline-flex items-center gap-2',
-                            column.align === 'right' ? 'text-right tabular-nums' : column.align === 'center' ? 'text-center' : 'text-left',
+                            'block min-w-0 group-data-[layout=table]:hidden',
+                            rowActivatable && rowHoverCellClass,
                           )}
                         >
-                          {column.cell(row)}
-                        </span>
-                      </td>
-                    ))}
+                          <StackedCard columns={columns} row={row} />
+                        </td>
+                        {columns.map((column) => (
+                          <td
+                            key={column.id}
+                            role="cell"
+                            className={cx(
+                              'hidden min-w-0 group-data-[layout=table]:table-cell group-data-[layout=table]:px-3 group-data-[layout=table]:py-3',
+                              rowActivatable && rowHoverCellClass,
+                              column.align === 'right'
+                                ? 'group-data-[layout=table]:text-right group-data-[layout=table]:tabular-nums'
+                                : column.align === 'center'
+                                  ? 'group-data-[layout=table]:text-center'
+                                  : 'group-data-[layout=table]:text-left',
+                            )}
+                          >
+                            <span className="min-w-0 wrap-break-word">{column.cell(row)}</span>
+                          </td>
+                        ))}
+                      </>
+                    ) : (
+                      columns.map((column, columnIndex) => (
+                        <td
+                          key={column.id}
+                          role="cell"
+                          className={cx(
+                            'flex min-w-0 items-baseline justify-between gap-3 py-2',
+                            'group-data-[layout=table]:table-cell group-data-[layout=table]:px-3 group-data-[layout=table]:py-3',
+                            rowActivatable && rowHoverCellClass,
+                            column.align === 'right'
+                              ? 'group-data-[layout=table]:text-right group-data-[layout=table]:tabular-nums'
+                              : column.align === 'center'
+                                ? 'group-data-[layout=table]:text-center'
+                                : 'group-data-[layout=table]:text-left',
+                          )}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="min-w-0 text-label text-fg-muted wrap-break-word group-data-[layout=table]:hidden"
+                          >
+                            {column.header}
+                          </span>
+                          <span
+                            className={cx(
+                              'min-w-0 wrap-break-word',
+                              expandable && columnIndex === 0 && 'inline-flex items-center gap-2',
+                              column.align === 'right' ? 'text-right tabular-nums' : column.align === 'center' ? 'text-center' : 'text-left',
+                            )}
+                          >
+                            {column.cell(row)}
+                          </span>
+                        </td>
+                      ))
+                    )}
                   </tr>
                   {expanded ? (
                     <tr

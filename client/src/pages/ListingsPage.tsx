@@ -201,38 +201,44 @@ export const ListingsPage = () => {
       align: "right",
       width: "250px",
       sortable: false,
-      cell: (item) => (
-        <div className="flex min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-          {item.listings.filter((listing) => listing.last_error).map((listing) => (
-            <Button key={`retry-${listing.id}`} variant="outline" onClick={() => {
-              request<Listing>(`/listings/${listing.id}/retry`, { method: "POST" }).then((result) => {
-                if (!result.ok) {
-                  showToast({ variant: "error", title: "Retry failed", body: "The marketplace did not accept this listing." });
+      stack: "action",
+      cell: (item) => {
+        const retries = item.listings.filter((listing) => listing.last_error);
+        const pendingEnds = item.listings.filter((listing) => listing.status === "end_pending");
+        const listed = item.status === "listed";
+        if (retries.length === 0 && pendingEnds.length === 0 && !listed) return null;
+
+        return (
+          <div className="flex min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+            {retries.map((listing) => (
+              <Button key={`retry-${listing.id}`} variant="outline" onClick={() => {
+                request<Listing>(`/listings/${listing.id}/retry`, { method: "POST" }).then((result) => {
+                  if (!result.ok) {
+                    showToast({ variant: "error", title: "Retry failed", body: "The marketplace did not accept this listing." });
+                    setRevision((current) => current + 1);
+                    return;
+                  }
                   setRevision((current) => current + 1);
-                  return;
-                }
-                setRevision((current) => current + 1);
-                showToast({ variant: "success", title: "Listing retried", body: `${ListingPlatformLabel[listing.platform]} was submitted again.` });
-              });
-            }}>
-              Retry {ListingPlatformLabel[listing.platform]}
-            </Button>
-          ))}
-          {item.listings.filter((listing) => listing.status === "end_pending").map((listing) => (
-            <Button key={listing.id} variant="outline" onClick={() => setAction({ mode: "confirm", item, listing })}>
-              {ListingPlatformLabel[listing.platform]} is down
-            </Button>
-          ))}
-          {item.status === "listed" ? (
-            <>
-              <Button variant="outline" onClick={() => openPrice("edit", item)}>Edit listing</Button>
-              <Button variant="outline" onClick={() => setAction({ mode: "sold", item })}>Sold</Button>
-            </>
-          ) : item.listings.every((listing) => listing.status !== "end_pending") ? (
-            <Button variant="outline" onClick={() => openPrice("list", item)}>List</Button>
-          ) : null}
-        </div>
-      ),
+                  showToast({ variant: "success", title: "Listing retried", body: `${ListingPlatformLabel[listing.platform]} was submitted again.` });
+                });
+              }}>
+                Retry {ListingPlatformLabel[listing.platform]}
+              </Button>
+            ))}
+            {pendingEnds.map((listing) => (
+              <Button key={listing.id} variant="outline" onClick={() => setAction({ mode: "confirm", item, listing })}>
+                {ListingPlatformLabel[listing.platform]} is down
+              </Button>
+            ))}
+            {listed ? (
+              <>
+                <Button variant="outline" onClick={() => openPrice("edit", item)}>Edit listing</Button>
+                <Button variant="outline" onClick={() => setAction({ mode: "sold", item })}>Sold</Button>
+              </>
+            ) : null}
+          </div>
+        );
+      },
     },
   ];
 
@@ -296,6 +302,14 @@ export const ListingsPage = () => {
               sort={sort}
               filters={filters}
               framed={false}
+              onRowActivate={(item) => {
+                if (item.status === "listed") {
+                  openPrice("edit", item);
+                  return;
+                }
+                if (item.listings.some((listing) => listing.status === "end_pending")) return;
+                openPrice("list", item);
+              }}
               onSort={({ columnId, order }) => {
                 setSort({ columnId, order });
                 setPage(1);

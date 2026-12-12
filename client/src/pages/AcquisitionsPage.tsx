@@ -1,4 +1,4 @@
-import { type JSX, type ReactNode, useCallback, useEffect, useId, useMemo, useState } from "react";
+import { Fragment, type JSX, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { request } from "@/api/request";
 import { type Acquisition, type AcquisitionPage } from "@server/acquisition/acquisition.schema";
@@ -27,7 +27,6 @@ import {
   ItemStatusBadge,
   Pagination,
   PlusIcon,
-  SidePanel,
   SpinnerIcon,
   Table,
   useToast,
@@ -41,15 +40,16 @@ import { cx } from "@/utils/cx";
 import { formatCost, formatDate } from "@server/shared/utils";
 
 const columns: Array<Column<Acquisition>> = [
-  { id: "id", header: "ID", width: "80px", filter: { type: "text" }, cell: (acquisition) => acquisition.id },
-  { id: "supplier_name", header: "Supplier Name", filter: { type: "text" }, cell: (acquisition) => acquisition.supplier_name },
-  { id: "purchase_date", header: "Purchase Date", width: "190px", filter: { type: "text" }, cell: (acquisition) => formatDate(acquisition.purchase_date) },
+  { id: "id", header: "ID", width: "80px", filter: { type: "text" }, stack: "badge", cell: (acquisition) => acquisition.id },
+  { id: "supplier_name", header: "Supplier Name", filter: { type: "text" }, stack: "title", cell: (acquisition) => acquisition.supplier_name },
+  { id: "purchase_date", header: "Purchase Date", width: "190px", filter: { type: "text" }, stack: "aside", cell: (acquisition) => formatDate(acquisition.purchase_date) },
   {
     id: "purchase_price",
     header: "Purchase Price",
     align: "right",
     width: "130px",
     filter: { type: "range", min: 0, max: 0, step: 0.01 },
+    stack: "meta",
     cell: (acquisition) => formatCost(acquisition.purchase_price)
   },
   {
@@ -58,9 +58,12 @@ const columns: Array<Column<Acquisition>> = [
     align: "right",
     width: "120px",
     filter: { type: "range", min: 0, max: 0, step: 0.01 },
-    cell: (acquisition) => formatCost(acquisition.freight_cost)
+    stack: "meta",
+    cell: (acquisition) => formatCost(acquisition.freight_cost),
+    stackCell: (acquisition) =>
+      acquisition.freight_cost > 0 ? `freight ${formatCost(acquisition.freight_cost)}` : null,
   },
-  { id: "notes", header: "Notes", filter: { type: "text" }, cell: (acquisition) => acquisition.notes ?? "" }
+  { id: "notes", header: "Notes", filter: { type: "text" }, stack: "detail", cell: (acquisition) => acquisition.notes ?? "" }
 ];
 
 type ItemsCacheEntry =
@@ -103,6 +106,14 @@ const itemFields: ItemField[] = [
   { id: "list_price", header: "List price", align: "right", width: "110px" },
   { id: "listing_url", header: "Listing URL", width: "200px" },
 ];
+
+const ITEM_TABLE_PADDING_X = 24;
+const ITEM_TABLE_REQUIRED_WIDTH =
+  itemFields.reduce((sum, field) => sum + Number.parseFloat(field.width ?? "120"), 0) + ITEM_TABLE_PADDING_X;
+
+const createItemFields = itemFields.filter(
+  (field) => field.id !== "list_price" && field.id !== "listing_url",
+);
 
 const singleListingUrl = (item: Item) =>
   item.listings.length === 1 ? (item.listings[0]?.url ?? "") : "";
@@ -364,6 +375,8 @@ const AcquisitionItemsPanel = ({
 }) => {
   const { showToast } = useToast();
   const entry = cache[acquisitionId];
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [layout, setLayout] = useState<"stacked" | "table">("stacked");
   const [editing, setEditing] = useState(false);
   const [drafts, setDrafts] = useState<Record<number, ItemDraft>>({});
   const [saving, setSaving] = useState(false);
@@ -371,6 +384,20 @@ const AcquisitionItemsPanel = ({
   const [adding, setAdding] = useState(false);
   const [addDraft, setAddDraft] = useState<ItemDraft>(emptyCreateDraft);
   const [addSaving, setAddSaving] = useState(false);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+
+    const measure = () => {
+      setLayout(root.clientWidth >= ITEM_TABLE_REQUIRED_WIDTH ? "table" : "stacked");
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const existing = cache[acquisitionId];
@@ -391,7 +418,8 @@ const AcquisitionItemsPanel = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- avoid aborting in-flight fetch when cache flips to loading
   }, [acquisitionId]);
 
-  const panelClassName = "min-w-0 max-w-full overflow-x-auto";
+  const panelClassName = "min-w-0 max-w-full";
+  const stacked = layout === "stacked";
 
   const items = entry?.status === "ready" ? entry.items : [];
 
@@ -513,7 +541,7 @@ const AcquisitionItemsPanel = ({
 
   if (!entry || entry.status === "loading") {
     return (
-      <div className={cx(panelClassName, "flex items-center justify-center gap-2 py-4 text-fg-muted")}>
+      <div ref={rootRef} className={cx(panelClassName, "flex items-center justify-center gap-2 py-4 text-fg-muted")}>
         <Icon size="xl">
           <SpinnerIcon />
         </Icon>
@@ -524,7 +552,7 @@ const AcquisitionItemsPanel = ({
 
   if (entry.status === "error") {
     return (
-      <p className={cx(panelClassName, "text-body text-fg-muted")}>Could not load inventory items.</p>
+      <p ref={rootRef} className={cx(panelClassName, "text-body text-fg-muted")}>Could not load inventory items.</p>
     );
   }
 
@@ -677,8 +705,51 @@ const AcquisitionItemsPanel = ({
     </td>
   );
 
+  const renderStackedField = (field: ItemField, control: ReactNode) => {
+    if (control == null) return null;
+    return (
+      <div key={field.id} className="grid min-w-0 gap-1">
+        <span className="text-label text-fg-muted">{field.header}</span>
+        {control}
+      </div>
+    );
+  };
+
+  const renderReadCard = (item: Item) => {
+    const listPrice = readOnlyCell(item, "list_price");
+    const listingUrl = readOnlyCell(item, "listing_url");
+    const meta = [
+      item.sku,
+      formatCost(item.allocated_cost),
+    ].filter(Boolean);
+
+    return (
+      <article key={item.id} className="grid gap-1 border-b border-border py-3 last:border-b-0">
+        <div className="flex min-w-0 items-start justify-between gap-3">
+          <h3 className="m-0 min-w-0 text-body font-medium text-fg wrap-break-word">{item.name}</h3>
+          <ItemStatusBadge status={item.status} />
+        </div>
+        <p className="m-0 text-body-sm text-fg tabular-nums">
+          {meta.map((part, index) => (
+            <Fragment key={`${item.id}-meta-${index}`}>
+              {index > 0 ? <span className="text-fg-muted"> · </span> : null}
+              <span>{part}</span>
+            </Fragment>
+          ))}
+        </p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-fg-muted">
+          <ItemConditionBadge condition={item.condition} />
+          {listPrice ? <span className="tabular-nums">{listPrice}</span> : null}
+        </div>
+        {listingUrl ? (
+          <p className="m-0 truncate text-caption text-fg-muted">{listingUrl}</p>
+        ) : null}
+      </article>
+    );
+  };
+
   return (
-    <div className={cx("group", panelClassName)} data-layout="table">
+    <div ref={rootRef} className={cx("group", panelClassName)} data-layout={layout}>
       <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
         {adding ? (
           <>
@@ -715,6 +786,27 @@ const AcquisitionItemsPanel = ({
         <p className="text-fg-muted">
           No items in this acquisition.
         </p>
+      ) : stacked ? (
+        <div className="grid min-w-0">
+          {adding ? (
+            <div className="grid gap-3 border-b border-border py-3 last:border-b-0">
+              <h3 className="m-0 text-body font-medium text-fg">New item</h3>
+              {createItemFields.map((field) =>
+                renderStackedField(field, renderAddControl(field)),
+              )}
+            </div>
+          ) : null}
+          {editing
+            ? items.map((item) => (
+              <div key={item.id} className="grid gap-3 border-b border-border py-3 last:border-b-0">
+                <h3 className="m-0 text-body font-medium text-fg">{item.name}</h3>
+                {itemFields.map((field) =>
+                  renderStackedField(field, renderEditControl(item, field)),
+                )}
+              </div>
+            ))
+            : items.map((item) => renderReadCard(item))}
+        </div>
       ) : (
         <div className="w-full min-w-0 overflow-x-auto">
           <table className="table w-max min-w-full border-collapse font-sans text-body text-fg">
@@ -741,6 +833,13 @@ const AcquisitionItemsPanel = ({
               </tr>
             </thead>
             <tbody>
+              {adding ? (
+                <tr className="border-b border-border last:border-b-0">
+                  {itemFields.map((field) =>
+                    renderItemCell(renderAddControl(field), field, true),
+                  )}
+                </tr>
+              ) : null}
               {items.map((item) => (
                 <tr
                   key={item.id}
@@ -755,13 +854,6 @@ const AcquisitionItemsPanel = ({
                   )}
                 </tr>
               ))}
-              {adding ? (
-                <tr className="border-b border-border last:border-b-0">
-                  {itemFields.map((field) =>
-                    renderItemCell(renderAddControl(field), field, true),
-                  )}
-                </tr>
-              ) : null}
             </tbody>
           </table>
         </div>
@@ -894,22 +986,32 @@ export const AcquisitionsPage = () => {
       align: "center",
       width: "120px",
       sortable: false,
+      stack: "action",
       cell: (acquisition) => {
-        if (acquisition.manifest) {
+        if (!acquisition.manifest) {
           return (
-            <Button variant="outline" onClick={() => setSelectedManifest(acquisition.manifest)}>
-              <Icon><FileIcon /></Icon>
-              <span className="sr-only">View manifest</span>
-            </Button>
+            <span className="inline-flex h-9 items-center justify-center text-fg-muted">
+              N/A
+              <span className="sr-only">No manifest available.</span>
+            </span>
           );
         }
         return (
-          <span className="inline-flex h-9 items-center justify-center text-fg-muted">
-            N/A
-            <span className="sr-only">No manifest available.</span>
-          </span>
+          <Button variant="outline" onClick={() => setSelectedManifest(acquisition.manifest)}>
+            <Icon><FileIcon /></Icon>
+            <span className="sr-only">View manifest</span>
+          </Button>
         );
-      }
+      },
+      stackCell: (acquisition) => {
+        if (!acquisition.manifest) return null;
+        return (
+          <Button variant="outline" onClick={() => setSelectedManifest(acquisition.manifest)}>
+            <Icon><FileIcon /></Icon>
+            <span className="sr-only">View manifest</span>
+          </Button>
+        );
+      },
     },
     ...columns.slice(1).map((column) => {
       if (column.id === "purchase_price" && column.filter?.type === "range") {
@@ -928,11 +1030,8 @@ export const AcquisitionsPage = () => {
       align: "right",
       width: "110px",
       sortable: false,
-      cell: (acquisition) => (
-        <Button variant="outline" onClick={() => setSelectedAcquisition(acquisition)}>
-          Items
-        </Button>
-      ),
+      stack: "action",
+      cell: () => null
     },
   ];
 
@@ -953,21 +1052,27 @@ export const AcquisitionsPage = () => {
           </DialogBody>
         </Dialog>
       )}
-      <SidePanel
-        open={selectedAcquisition !== null}
-        onClose={() => setSelectedAcquisition(null)}
-        title={panelTitle}
-      >
-        {selectedAcquisition ? (
-          <AcquisitionItemsPanel
-            acquisitionId={selectedAcquisition.id}
-            cache={itemsCache}
-            onCacheUpdate={updateItemsCache}
-            onItemsSaved={replaceCachedItems}
-            onItemCreated={appendCachedItem}
-          />
-        ) : null}
-      </SidePanel>
+      {selectedAcquisition ? (
+        <Dialog
+          open
+          onClose={() => setSelectedAcquisition(null)}
+          className="w-[min(100%-2rem,56rem)]!"
+        >
+          <div className="flex items-start gap-3 p-4">
+            <DialogTitle className="min-w-0 flex-1">{panelTitle}</DialogTitle>
+            <DialogClose />
+          </div>
+          <DialogBody>
+            <AcquisitionItemsPanel
+              acquisitionId={selectedAcquisition.id}
+              cache={itemsCache}
+              onCacheUpdate={updateItemsCache}
+              onItemsSaved={replaceCachedItems}
+              onItemCreated={appendCachedItem}
+            />
+          </DialogBody>
+        </Dialog>
+      ) : null}
       <div className="rounded-lg bg-surface">
         <Table
           caption="Acquisitions"
@@ -979,6 +1084,7 @@ export const AcquisitionsPage = () => {
           filters={filters}
           framed={false}
           className="p-3"
+          onRowActivate={(acquisition) => setSelectedAcquisition(acquisition)}
           onSort={({ columnId, order }) => {
             setSort({ columnId, order });
             setPage(1);
