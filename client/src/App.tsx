@@ -4,6 +4,7 @@ import { Navbar } from "./layout";
 import { AcquisitionsPage } from "./pages/AcquisitionsPage";
 import { ListingsPage } from "./pages/ListingsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { QueuePage } from "./pages/QueuePage";
 import { UploadPage } from "./pages/UploadPage";
 
 const AppLayout = () => {
@@ -25,6 +26,7 @@ const App = () => {
       <Route element={<AppLayout />}>
         <Route index element={<Navigate to="/acquisitions" replace />} />
         <Route path="acquisitions" element={<AcquisitionsPage />} />
+        <Route path="queue" element={<QueuePage />} />
         <Route path="listings" element={<ListingsPage />} />
         <Route path="upload" element={<UploadPage />} />
         <Route path="*" element={<NotFoundPage />} />

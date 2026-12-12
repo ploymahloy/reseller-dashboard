@@ -49,6 +49,7 @@ export const Top: Story = {
       actions={<Button>List item</Button>}
     >
       <NavItem href="#acquisitions">Acquisitions</NavItem>
+      <NavItem href="#queue">Queue</NavItem>
       <NavItem href="#listings">Listings</NavItem>
     </TopBar>
   ),
@@ -64,6 +65,7 @@ export const Narrow: Story = {
         actions={<Button>List item</Button>}
       >
         <NavItem href="#acquisitions">Acquisitions</NavItem>
+        <NavItem href="#queue">Queue</NavItem>
         <NavItem href="#listings">Listings</NavItem>
       </TopBar>
     </div>
@@ -74,6 +76,7 @@ export const Side: Story = {
   render: () => (
     <Sidebar label="Primary">
       <NavItem href="#acquisitions">Acquisitions</NavItem>
+      <NavItem href="#queue">Queue</NavItem>
       <NavItem href="#listings">Listings</NavItem>
     </Sidebar>
   ),

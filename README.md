@@ -37,7 +37,8 @@ Because every item stays linked to the purchase it came from, cost and profit ro
 ## What's built
 
 - **Inventory view.** A searchable, sortable, paginated table of every item in the business. Users can filter by name, SKU, acquisition, condition, status, and cost range, and the filter options adapt to what is actually in their inventory.
-- **Listings view.** Items that are ready to list or already listed, with an asking price and a listing URL. Listing an item saves both, and taking a listing down keeps them for the next time.
+- **Queue view.** Items that are ready to list, with an asking price and listing details. Listing an item saves the platform listings and moves it off the queue.
+- **Listings view.** Items that are already listed. Editing a listing saves the platform details, and taking a listing down keeps them for the next time and returns the item to Queue.
 - **Inventory and acquisition backend.** Recording a purchase creates the acquisition and all of its items in one all-or-nothing transaction, and items can be updated as they move through the pipeline.
 - **Design system.** A library of accessible, responsive UI components and design tokens that the rest of the product is built on, documented in Storybook.
 
@@ -47,9 +48,10 @@ Because every item stays linked to the purchase it came from, cost and profit ro
 
 - [x] Acquisitions screen: record a purchase
 - [x] Automatic cost allocation across a lot's items, including freight
-- [x] Listings screen: manage items that are ready to list or already listed
+- [x] Queue screen: list items that are ready to list
+- [x] Listings screen: manage items that are already listed
 - [x] Move items through the pipeline directly from the Inventory table
-- [ ] "~~List item" quick action in the navigation bar~~ (covered under Listings page)
+- [ ] "~~List item" quick action in the navigation bar~~ (covered under Queue page)
 
 **Launch**
 

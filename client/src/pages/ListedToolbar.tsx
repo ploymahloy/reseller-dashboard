@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 
 import {
+  Badge,
   Button,
   CloseIcon,
   Dialog,
@@ -82,7 +83,10 @@ export const ListedToolbar = ({
   return (
     <div className="w-full min-w-0">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="m-0 min-w-0 flex-1 py-2 text-left text-heading">Listed</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="m-0 min-w-0 flex-1 py-2 text-left text-heading">Listings</h1>
+          <Badge variant="success" dot>Listed</Badge>
+        </div>
         <div className="flex shrink-0 items-center gap-2">
           {filterColumns.length > 0 ? (
             <>
