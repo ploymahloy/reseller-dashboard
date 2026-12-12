@@ -35,6 +35,9 @@ coverage/
 .stylelintcache
 .cache/
 
+# Brainstorm / agent scratch
+.superpowers/
+
 # OS & Editor files
 .DS_Store
 Thumbs.db

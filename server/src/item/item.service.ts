@@ -1,6 +1,7 @@
 import { or } from '@prisma/orm-postgres/orm-client';
 
 import { type AllocatedLine } from '@/item/allocate.js';
+import { thumbnailsForItems } from '@/item/image.service.js';
 import { mirroredListingUrl } from '@/listing/listing.schema.js';
 import {
   listingsForItems,
@@ -61,7 +62,8 @@ const asListPrice = (value: string | null): number | null => (value === null ? n
 
 const toItem = (
   row: { id: number; allocated_cost: string; list_price: string | null },
-  listings: Parameters<typeof toListing>[0][] = []
+  listings: Parameters<typeof toListing>[0][] = [],
+  thumbnailUrl: string | null = null
 ): Item => {
   const parsedListings = listings.map((listing) => toListing(listing));
   return ItemSchema.parse({
@@ -69,7 +71,8 @@ const toItem = (
     allocated_cost: asMoney(row.allocated_cost),
     list_price: asListPrice(row.list_price),
     listing_url: mirroredListingUrl(parsedListings),
-    listings: parsedListings
+    listings: parsedListings,
+    thumbnail_url: thumbnailUrl
   });
 };
 
@@ -77,8 +80,16 @@ const asItems = async (
   client: ItemClient,
   rows: ReadonlyArray<{ id: number; allocated_cost: string; list_price: string | null }>
 ): Promise<Item[]> => {
-  const listings = await listingsForItems(client, rows.map((row) => row.id));
-  return rows.map((row) => toItem(row, listings.filter((listing) => listing.item_id === row.id)));
+  const itemIds = rows.map((row) => row.id);
+  const [listings, thumbnails] = await Promise.all([
+    listingsForItems(client, itemIds),
+    thumbnailsForItems(client, itemIds)
+  ]);
+  return rows.map((row) => toItem(
+    row,
+    listings.filter((listing) => listing.item_id === row.id),
+    thumbnails.get(row.id) ?? null
+  ));
 };
 
 const compareInOrder = <Value>(

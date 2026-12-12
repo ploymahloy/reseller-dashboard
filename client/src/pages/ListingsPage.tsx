@@ -8,6 +8,8 @@ import { useDebouncedValue } from "@/hooks";
 import { cx } from "@/utils/cx";
 import { type Item, type ItemPage, isListingUrl, ItemCondition, ItemConditionLabel } from "@server/item/item.schema";
 import { type Listing, isApiPlatform, ListingPlatform, ListingPlatformLabel } from "@server/listing/listing.schema";
+import { ListingItemCard } from "@/pages/ListingItemCard";
+import { ListedToolbar } from "@/pages/ListedToolbar";
 import { MarketplacePanel } from "@/pages/MarketplacePanel";
 import { formatCost } from "@server/shared/utils";
 
@@ -293,36 +295,81 @@ export const ListingsPage = () => {
             <Tab value="listed">Listed</Tab>
           </TabList>
           <TabPanel value={tab}>
-            <Table
-              caption={tab === "ready_to_list" ? "Ready to list" : "Listed"}
-              columns={tableColumns}
-              empty={spinnerOrMessage}
-              getRowKey={(item) => item.id}
-              rows={data}
-              sort={sort}
-              filters={filters}
-              framed={false}
-              onRowActivate={(item) => {
-                if (item.status === "listed") {
-                  openPrice("edit", item);
-                  return;
-                }
-                if (item.listings.some((listing) => listing.status === "end_pending")) return;
-                openPrice("list", item);
-              }}
-              onSort={({ columnId, order }) => {
-                setSort({ columnId, order });
-                setPage(1);
-              }}
-              onFilter={(next) => {
-                setFilters((current) => {
-                  const rest = current.filter((entry) => entry.columnId !== next.columnId);
-                  if (next.value.trim() === "") return rest.length === current.length ? current : rest;
-                  return [...rest, next];
-                });
-                setPage(1);
-              }}
-            />
+            {tab === "listed" ? (
+              <ListedToolbar
+                columns={tableColumns}
+                sort={sort}
+                filters={filters}
+                onSort={({ columnId, order }) => {
+                  setSort({ columnId, order });
+                  setPage(1);
+                }}
+                onFilter={(next) => {
+                  setFilters((current) => {
+                    const rest = current.filter((entry) => entry.columnId !== next.columnId);
+                    if (next.value.trim() === "") return rest.length === current.length ? current : rest;
+                    return [...rest, next];
+                  });
+                  setPage(1);
+                }}
+              >
+                {data.length === 0 ? (
+                  <div className="flex min-h-40 items-center justify-center py-6 text-fg-muted">
+                    {spinnerOrMessage}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                    {data.map((item) => (
+                      <ListingItemCard
+                        key={item.id}
+                        item={item}
+                        onActivate={(next) => openPrice("edit", next)}
+                        onRetry={(listing) => {
+                          request<Listing>(`/listings/${listing.id}/retry`, { method: "POST" }).then((result) => {
+                            if (!result.ok) {
+                              showToast({ variant: "error", title: "Retry failed", body: "The marketplace did not accept this listing." });
+                              setRevision((current) => current + 1);
+                              return;
+                            }
+                            setRevision((current) => current + 1);
+                            showToast({ variant: "success", title: "Listing retried", body: `${ListingPlatformLabel[listing.platform]} was submitted again.` });
+                          });
+                        }}
+                        onSold={(next) => setAction({ mode: "sold", item: next })}
+                        onConfirmDown={(next, listing) => setAction({ mode: "confirm", item: next, listing })}
+                      />
+                    ))}
+                  </div>
+                )}
+              </ListedToolbar>
+            ) : (
+              <Table
+                caption="Ready to list"
+                columns={tableColumns}
+                empty={spinnerOrMessage}
+                getRowKey={(item) => item.id}
+                rows={data}
+                sort={sort}
+                filters={filters}
+                framed={false}
+                onRowActivate={(item) => {
+                  if (item.listings.some((listing) => listing.status === "end_pending")) return;
+                  openPrice("list", item);
+                }}
+                onSort={({ columnId, order }) => {
+                  setSort({ columnId, order });
+                  setPage(1);
+                }}
+                onFilter={(next) => {
+                  setFilters((current) => {
+                    const rest = current.filter((entry) => entry.columnId !== next.columnId);
+                    if (next.value.trim() === "") return rest.length === current.length ? current : rest;
+                    return [...rest, next];
+                  });
+                  setPage(1);
+                }}
+              />
+            )}
             <Pagination
               page={page}
               pageSize={pageSize}

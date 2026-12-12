@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { ListingSchema } from '../listing/listing.schema.js';
 import { SortOrder } from '../shared/schema.js';
-import { ListingUrl } from '../shared/url.js';
+import { HttpsUrl, ListingUrl } from '../shared/url.js';
 
 export { isListingUrl, ListingUrl } from '../shared/url.js';
 
@@ -59,6 +59,7 @@ export const ItemSchema = z.object({
   list_price: z.number().nonnegative({ error: 'List price cannot be negative.' }).nullable(),
   listing_url: ListingUrl,
   listings: z.array(ListingSchema).default([]),
+  thumbnail_url: z.union([HttpsUrl, z.null()]).default(null),
   status: ItemStatus.default('purchased'),
   created_at: z.coerce.date(),
   updated_at: z.coerce.date()
@@ -71,7 +72,7 @@ const ListPriceInput = z.union([
   z.coerce.number().nonnegative({ error: 'List price cannot be negative.' })
 ]);
 
-export const UpdateItemRequestSchema = ItemSchema.omit({ listings: true }).partial().extend({
+export const UpdateItemRequestSchema = ItemSchema.omit({ listings: true, thumbnail_url: true }).partial().extend({
   id: z.coerce.number().optional(),
   acquisition_id: z.coerce.number().optional(),
   allocated_cost: z.coerce.number().nonnegative({ error: 'Allocated cost cannot be negative.' }).optional(),
@@ -87,6 +88,7 @@ export const CreateItemRequest = ItemSchema.omit({
   list_price: true,
   listing_url: true,
   listings: true,
+  thumbnail_url: true,
   created_at: true,
   updated_at: true
 });

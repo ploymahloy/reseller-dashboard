@@ -11,6 +11,23 @@ export const listItemImageUrls = async (client: ImageClient, itemId: number): Pr
   return rows.map((row) => row.url);
 };
 
+/** First image URL per item (lowest position). Missing items are omitted from the map. */
+export const thumbnailsForItems = async (
+  client: ImageClient,
+  itemIds: readonly number[]
+): Promise<Map<number, string>> => {
+  if (itemIds.length === 0) return new Map();
+  const rows = await client.orm.public.ItemImage
+    .where((image) => image.item_id.in(itemIds))
+    .orderBy((image) => image.position.asc())
+    .all();
+  const thumbnails = new Map<number, string>();
+  for (const row of rows) {
+    if (!thumbnails.has(row.item_id)) thumbnails.set(row.item_id, row.url);
+  }
+  return thumbnails;
+};
+
 export const replaceItemImages = async (itemId: number, urls: readonly string[]): Promise<string[]> => {
   for (const url of urls) {
     if (!HttpsUrl.safeParse(url).success) {

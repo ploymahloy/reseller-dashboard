@@ -14,6 +14,7 @@ type Item = {
   allocated_cost: number;
   list_price: number | null;
   listing_url: string;
+  thumbnail_url: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -225,6 +226,56 @@ const listed = (await getItems(baseUrl)).items;
       expect(afterItems.some((item) => item.sku === skuA || item.sku === skuB)).toBe(false);
       expect(afterItems).toHaveLength(beforeItems.length);
       expect(beforeItems.every((item) => afterItems.some((row) => row.id === item.id))).toBe(true);
+    });
+  });
+
+  it('returns thumbnail_url from the first item image', async () => {
+    const stamp = uniqueStamp();
+    const supplier = `Thumb Supplier ${stamp}`;
+    const skuBare = `sku-bare-${stamp}`;
+    const skuImaged = `sku-img-${stamp}`;
+    const firstUrl = `https://images.example/${stamp}/first.jpg`;
+    const secondUrl = `https://images.example/${stamp}/second.jpg`;
+    const app = createTestApp();
+
+    await withTestServer(app, async (baseUrl) => {
+      await withRollback(async (tx) => {
+        expect((await apiRequest(baseUrl, 'POST', '/suppliers', { name: supplier })).status).toBe(201);
+        const acquisitionRes = await apiRequest(baseUrl, 'POST', '/acquisitions', {
+          supplier_name: supplier,
+          purchase_date: '2026-11-20T15:00:00.000Z',
+          purchase_price: 10,
+          freight_cost: 0,
+          notes: `thumbs-${stamp}`
+        });
+        expect(acquisitionRes.status).toBe(201);
+        const acquisition = acquisitionRes.json as { id: number };
+
+        const bare = await tx.orm.public.Item.create({
+          acquisition_id: acquisition.id,
+          name: 'Bare',
+          sku: skuBare,
+          condition: 'new',
+          allocated_cost: '5.00',
+          status: 'listed'
+        });
+        const imaged = await tx.orm.public.Item.create({
+          acquisition_id: acquisition.id,
+          name: 'Imaged',
+          sku: skuImaged,
+          condition: 'new',
+          allocated_cost: '5.00',
+          status: 'listed'
+        });
+        await tx.orm.public.ItemImage.create({ item_id: imaged.id, url: firstUrl, position: 0 });
+        await tx.orm.public.ItemImage.create({ item_id: imaged.id, url: secondUrl, position: 1 });
+
+        const page = await getItems(baseUrl, { acquisition_id: acquisition.id });
+        const bareItem = page.items.find((item) => item.id === bare.id);
+        const imagedItem = page.items.find((item) => item.id === imaged.id);
+        expect(bareItem?.thumbnail_url).toBeNull();
+        expect(imagedItem?.thumbnail_url).toBe(firstUrl);
+      });
     });
   });
 });
