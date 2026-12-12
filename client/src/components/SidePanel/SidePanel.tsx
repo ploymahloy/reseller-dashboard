@@ -26,6 +26,7 @@ type SidePanelProps = {
   title: ReactNode
   children: ReactNode
   className?: string
+  fitContent?: boolean
 }
 
 const clampWidth = (width: number) => {
@@ -52,7 +53,7 @@ const writeStoredWidth = (width: number) => {
   }
 }
 
-export const SidePanel = ({ open, onClose, title, children, className }: SidePanelProps) => {
+export const SidePanel = ({ open, onClose, title, children, className, fitContent = false }: SidePanelProps) => {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const previouslyFocused = useRef<HTMLElement | null>(null)
@@ -60,8 +61,9 @@ export const SidePanel = ({ open, onClose, title, children, className }: SidePan
   const dragRef = useRef<{ startX: number; startWidth: number } | null>(null)
 
   useEffect(() => {
+    if (fitContent) return
     writeStoredWidth(width)
-  }, [width])
+  }, [fitContent, width])
 
   useEffect(() => {
     if (!open) return
@@ -147,53 +149,59 @@ export const SidePanel = ({ open, onClose, title, children, className }: SidePan
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        style={{ width }}
+        style={fitContent ? undefined : { width }}
         className={cx(
           'relative flex h-dvh max-w-full flex-col border-l border-border bg-surface font-sans text-fg outline-none',
+          fitContent && 'w-max max-w-[calc(100vw-48px)]',
           className,
         )}
       >
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize panel"
-          aria-valuenow={Math.round(width)}
-          aria-valuemin={MIN_WIDTH}
-          tabIndex={0}
-          onPointerDown={onResizePointerDown}
-          onPointerMove={onResizePointerMove}
-          onPointerUp={onResizePointerUp}
-          onPointerCancel={onResizePointerUp}
-          onKeyDown={(event) => {
-            const step = event.shiftKey ? 48 : 16
-            if (event.key === 'ArrowLeft') {
-              event.preventDefault()
-              setWidth((current) => clampWidth(current + step))
-            } else if (event.key === 'ArrowRight') {
-              event.preventDefault()
-              setWidth((current) => clampWidth(current - step))
-            } else if (event.key === 'Home') {
-              event.preventDefault()
-              setWidth(clampWidth(window.innerWidth - MAX_VIEWPORT_GAP))
-            } else if (event.key === 'End') {
-              event.preventDefault()
-              setWidth(MIN_WIDTH)
-            }
-          }}
-          className={cx(
-            'absolute top-0 bottom-0 left-0 z-10 w-3 -translate-x-1/2 cursor-col-resize touch-none',
-            'before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-border',
-            'hover:before:bg-brand-fg focus-visible:before:bg-brand-fg',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-          )}
-        />
+        {fitContent ? null : (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize panel"
+            aria-valuenow={Math.round(width)}
+            aria-valuemin={MIN_WIDTH}
+            tabIndex={0}
+            onPointerDown={onResizePointerDown}
+            onPointerMove={onResizePointerMove}
+            onPointerUp={onResizePointerUp}
+            onPointerCancel={onResizePointerUp}
+            onKeyDown={(event) => {
+              const step = event.shiftKey ? 48 : 16
+              if (event.key === 'ArrowLeft') {
+                event.preventDefault()
+                setWidth((current) => clampWidth(current + step))
+              } else if (event.key === 'ArrowRight') {
+                event.preventDefault()
+                setWidth((current) => clampWidth(current - step))
+              } else if (event.key === 'Home') {
+                event.preventDefault()
+                setWidth(clampWidth(window.innerWidth - MAX_VIEWPORT_GAP))
+              } else if (event.key === 'End') {
+                event.preventDefault()
+                setWidth(MIN_WIDTH)
+              }
+            }}
+            className={cx(
+              'absolute top-0 bottom-0 left-0 z-10 w-3 -translate-x-1/2 cursor-col-resize touch-none',
+              'before:absolute before:inset-y-0 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-border',
+              'hover:before:bg-brand-fg focus-visible:before:bg-brand-fg',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
+            )}
+          />
+        )}
         <div className="flex shrink-0 items-start gap-3 border-b border-border p-4">
           <h2 id={titleId} className="min-w-0 flex-1 text-title">
             {title}
           </h2>
           <SidePanelClose onClose={onClose} />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[env(safe-area-inset-bottom)]">
+        <div className={cx(
+          'min-h-0 flex-1 overflow-y-auto p-4 pb-[env(safe-area-inset-bottom)]',
+          fitContent && 'w-max max-w-full',
+        )}>
           {children}
         </div>
       </div>

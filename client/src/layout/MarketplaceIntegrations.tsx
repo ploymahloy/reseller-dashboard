@@ -9,7 +9,7 @@ type MarketplacePage = { connections: MarketplaceView[] };
 const emptyEbay = { fulfillment_policy_id: "", payment_policy_id: "", return_policy_id: "", merchant_location_key: "" };
 const emptyWhatnot = { weight: "", length: "", width: "", height: "" };
 
-export const MarketplacePanel = () => {
+export const MarketplaceIntegrations = () => {
   const [connections, setConnections] = useState<MarketplaceView[]>([]);
   const [whatnotToken, setWhatnotToken] = useState("");
   const [etsyProfile, setEtsyProfile] = useState("");
@@ -81,8 +81,7 @@ export const MarketplacePanel = () => {
   };
 
   return (
-    <section className="mb-3 grid gap-3 rounded-lg bg-surface p-3">
-      <h2 className="text-label">Marketplaces</h2>
+    <section className="grid gap-3">
       {(["ebay", "etsy", "whatnot"] as const).map((platform) => {
         const current = connection(platform);
         const label = platform === "ebay" ? "eBay" : platform === "etsy" ? "Etsy" : "Whatnot";
@@ -99,12 +98,14 @@ export const MarketplacePanel = () => {
             </div>
             {platform === "whatnot" && !current?.connected && (
               <div className="flex flex-wrap items-end gap-2">
-                <TextField label="Whatnot token" value={whatnotToken} onChange={(event) => setWhatnotToken(event.target.value)} />
+                <div className="w-56 max-w-full">
+                  <TextField label="Whatnot token" value={whatnotToken} onChange={(event) => setWhatnotToken(event.target.value)} />
+                </div>
                 <Button onClick={saveWhatnot}>Save token</Button>
               </div>
             )}
             {platform === "ebay" && current?.connected && (
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid w-[22rem] max-w-full gap-2 sm:grid-cols-2">
                 <TextField label="Fulfillment policy" value={ebay.fulfillment_policy_id} onChange={(event) => setEbay({ ...ebay, fulfillment_policy_id: event.target.value })} />
                 <TextField label="Payment policy" value={ebay.payment_policy_id} onChange={(event) => setEbay({ ...ebay, payment_policy_id: event.target.value })} />
                 <TextField label="Return policy" value={ebay.return_policy_id} onChange={(event) => setEbay({ ...ebay, return_policy_id: event.target.value })} />
@@ -114,12 +115,14 @@ export const MarketplacePanel = () => {
             )}
             {platform === "etsy" && current?.connected && (
               <div className="flex flex-wrap items-end gap-2">
-                <TextField label="Shipping profile" value={etsyProfile} onChange={(event) => setEtsyProfile(event.target.value)} />
+                <div className="w-56 max-w-full">
+                  <TextField label="Shipping profile" value={etsyProfile} onChange={(event) => setEtsyProfile(event.target.value)} />
+                </div>
                 <Button onClick={() => saveSettings("etsy", { etsy: { shop_id: current.external_account_id || current.settings.etsy?.shop_id || "shop", shipping_profile_id: etsyProfile } })}>Save Etsy defaults</Button>
               </div>
             )}
             {platform === "whatnot" && current?.connected && (
-              <div className="grid gap-2 sm:grid-cols-4">
+              <div className="grid w-[22rem] max-w-full gap-2 sm:grid-cols-2">
                 <TextField label="Weight (oz)" value={whatnot.weight} onChange={(event) => setWhatnot({ ...whatnot, weight: event.target.value })} />
                 <TextField label="Length" value={whatnot.length} onChange={(event) => setWhatnot({ ...whatnot, length: event.target.value })} />
                 <TextField label="Width" value={whatnot.width} onChange={(event) => setWhatnot({ ...whatnot, width: event.target.value })} />

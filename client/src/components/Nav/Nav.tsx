@@ -49,9 +49,10 @@ type TopBarProps = ComponentProps<'header'> & {
   label: string
   actions?: ReactNode
   utility?: ReactNode
+  menuUtility?: ReactNode
 }
 
-export const TopBar = ({ wordmark, label, actions, utility, className, children, onKeyDown, ...props }: TopBarProps) => {
+export const TopBar = ({ wordmark, label, actions, utility, menuUtility, className, children, onKeyDown, ...props }: TopBarProps) => {
   const [open, setOpen] = useState(false)
   const navId = useId()
   const menuButtonRef = useRef<HTMLButtonElement>(null)
@@ -88,7 +89,7 @@ export const TopBar = ({ wordmark, label, actions, utility, className, children,
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 px-4 @min-[42rem]:grid-cols-[auto_minmax(0,1fr)_auto]">
         <div className="text-title flex h-14 items-center">{wordmark}</div>
         <div className="flex h-14 items-center justify-end gap-2 @min-[42rem]:col-start-3">
-          {utility}
+          {utility ? <div className="hidden @min-[42rem]:flex @min-[42rem]:items-center">{utility}</div> : null}
           {wrapped ? null : actions}
           <div className="@min-[42rem]:hidden">
             <Button
@@ -116,6 +117,11 @@ export const TopBar = ({ wordmark, label, actions, utility, className, children,
         >
           <NavMenuContext.Provider value={closeMenu}>
             {children}
+            {menuUtility ? (
+              <div className="@min-[42rem]:hidden [&_button]:w-full" onClick={closeMenu}>
+                {menuUtility}
+              </div>
+            ) : null}
             {wrapped ? (
               <div className="flex flex-col gap-2 [&_button]:w-full" onClick={closeMenu}>
                 {actions}

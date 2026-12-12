@@ -10,7 +10,6 @@ import { type Item, type ItemPage, isListingUrl, ItemCondition, ItemConditionLab
 import { type Listing, isApiPlatform, ListingPlatform, ListingPlatformLabel } from "@server/listing/listing.schema";
 import { ListingItemCard } from "@/pages/ListingItemCard";
 import { ListedToolbar } from "@/pages/ListedToolbar";
-import { MarketplacePanel } from "@/pages/MarketplacePanel";
 import { formatCost } from "@server/shared/utils";
 
 const MONEY = /^\d+(\.\d{0,2})?$/;
@@ -270,7 +269,6 @@ export const ListingsPage = () => {
           }}
         />
       )}
-      <MarketplacePanel />
       <div className="rounded-lg bg-surface p-3">
         <Tabs
           label="Listings"

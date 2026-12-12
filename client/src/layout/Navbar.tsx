@@ -1,8 +1,17 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { NavLink, useMatch, useNavigate } from "react-router";
 
-import { Button, Icon, NavItem, PlusIcon, TopBar } from "@/components";
-import { ThemeToggle } from "./ThemeToggle";
+import { Button, Icon, NavItem, PlusIcon, SettingsIcon, TopBar } from "@/components";
+import { focusRing } from "@/components/styles";
+import { cx } from "@/utils/cx";
+import { SettingsSlideout } from "./SettingsSlideout";
+
+const menuItemClass = cx(
+    "inline-flex h-9 w-full cursor-pointer items-center rounded-md px-3 font-sans text-[length:var(--text-body)] leading-[var(--text-body--line-height)] font-medium text-fg-muted",
+    "hover:bg-neutral-100 hover:text-fg active:bg-neutral-200 active:text-fg",
+    "dark:hover:bg-neutral-800 dark:active:bg-neutral-700",
+    focusRing,
+)
 
 type RoutedNavItemProps = {
     to: string
@@ -22,21 +31,45 @@ const RoutedNavItem = ({ to, end = false, children }: RoutedNavItemProps) => {
 
 export const Navbar = () => {
     const navigate = useNavigate();
+    const [settingsOpen, setSettingsOpen] = useState(false);
 
     return (
-        <TopBar
-            wordmark="Reseller Dashboard"
-            label="Primary"
-            utility={<ThemeToggle />}
-            actions={
-                <Button onClick={() => navigate("/upload")}>
-                    <Icon><PlusIcon /></Icon>
-                    Upload
-                </Button>
-            }
-        >
-            <RoutedNavItem to="/acquisitions">Acquisitions</RoutedNavItem>
-            <RoutedNavItem to="/listings">Listings</RoutedNavItem>
-        </TopBar>
+        <>
+            <TopBar
+                wordmark="Reseller Dashboard"
+                label="Primary"
+                utility={
+                    <Button
+                        variant="ghost"
+                        className="size-9 px-0!"
+                        aria-label="Settings"
+                        onClick={() => setSettingsOpen(true)}
+                    >
+                        <Icon size="sm">
+                            <SettingsIcon />
+                        </Icon>
+                    </Button>
+                }
+                menuUtility={
+                    <button
+                        type="button"
+                        className={menuItemClass}
+                        onClick={() => setSettingsOpen(true)}
+                    >
+                        Settings
+                    </button>
+                }
+                actions={
+                    <Button onClick={() => navigate("/upload")}>
+                        <Icon><PlusIcon /></Icon>
+                        Upload
+                    </Button>
+                }
+            >
+                <RoutedNavItem to="/acquisitions">Acquisitions</RoutedNavItem>
+                <RoutedNavItem to="/listings">Listings</RoutedNavItem>
+            </TopBar>
+            <SettingsSlideout open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+        </>
     )
 }
