@@ -37,6 +37,8 @@ coverage/
 
 # Brainstorm / agent scratch
 .superpowers/
+docs/superpowers/
+tasks/
 
 # OS & Editor files
 .DS_Store
