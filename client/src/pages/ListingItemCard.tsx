@@ -111,7 +111,6 @@ export const ListingItemCard = ({
           role="button"
           tabIndex={0}
           aria-label={`Edit ${item.name}`}
-          aria-haspopup="dialog"
           aria-expanded={quickViewOpen}
           aria-controls={quickViewOpen ? panelId : undefined}
           onClick={activate}

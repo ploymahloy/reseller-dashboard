@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { NavLink, useMatch, useNavigate } from "react-router";
+import { Link, useLocation, useMatch, useNavigate, useSearchParams } from "react-router";
 
 import { Button, Icon, NavItem, PlusIcon, SettingsIcon, TopBar } from "@/components";
 import { focusRing } from "@/components/styles";
@@ -16,21 +16,31 @@ const menuItemClass = cx(
 type RoutedNavItemProps = {
     to: string
     end?: boolean
+    current?: boolean
     children: ReactNode
 }
 
-const RoutedNavItem = ({ to, end = false, children }: RoutedNavItemProps) => {
+const RoutedNavItem = ({ to, end = false, current, children }: RoutedNavItemProps) => {
     const match = useMatch({ path: to, end })
 
     return (
-        <NavItem as={NavLink} to={to} end={end} current={match != null}>
+        <NavItem as={Link} to={to} current={current ?? match != null}>
             {children}
         </NavItem>
     )
 }
 
+const listingEditorNavCurrent = (tab: "queue" | "listings", pathname: string, from: string | null) => {
+    const onEditor = /^\/listings\/[^/]+$/.test(pathname)
+    if (tab === "queue") return pathname === "/queue" || (onEditor && from === "queue")
+    return pathname === "/listings" || (onEditor && from === "listings")
+}
+
 export const Navbar = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const [searchParams] = useSearchParams();
+    const from = searchParams.get("from");
     const [settingsOpen, setSettingsOpen] = useState(false);
 
     return (
@@ -67,8 +77,8 @@ export const Navbar = () => {
                 }
             >
                 <RoutedNavItem to="/acquisitions">Acquisitions</RoutedNavItem>
-                <RoutedNavItem to="/queue">Queue</RoutedNavItem>
-                <RoutedNavItem to="/listings">Listings</RoutedNavItem>
+                <RoutedNavItem to="/queue" end current={listingEditorNavCurrent("queue", location.pathname, from)}>Queue</RoutedNavItem>
+                <RoutedNavItem to="/listings" end current={listingEditorNavCurrent("listings", location.pathname, from)}>Listings</RoutedNavItem>
             </TopBar>
             <SettingsSlideout open={settingsOpen} onClose={() => setSettingsOpen(false)} />
         </>

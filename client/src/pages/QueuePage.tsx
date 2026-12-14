@@ -1,13 +1,15 @@
 import { type JSX, useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 
 import { request } from "@/api/request";
-import { Badge, Icon, Pagination, SpinnerIcon, Table, useToast, type TableFilter, type TableSort } from "@/components";
+import { Badge, Icon, Pagination, SpinnerIcon, Table, type TableFilter, type TableSort } from "@/components";
 import { useDebouncedValue } from "@/hooks";
 import { type Item, type ItemPage, ItemCondition } from "@server/item/item.schema";
-import { ListingDialog, type ListingAction } from "@/pages/ListingDialog";
+import { listingEditorHref } from "@/pages/listingEditor";
 import { emptyQueueCopy, queueColumns, queueColumnsWithFilters } from "@/pages/queueColumns";
 
 export const QueuePage = () => {
+  const navigate = useNavigate();
   const [data, setData] = useState<Item[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -20,9 +22,6 @@ export const QueuePage = () => {
   const [filters, setFilters] = useState<TableFilter[]>([]);
   const debouncedSort = useDebouncedValue(sort);
   const debouncedFilters = useDebouncedValue(filters);
-  const [revision, setRevision] = useState(0);
-  const [action, setAction] = useState<ListingAction | null>(null);
-  const { showToast } = useToast();
 
   useEffect(() => {
     const params = new URLSearchParams({
@@ -66,7 +65,7 @@ export const QueuePage = () => {
       setAvailableConditions(result.data.available_conditions);
       setError(null);
     });
-  }, [page, pageSize, debouncedSort, debouncedFilters, revision]);
+  }, [page, pageSize, debouncedSort, debouncedFilters]);
 
   const spinnerOrMessage: JSX.Element =
     isLoading
@@ -86,22 +85,6 @@ export const QueuePage = () => {
 
   return (
     <>
-      {action && (
-        <ListingDialog
-          action={action}
-          onClose={() => {
-            setAction(null);
-            setRevision((current) => current + 1);
-          }}
-          onSaved={(mode) => {
-            setAction(null);
-            setRevision((current) => current + 1);
-            if (mode === "list") {
-              showToast({ variant: "success", title: "Item listed", body: "The platform listings are active." });
-            }
-          }}
-        />
-      )}
       <div className="rounded-lg bg-surface p-3">
         <Table
           caption="Queue"
@@ -115,7 +98,7 @@ export const QueuePage = () => {
           framed={false}
           onRowActivate={(item) => {
             if (item.listings.some((listing) => listing.status === "end_pending")) return;
-            setAction({ mode: "list", item });
+            navigate(listingEditorHref(item.id, "queue"));
           }}
           onSort={({ columnId, order }) => {
             setSort({ columnId, order });

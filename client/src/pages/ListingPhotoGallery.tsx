@@ -143,7 +143,7 @@ export const ListingPhotoGallery = ({
         </Button>
       </div>
       {photos.length > 0 ? (
-        <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-4">
+        <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-4 lg:grid-cols-6">
           {photos.map((photo, index) => (
             <li key={photo.id} className="min-w-0 overflow-hidden rounded-md border border-border bg-surface">
               <div className="relative aspect-square bg-neutral-100 dark:bg-neutral-800">

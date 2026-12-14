@@ -1,5 +1,5 @@
 import { type JSX, useEffect, useState } from "react";
-import { Navigate, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 
 import { request } from "@/api/request";
 import { Icon, Pagination, SpinnerIcon, useToast, type TableFilter, type TableSort } from "@/components";
@@ -7,12 +7,14 @@ import { useDebouncedValue } from "@/hooks";
 import { type Item, type ItemPage, ItemCondition } from "@server/item/item.schema";
 import { type Listing, ListingPlatformLabel } from "@server/listing/listing.schema";
 import { ListingDialog, type ListingAction } from "@/pages/ListingDialog";
+import { listingEditorHref } from "@/pages/listingEditor";
 import { ListingItemCard } from "@/pages/ListingItemCard";
 import { ListedToolbar } from "@/pages/ListedToolbar";
 import { dataColumns, emptyListingCopy, listingColumnsWithFilters } from "@/pages/listingColumns";
 import { listingsTabRedirect } from "@/pages/listingsRedirect";
 
 export const ListingsPage = () => {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirect = listingsTabRedirect(searchParams.get("tab"));
   const [data, setData] = useState<Item[]>([]);
@@ -81,10 +83,6 @@ export const ListingsPage = () => {
     });
   }, [redirect, page, pageSize, debouncedSort, debouncedFilters, revision]);
 
-  const openPrice = (mode: "list" | "edit", item: Item) => {
-    setAction({ mode, item });
-  };
-
   if (redirect) return <Navigate to={redirect} replace />;
 
   const spinnerOrMessage: JSX.Element =
@@ -115,16 +113,10 @@ export const ListingsPage = () => {
           onSaved={(mode) => {
             setAction(null);
             setRevision((current) => current + 1);
-            if (mode === "edit") {
-              showToast({ variant: "success", title: "Listing updated", body: "Platform listings saved." });
-            } else if (mode === "take-down") {
-              showToast({ variant: "success", title: "Listing taken down", body: "Item returned to Queue." });
-            } else if (mode === "sold") {
+            if (mode === "sold") {
               showToast({ variant: "success", title: "Marked sold", body: "Other listings are waiting to be taken down." });
             } else if (mode === "confirm") {
               showToast({ variant: "success", title: "Listing ended", body: "That platform is marked down." });
-            } else if (mode === "list") {
-              showToast({ variant: "success", title: "Item listed", body: "The platform listings are active." });
             }
           }}
         />
@@ -157,7 +149,7 @@ export const ListingsPage = () => {
                 <ListingItemCard
                   key={item.id}
                   item={item}
-                  onActivate={(next) => openPrice("edit", next)}
+                  onActivate={(next) => navigate(listingEditorHref(next.id, "listings"))}
                   onRetry={(listing) => {
                     request<Listing>(`/listings/${listing.id}/retry`, { method: "POST" }).then((result) => {
                       if (!result.ok) {
