@@ -128,15 +128,18 @@ model Listing {
 }
 
 model ItemImage {
-  id         BigInt(as: number)     @id @default(autoincrement())
-  item_id    BigInt(as: number)
-  item       Item                   @relation(fields: [item_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  url        String
-  position   Int                    @default(0)
-  created_at DateTime(precision: 6) @default(now()) @onCreate(now())
+  id          BigInt(as: number)     @id @default(autoincrement())
+  item_id     BigInt(as: number)
+  item        Item                   @relation(fields: [item_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  url         String
+  storage_key String?
+  position    Int                    @default(0)
+  created_at  DateTime(precision: 6) @default(now()) @onCreate(now())
 
-  @@check(expression: sql`url ~ '^https://[^[:space:]]+$'`, name: "item_image_url_https")
+  @@check(expression: sql`url ~ '^https?://[^[:space:]]+$'`, name: "item_image_url_http")
+  @@check(expression: sql`storage_key IS NULL OR storage_key ~ '^[A-Za-z0-9_-]+\\.(jpg|png|webp)$'`, name: "item_image_storage_key_safe")
   @@check(expression: sql`position >= 0`, name: "item_image_position_nonnegative")
+  @@unique([storage_key], map: "item_image_storage_key_key")
   @@index([item_id, position], map: "item_image_item_id_position_idx")
   @@map("item_image")
 }

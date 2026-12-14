@@ -1,7 +1,11 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { createAcquisition } from '@/acquisition/acquisition.service.js';
-import { replaceItemImages } from '@/item/image.service.js';
+import { appendUploadedImage, replaceItemImages } from '@/item/image.service.js';
 import { getItems } from '@/item/item.service.js';
 import { createListing, endListing, updateListing } from '@/listing/listing.service.js';
 import {
@@ -216,6 +220,77 @@ describe('marketplace API', () => {
         expect(afterSecondPoll?.listings.filter((listing) => listing.status === 'sold')).toHaveLength(1);
       });
     } finally {
+      await stub.close();
+    }
+  });
+
+  it('publishes uploaded photo URLs to the marketplace', async () => {
+    const stamp = uniqueStamp();
+    const imageDir = await mkdtemp(join(tmpdir(), 'listing-publish-images-'));
+    process.env['IMAGE_DIR'] = imageDir;
+    process.env['PUBLIC_API_URL'] = 'http://media.test';
+    const stub = await startMarketplaceStub();
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64'
+    );
+
+    try {
+      await withRollback(async (tx) => {
+        await createSupplier({ name: `Probe Upload ${stamp}` });
+        const acquisition = await createAcquisition({
+          supplier_name: `Probe Upload ${stamp}`,
+          purchase_date: new Date('2026-11-20T15:00:00.000Z'),
+          purchase_price: 5,
+          freight_cost: 0,
+          notes: `upload-${stamp}`
+        });
+        await exchangeEbayCode(
+          { clientId: 'ebay-client', clientSecret: 'ebay-secret', ruName: 'Reseller-RuName', sandbox: true },
+          'good',
+          fetchHttp,
+          `${stub.url}/identity/v1/oauth2/token`
+        );
+        await saveConnection({
+          platform: 'ebay',
+          access_token: 'ebay-access-2',
+          refresh_token: 'ebay-refresh-2',
+          settings: {
+            ebay: {
+              fulfillment_policy_id: 'ful',
+              payment_policy_id: 'pay',
+              return_policy_id: 'ret',
+              merchant_location_key: 'home'
+            }
+          }
+        });
+
+        const item = await tx.orm.public.Item.create({
+          acquisition_id: acquisition.id,
+          name: 'Uploaded camera',
+          sku: `sku-upload-${stamp}`,
+          condition: 'used_good',
+          allocated_cost: '5.00',
+          list_price: '40.00',
+          status: 'ready_to_list'
+        });
+        const gallery = await appendUploadedImage(item.id, png);
+        const listing = await createListing({
+          item_id: item.id,
+          platform: 'ebay',
+          price: 40,
+          url: '',
+          category_id: '177'
+        });
+        const published = await publishListing(listing.id, fetchHttp, { ebay: stub.url });
+        expect(published.status).toBe('active');
+        expect(stub.lastInventory()?.product?.imageUrls).toEqual(gallery.urls);
+        expect(gallery.urls[0]).toMatch(/^http:\/\/media\.test\/media\/[A-Za-z0-9_-]+\.png$/);
+      });
+    } finally {
+      delete process.env['IMAGE_DIR'];
+      delete process.env['PUBLIC_API_URL'];
+      await rm(imageDir, { recursive: true, force: true });
       await stub.close();
     }
   });

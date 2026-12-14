@@ -3,6 +3,7 @@ import http from 'node:http';
 export const startMarketplaceStub = async () => {
   let withdrawFails = true;
   let publishCount = 0;
+  let lastInventory: { product?: { imageUrls?: string[] } } | null = null;
   const ok = (payload: unknown) => ({ status: 200, payload });
   const fail = (status: number) => ({ status, payload: {} });
   const stubResponse = (method: string, url: string, body: string, auth: string) => {
@@ -20,6 +21,10 @@ export const startMarketplaceStub = async () => {
       return auth.includes('bad-token') ? fail(401) : ok({ id: 'wn-user' });
     }
 
+    if (method === 'PUT' && url.includes('/sell/inventory/v1/inventory_item/')) {
+      lastInventory = JSON.parse(body) as { product?: { imageUrls?: string[] } };
+      return ok({});
+    }
     if (method === 'POST' && url.endsWith('/sell/inventory/v1/offer')) return ok({ offerId: 'off-1' });
     if (url.endsWith('/publish')) {
       publishCount += 1;
@@ -48,7 +53,11 @@ export const startMarketplaceStub = async () => {
     return ok({});
   };
 
-  return new Promise<{ url: string; close: () => Promise<void> }>((resolve) => {
+  return new Promise<{
+    url: string;
+    lastInventory: () => { product?: { imageUrls?: string[] } } | null;
+    close: () => Promise<void>;
+  }>((resolve) => {
     const server = http.createServer((req, res) => {
       const chunks: Buffer[] = [];
       req.on('data', (chunk: Buffer) => chunks.push(chunk));
@@ -68,6 +77,7 @@ export const startMarketplaceStub = async () => {
       const port = typeof address === 'object' && address ? address.port : 0;
       resolve({
         url: `http://127.0.0.1:${port}`,
+        lastInventory: () => lastInventory,
         close: () => new Promise((done) => server.close(() => done()))
       });
     });

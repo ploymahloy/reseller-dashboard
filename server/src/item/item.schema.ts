@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { ListingSchema } from '../listing/listing.schema.js';
 import { SortOrder } from '../shared/schema.js';
-import { HttpsUrl, ListingUrl } from '../shared/url.js';
+import { ImageUrl, ListingUrl } from '../shared/url.js';
 
 export { isListingUrl, ListingUrl } from '../shared/url.js';
 
@@ -59,7 +59,7 @@ export const ItemSchema = z.object({
   list_price: z.number().nonnegative({ error: 'List price cannot be negative.' }).nullable(),
   listing_url: ListingUrl,
   listings: z.array(ListingSchema).default([]),
-  thumbnail_url: z.union([HttpsUrl, z.null()]).default(null),
+  thumbnail_url: z.union([ImageUrl, z.null()]).default(null),
   status: ItemStatus.default('purchased'),
   created_at: z.coerce.date(),
   updated_at: z.coerce.date()

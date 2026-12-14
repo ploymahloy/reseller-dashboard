@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { request } from "@/api/request";
 import { Button, Dialog, DialogBody, DialogClose, DialogDescription, DialogFooter, DialogTitle, Select, Textarea, TextField } from "@/components";
+import { ListingPhotoGallery } from "@/pages/ListingPhotoGallery";
 import { type Item, isListingUrl } from "@server/item/item.schema";
 import { type Listing, isApiPlatform, ListingPlatform, ListingPlatformLabel } from "@server/listing/listing.schema";
 import { formatCost } from "@server/shared/utils";
@@ -81,12 +82,6 @@ export const ListingDialog = ({
   const { item } = action;
   const [price, setPrice] = useState(item.list_price === null ? "" : item.list_price.toFixed(2));
   const [rows, setRows] = useState<ListingDraft[]>(() => listingDrafts(item));
-  const [images, setImages] = useState("");
-  useEffect(() => {
-    return request<{ urls: string[] }>(`/items/${item.id}/images`).then((result) => {
-      if (result.ok) setImages(result.data.urls.join("\n"));
-    });
-  }, [item.id]);
   const [soldListingId, setSoldListingId] = useState<string>(() => {
     const active = item.listings.find((listing) => listing.status === "active") ?? item.listings[0];
     return active ? String(active.id) : "";
@@ -119,15 +114,6 @@ export const ListingDialog = ({
 
     setSubmitError(null);
     setPending("save");
-    const urls = images.split("\n").map((url) => url.trim()).filter((url) => url !== "");
-    if (urls.length > 0) {
-      const savedImages = await send<{ urls: string[] }>(`/items/${item.id}/images`, { method: "PUT", body: { urls } });
-      if (!savedImages.ok) {
-        setPending(null);
-        setSubmitError("Image URLs must be https.");
-        return;
-      }
-    }
     const priced = await send<Item>(`/items/${item.id}`, { method: "PATCH", body: { list_price: parsed } });
     if (!priced.ok) {
       setPending(null);
@@ -267,12 +253,7 @@ export const ListingDialog = ({
         >
           <DialogBody>
             <div className="grid gap-3">
-              <Textarea
-                label="Image URLs"
-                value={images}
-                hint="One public https URL per line. Required before publishing."
-                onChange={(event) => setImages(event.target.value)}
-              />
+              <ListingPhotoGallery itemId={item.id} disabled={saving} />
               <TextField
                 label="Asking price"
                 inputMode="decimal"

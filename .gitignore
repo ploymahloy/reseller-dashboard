@@ -40,6 +40,9 @@ coverage/
 docs/superpowers/
 tasks/
 
+# Uploaded listing photos
+server/data/images/
+
 # OS & Editor files
 .DS_Store
 Thumbs.db

@@ -1,14 +1,45 @@
 import { db, type Tx } from '@/prisma/db.js';
 import { HttpsUrl } from '@/shared/url.js';
 
+import {
+  MAX_IMAGES_PER_ITEM,
+  deleteStoredImage,
+  writeStoredImage
+} from './image.store.js';
+
 type ImageClient = typeof db | Tx;
 
-export const listItemImageUrls = async (client: ImageClient, itemId: number): Promise<string[]> => {
+export type ItemImageRecord = {
+  id: number;
+  url: string;
+  position: number;
+};
+
+export type ItemImageGallery = {
+  images: ItemImageRecord[];
+  urls: string[];
+};
+
+export const publicApiUrl = () => (process.env['PUBLIC_API_URL'] ?? 'http://localhost:3000').replace(/\/$/, '');
+
+export const mediaUrlFor = (storageKey: string) => `${publicApiUrl()}/media/${storageKey}`;
+
+const toGallery = (rows: Array<{ id: number; url: string; position: number }>): ItemImageGallery => ({
+  images: rows.map((row) => ({ id: row.id, url: row.url, position: row.position })),
+  urls: rows.map((row) => row.url)
+});
+
+export const listItemImages = async (client: ImageClient, itemId: number): Promise<ItemImageGallery> => {
   const rows = await client.orm.public.ItemImage
     .where({ item_id: itemId })
     .orderBy((image) => image.position.asc())
     .all();
-  return rows.map((row) => row.url);
+  return toGallery(rows);
+};
+
+export const listItemImageUrls = async (client: ImageClient, itemId: number): Promise<string[]> => {
+  const gallery = await listItemImages(client, itemId);
+  return gallery.urls;
 };
 
 /** First image URL per item (lowest position). Missing items are omitted from the map. */
@@ -28,6 +59,21 @@ export const thumbnailsForItems = async (
   return thumbnails;
 };
 
+const storedKeysForItem = async (client: ImageClient, itemId: number) => {
+  const rows = await client.orm.public.ItemImage.where({ item_id: itemId }).all();
+  return rows.flatMap((row) => (row.storage_key ? [row.storage_key] : []));
+};
+
+const deleteStoredKeys = async (keys: readonly string[]) => {
+  for (const key of keys) {
+    try {
+      await deleteStoredImage(key);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+};
+
 export const replaceItemImages = async (itemId: number, urls: readonly string[]): Promise<string[]> => {
   for (const url of urls) {
     if (!HttpsUrl.safeParse(url).success) {
@@ -35,13 +81,112 @@ export const replaceItemImages = async (itemId: number, urls: readonly string[])
     }
   }
 
-  return db.transaction(async (tx) => {
+  const previousKeys = await storedKeysForItem(db, itemId);
+
+  const gallery = await db.transaction(async (tx) => {
     const item = await tx.orm.public.Item.where({ id: itemId }).first();
     if (!item) throw new Error('Item does not exist');
     await tx.orm.public.ItemImage.where({ item_id: itemId }).deleteAll();
     for (const [position, url] of urls.entries()) {
-      await tx.orm.public.ItemImage.create({ item_id: itemId, url, position });
+      await tx.orm.public.ItemImage.create({ item_id: itemId, url, position, storage_key: null });
     }
-    return listItemImageUrls(tx, itemId);
+    return listItemImages(tx, itemId);
   });
+
+  await deleteStoredKeys(previousKeys);
+  return gallery.urls;
+};
+
+export class ItemImageLimitError extends Error {
+  constructor() {
+    super('An item can have at most 8 photos.');
+    this.name = 'ItemImageLimitError';
+  }
+}
+
+export class ItemImageOrderError extends Error {
+  constructor() {
+    super('Image order must include each photo once.');
+    this.name = 'ItemImageOrderError';
+  }
+}
+
+export class ItemImageNotFoundError extends Error {
+  constructor() {
+    super('Image does not exist');
+    this.name = 'ItemImageNotFoundError';
+  }
+}
+
+export const reorderItemImages = async (itemId: number, ids: readonly number[]): Promise<ItemImageGallery> => {
+  return db.transaction(async (tx) => {
+    const item = await tx.orm.public.Item.where({ id: itemId }).first();
+    if (!item) throw new Error('Item does not exist');
+
+    const rows = await tx.orm.public.ItemImage.where({ item_id: itemId }).all();
+    const currentIds = new Set(rows.map((row) => row.id));
+    const uniqueIds = new Set(ids);
+    if (ids.length !== rows.length || uniqueIds.size !== ids.length || ids.some((id) => !currentIds.has(id))) {
+      throw new ItemImageOrderError();
+    }
+
+    for (const [position, id] of ids.entries()) {
+      await tx.orm.public.ItemImage.where({ id }).update({ position });
+    }
+    return listItemImages(tx, itemId);
+  });
+};
+
+export const deleteItemImage = async (itemId: number, imageId: number): Promise<ItemImageGallery> => {
+  let storageKey: string | null = null;
+
+  const gallery = await db.transaction(async (tx) => {
+    const item = await tx.orm.public.Item.where({ id: itemId }).first();
+    if (!item) throw new Error('Item does not exist');
+
+    const image = await tx.orm.public.ItemImage.where({ id: imageId, item_id: itemId }).first();
+    if (!image) throw new ItemImageNotFoundError();
+    storageKey = image.storage_key;
+
+    await tx.orm.public.ItemImage.where({ id: imageId }).delete();
+    const remaining = await tx.orm.public.ItemImage
+      .where({ item_id: itemId })
+      .orderBy((row) => row.position.asc())
+      .all();
+    for (const [position, row] of remaining.entries()) {
+      if (row.position !== position) {
+        await tx.orm.public.ItemImage.where({ id: row.id }).update({ position });
+      }
+    }
+    return listItemImages(tx, itemId);
+  });
+
+  if (storageKey) await deleteStoredKeys([storageKey]);
+  return gallery;
+};
+
+export const appendUploadedImage = async (itemId: number, bytes: Buffer): Promise<ItemImageGallery> => {
+  const stored = await writeStoredImage(bytes);
+
+  try {
+    return await db.transaction(async (tx) => {
+      const item = await tx.orm.public.Item.where({ id: itemId }).first();
+      if (!item) throw new Error('Item does not exist');
+
+      const existing = await tx.orm.public.ItemImage.where({ item_id: itemId }).all();
+      if (existing.length >= MAX_IMAGES_PER_ITEM) throw new ItemImageLimitError();
+
+      const position = existing.reduce((max, row) => Math.max(max, row.position), -1) + 1;
+      await tx.orm.public.ItemImage.create({
+        item_id: itemId,
+        url: mediaUrlFor(stored.storageKey),
+        storage_key: stored.storageKey,
+        position
+      });
+      return listItemImages(tx, itemId);
+    });
+  } catch (error) {
+    await deleteStoredImage(stored.storageKey);
+    throw error;
+  }
 };

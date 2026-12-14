@@ -38,7 +38,7 @@ Because every item stays linked to the purchase it came from, cost and profit ro
 
 - **Inventory view.** A searchable, sortable, paginated table of every item in the business. Users can filter by name, SKU, acquisition, condition, status, and cost range, and the filter options adapt to what is actually in their inventory.
 - **Queue view.** Items that are ready to list, with an asking price and listing details. Listing an item saves the platform listings and moves it off the queue.
-- **Listings view.** Items that are already listed. Editing a listing saves the platform details, and taking a listing down keeps them for the next time and returns the item to Queue.
+- **Listings view.** Items that are already listed. Editing a listing saves the platform details, and taking a listing down keeps them for the next time and returns the item to Queue. Photos upload from the listing dialog and appear on each Listed card.
 - **Inventory and acquisition backend.** Recording a purchase creates the acquisition and all of its items in one all-or-nothing transaction, and items can be updated as they move through the pipeline.
 - **Design system.** A library of accessible, responsive UI components and design tokens that the rest of the product is built on, documented in Storybook.
 
@@ -131,11 +131,19 @@ Because the product's numbers are financial, data integrity is enforced in the d
 | `GET` | `/supplier` | List suppliers |
 | `POST` | `/supplier` | Create a supplier |
 | `POST` | `/acquisition` | Create an acquisition and its items in one transaction |
-| `GET` | `/items` | Paginated, sortable, filterable item list, including each item's list price and listing URL |
+| `GET` | `/items` | Paginated, sortable, filterable item list, including each item's list price, listing URL, and thumbnail URL |
+| `GET` | `/items/:id/images` | Item photo gallery in cover-first order |
+| `POST` | `/items/:id/images` | Upload one JPEG, PNG, or WebP photo (`file` field, 8 MB max, 8 photos max) |
+| `PUT` | `/items/:id/images` | Replace the gallery with public https image URLs |
+| `PUT` | `/items/:id/images/order` | Reorder gallery photos by id |
+| `DELETE` | `/items/:id/images/:imageId` | Remove one photo and its stored file |
+| `GET` | `/media/:storageKey` | Serve an uploaded listing photo |
 | `GET` | `/items/quantities` | Item counts per SKU |
 | `PATCH` | `/items/:id` | Update an item, such as advancing its status or setting its list price |
 
 `GET /items` accepts `page`, `page_size` (max 100), `sort`, `order`, and a filter for any item field, plus `allocated_cost_max` and `list_price_max` for range queries. Along with the page of items, it returns the total count, the highest cost, the highest list price, and the statuses and conditions present in the data, so the UI can build filters that match the user's actual inventory. A listed item must have a list price and a listing URL. `listing_url` is a non-null string: empty until the item is listed, then an http or https URL. `PATCH /items/:id` returns `400` when a status change to `listed` would leave either one empty.
+
+Listing photos are stored on disk in `IMAGE_DIR` (default `server/data/images`). Uploaded files are served from `/media/:storageKey`, and the gallery URL is `${PUBLIC_API_URL}/media/:storageKey`. `PUBLIC_API_URL` defaults to `http://localhost:3000`. Live eBay, Etsy, and Whatnot publishing fetch those URLs, so a public https origin is required for marketplace publish. Each item can have up to 8 JPEG, PNG, or WebP photos, 8 MB each. The first photo is the Listed card thumbnail.
 
 Validation failures return `400`, and database constraint violations are mapped to specific responses (for example, a duplicate supplier returns `409` and a missing supplier returns `404`) instead of a generic server error.
 

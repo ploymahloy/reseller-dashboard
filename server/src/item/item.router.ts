@@ -1,8 +1,19 @@
 import { SqlQueryError } from '@prisma/orm-family-sql/errors';
 import { Router, type Request, type Response } from 'express';
+import multer from 'multer';
 import { z } from 'zod';
 
-import { listItemImageUrls, replaceItemImages } from '@/item/image.service.js';
+import { MAX_IMAGE_BYTES } from '@/item/image.store.js';
+import {
+  ItemImageLimitError,
+  ItemImageNotFoundError,
+  ItemImageOrderError,
+  appendUploadedImage,
+  deleteItemImage,
+  listItemImages,
+  reorderItemImages,
+  replaceItemImages
+} from '@/item/image.service.js';
 import { db } from '@/prisma/db.js';
 import { HttpsUrl } from '@/shared/url.js';
 import {
@@ -92,14 +103,106 @@ const itemIdFrom = (value: string | string[] | undefined): number | null => {
   return Number.isInteger(id) ? id : null;
 };
 
+const uploadImage = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_IMAGE_BYTES, files: 1 }
+});
+
 itemRouter.get('/:id/images', async (req: Request, res: Response) => {
   const itemId = itemIdFrom(req.params['id']);
   if (itemId === null) {
     res.status(400).json({ error: 'Item ID is required.' });
     return;
   }
-  const urls = await listItemImageUrls(db, itemId);
-  res.status(200).json({ urls });
+  const gallery = await listItemImages(db, itemId);
+  res.status(200).json(gallery);
+});
+
+itemRouter.post('/:id/images', (req: Request, res: Response) => {
+  uploadImage.single('file')(req, res, (error: unknown) => {
+    void (async () => {
+      if (error) {
+        const tooLarge = error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE';
+        res.status(400).json({ error: tooLarge ? 'Image must be 8 MB or smaller.' : 'Could not read the uploaded photo.' });
+        return;
+      }
+
+      const itemId = itemIdFrom(req.params['id']);
+      if (itemId === null) {
+        res.status(400).json({ error: 'Item ID is required.' });
+        return;
+      }
+
+      const file = req.file;
+      if (!file) {
+        res.status(400).json({ error: 'Choose a JPEG, PNG, or WebP photo.' });
+        return;
+      }
+
+      try {
+        const gallery = await appendUploadedImage(itemId, file.buffer);
+        res.status(201).json(gallery);
+      } catch (uploadError) {
+        if (uploadError instanceof Error && uploadError.message === 'Item does not exist') {
+          res.status(404).json({ error: uploadError.message });
+          return;
+        }
+        if (uploadError instanceof ItemImageLimitError) {
+          res.status(400).json({ error: uploadError.message });
+          return;
+        }
+        res.status(400).json({
+          error: uploadError instanceof Error ? uploadError.message : 'Could not save the photo.'
+        });
+      }
+    })();
+  });
+});
+
+itemRouter.put('/:id/images/order', async (req: Request, res: Response) => {
+  const itemId = itemIdFrom(req.params['id']);
+  if (itemId === null) {
+    res.status(400).json({ error: 'Item ID is required.' });
+    return;
+  }
+  const parsed = z.object({ ids: z.array(z.number().int()) }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Image order must include each photo once.', issues: parsed.error.issues });
+    return;
+  }
+  try {
+    const gallery = await reorderItemImages(itemId, parsed.data.ids);
+    res.status(200).json(gallery);
+  } catch (error) {
+    if (error instanceof Error && error.message === 'Item does not exist') {
+      res.status(404).json({ error: error.message });
+      return;
+    }
+    if (error instanceof ItemImageOrderError) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+    res.status(400).json({ error: error instanceof Error ? error.message : 'Could not reorder photos.' });
+  }
+});
+
+itemRouter.delete('/:id/images/:imageId', async (req: Request, res: Response) => {
+  const itemId = itemIdFrom(req.params['id']);
+  const imageId = itemIdFrom(req.params['imageId']);
+  if (itemId === null || imageId === null) {
+    res.status(400).json({ error: 'Item ID and image ID are required.' });
+    return;
+  }
+  try {
+    const gallery = await deleteItemImage(itemId, imageId);
+    res.status(200).json(gallery);
+  } catch (error) {
+    if (error instanceof ItemImageNotFoundError || (error instanceof Error && error.message === 'Item does not exist')) {
+      res.status(404).json({ error: error instanceof Error ? error.message : 'Image does not exist' });
+      return;
+    }
+    res.status(400).json({ error: error instanceof Error ? error.message : 'Could not delete the photo.' });
+  }
 });
 
 itemRouter.put('/:id/images', async (req: Request, res: Response) => {
@@ -115,7 +218,8 @@ itemRouter.put('/:id/images', async (req: Request, res: Response) => {
   }
   try {
     const urls = await replaceItemImages(itemId, parsed.data.urls);
-    res.status(200).json({ urls });
+    const gallery = await listItemImages(db, itemId);
+    res.status(200).json({ ...gallery, urls });
   } catch (error) {
     if (error instanceof Error && error.message === 'Item does not exist') {
       res.status(404).json({ error: error.message });

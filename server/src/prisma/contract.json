@@ -386,6 +386,13 @@
                   "kind": "scalar"
                 }
               },
+              "storage_key": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "url": {
                 "nullable": false,
                 "type": {
@@ -425,6 +432,9 @@
                 },
                 "position": {
                   "column": "position"
+                },
+                "storage_key": {
+                  "column": "storage_key"
                 },
                 "url": {
                   "column": "url"
@@ -1163,9 +1173,14 @@
                   "prefix": "item_image_position_nonnegative"
                 },
                 {
-                  "expression": "url ~ '^https://[^[:space:]]+$'",
-                  "name": "item_image_url_https_7240d628",
-                  "prefix": "item_image_url_https"
+                  "expression": "storage_key IS NULL OR storage_key ~ '^[A-Za-z0-9_-]+\\.(jpg|png|webp)$'",
+                  "name": "item_image_storage_key_safe_26086910",
+                  "prefix": "item_image_storage_key_safe"
+                },
+                {
+                  "expression": "url ~ '^https?://[^[:space:]]+$'",
+                  "name": "item_image_url_http_d411d544",
+                  "prefix": "item_image_url_http"
                 }
               ],
               "columns": {
@@ -1203,6 +1218,11 @@
                     "value": 0
                   },
                   "nullable": false
+                },
+                "storage_key": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "url": {
                   "codecId": "pg/text@1",
@@ -1255,7 +1275,14 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "storage_key"
+                  ],
+                  "name": "item_image_storage_key_key"
+                }
+              ]
             },
             "listing": {
               "checks": [
@@ -1646,7 +1673,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "5cd5d39d53c1f839832f42a231e7737f0dc72605393ad5386dde9690e3f32913"
+    "storageHash": "1fbb0b8201b8f0b21079300f8467398a183312166fc9590c7ab78b1f729b0150"
   },
   "execution": {
     "executionHash": "133e24ba0336e2ed2e3985b0efe8ab6448039519aa3eececeb75bc69b577450c",

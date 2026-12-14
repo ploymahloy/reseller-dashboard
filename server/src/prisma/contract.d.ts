@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'5cd5d39d53c1f839832f42a231e7737f0dc72605393ad5386dde9690e3f32913'>;
+  StorageHashBase<'1fbb0b8201b8f0b21079300f8467398a183312166fc9590c7ab78b1f729b0150'>;
 export type ExecutionHash =
   ExecutionHashBase<'133e24ba0336e2ed2e3985b0efe8ab6448039519aa3eececeb75bc69b577450c'>;
 export type ProfileHash =
@@ -458,6 +458,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['ItemImage']['id'];
     item_id: FieldOutputTypes['public']['ItemImage']['item_id'];
     position: FieldOutputTypes['public']['ItemImage']['position'];
+    storage_key: FieldOutputTypes['public']['ItemImage']['storage_key'];
     url: FieldOutputTypes['public']['ItemImage']['url'];
     item: public_Item;
     readonly [RelationKeys]?: 'item';
@@ -788,6 +789,12 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly storage_key: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly url: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -796,7 +803,12 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['storage_key'];
+                  readonly name: 'item_image_storage_key_key';
+                },
+              ];
               indexes: readonly [
                 {
                   readonly name: 'item_image_item_id_idx_4b8ce5fb';
@@ -1373,6 +1385,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly storage_key: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly url: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1397,6 +1413,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly item_id: { readonly column: 'item_id' };
                 readonly position: { readonly column: 'position' };
+                readonly storage_key: { readonly column: 'storage_key' };
                 readonly url: { readonly column: 'url' };
               };
             };
