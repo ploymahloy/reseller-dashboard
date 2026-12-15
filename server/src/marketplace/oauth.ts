@@ -21,7 +21,12 @@ type TokenResponse = {
   expires_in?: number;
 };
 
-const pending = new Map<string, { platform: 'ebay' | 'etsy'; verifier?: string; expires: number }>();
+const pending = new Map<string, {
+  platform: 'ebay' | 'etsy';
+  business_id: number;
+  verifier?: string;
+  expires: number;
+}>();
 
 export const ebayConfigFromEnv = (): EbayConfig | null => {
   const clientId = process.env['EBAY_CLIENT_ID'];
@@ -49,9 +54,9 @@ export const ebayApiRoot = (sandbox: boolean) =>
 export const ebayAuthRoot = (sandbox: boolean) =>
   sandbox ? 'https://auth.sandbox.ebay.com' : 'https://auth.ebay.com';
 
-const rememberState = (platform: 'ebay' | 'etsy', verifier?: string) => {
+const rememberState = (businessId: number, platform: 'ebay' | 'etsy', verifier?: string) => {
   const state = randomBytes(16).toString('hex');
-  pending.set(state, { platform, verifier, expires: Date.now() + 10 * 60 * 1000 });
+  pending.set(state, { platform, business_id: businessId, verifier, expires: Date.now() + 10 * 60 * 1000 });
   return state;
 };
 
@@ -68,8 +73,8 @@ const EBAY_SCOPES = [
   'https://api.ebay.com/oauth/api_scope/sell.fulfillment'
 ].join(' ');
 
-export const ebayAuthorizeUrl = (config: EbayConfig) => {
-  const state = rememberState('ebay');
+export const ebayAuthorizeUrl = (config: EbayConfig, businessId: number) => {
+  const state = rememberState(businessId, 'ebay');
   const url = new URL('/oauth2/authorize', ebayAuthRoot(config.sandbox));
   url.searchParams.set('client_id', config.clientId);
   url.searchParams.set('redirect_uri', config.ruName);
@@ -80,6 +85,7 @@ export const ebayAuthorizeUrl = (config: EbayConfig) => {
 };
 
 export const exchangeEbayCode = async (
+  businessId: number,
   config: EbayConfig,
   code: string,
   http: MarketplaceHttp = fetchHttp,
@@ -104,8 +110,9 @@ export const exchangeEbayCode = async (
   if (response.status >= 400 || !token?.access_token) {
     throw new Error('eBay rejected the authorization code.');
   }
-  const current = await getConnection('ebay');
+  const current = await getConnection(businessId, 'ebay');
   await saveConnection({
+    business_id: businessId,
     platform: 'ebay',
     access_token: token.access_token,
     refresh_token: token.refresh_token ?? '',
@@ -114,10 +121,10 @@ export const exchangeEbayCode = async (
   });
 };
 
-export const etsyAuthorizeUrl = (config: EtsyConfig) => {
+export const etsyAuthorizeUrl = (config: EtsyConfig, businessId: number) => {
   const verifier = randomBytes(32).toString('base64url');
   const challenge = createHash('sha256').update(verifier).digest('base64url');
-  const state = rememberState('etsy', verifier);
+  const state = rememberState(businessId, 'etsy', verifier);
   const url = new URL('https://www.etsy.com/oauth/connect');
   url.searchParams.set('response_type', 'code');
   url.searchParams.set('client_id', config.clientId);
@@ -130,6 +137,7 @@ export const etsyAuthorizeUrl = (config: EtsyConfig) => {
 };
 
 export const exchangeEtsyCode = async (
+  businessId: number,
   config: EtsyConfig,
   code: string,
   verifier: string,
@@ -154,8 +162,9 @@ export const exchangeEtsyCode = async (
     throw new Error('Etsy rejected the authorization code.');
   }
   const userId = token.access_token.split('.')[0] ?? '';
-  const current = await getConnection('etsy');
+  const current = await getConnection(businessId, 'etsy');
   await saveConnection({
+    business_id: businessId,
     platform: 'etsy',
     access_token: token.access_token,
     refresh_token: token.refresh_token ?? '',
@@ -169,6 +178,7 @@ export const exchangeEtsyCode = async (
 };
 
 export const acceptWhatnotToken = async (
+  businessId: number,
   token: string,
   http: MarketplaceHttp = fetchHttp,
   baseUrl = 'https://api.whatnot.com/seller-api/rest/v2'
@@ -182,8 +192,9 @@ export const acceptWhatnotToken = async (
   if (response.status >= 400 || !profile) {
     throw new Error('Whatnot rejected that token.');
   }
-  const current = await getConnection('whatnot');
+  const current = await getConnection(businessId, 'whatnot');
   await saveConnection({
+    business_id: businessId,
     platform: 'whatnot',
     access_token: token,
     external_account_id: profile.id ?? '',

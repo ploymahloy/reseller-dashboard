@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { uniqueStamp, withRollback } from '../helpers/db.js';
-import { toQuery } from '../helpers/apiQuery.js';
+import { getSuiteBusinessId } from '../helpers/SuiteAuth.js';
+import { toQuery } from '../helpers/ApiQuery.js';
 import { apiRequest, createTestApp, withTestServer } from '../helpers/http.js';
 
 type Item = {
@@ -43,6 +44,7 @@ describe('item updates API', () => {
         const acquisition = acquisitionRes.json as { id: number };
 
         const listedA = await tx.orm.public.Item.create({
+          business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Widget',
           sku: skuA,
@@ -51,6 +53,7 @@ describe('item updates API', () => {
           status: 'purchased'
         });
         const listedB = await tx.orm.public.Item.create({
+          business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Gadget',
           sku: skuB,

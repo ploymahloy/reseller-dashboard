@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { db, uniqueStamp, withRollback } from '../helpers/db.js';
+import { getSuiteBusinessId } from '../helpers/SuiteAuth.js';
 
 describe('joined transactions', () => {
   it('joins nested db.transaction into the outer rollback tx', async () => {
@@ -11,8 +12,11 @@ describe('joined transactions', () => {
       const nested = await db.transaction(async (inner) => inner);
       expect(nested).toBe(outer);
 
-      await outer.orm.public.Supplier.create({ name });
-      const found = await db.transaction(async (tx) => tx.orm.public.Supplier.where({ name }).first());
+      const businessId = getSuiteBusinessId();
+      await outer.orm.public.Supplier.create({ business_id: businessId, name });
+      const found = await db.transaction(async (tx) =>
+        tx.orm.public.Supplier.where({ business_id: businessId, name }).first()
+      );
       expect(found?.name).toBe(name);
     });
 

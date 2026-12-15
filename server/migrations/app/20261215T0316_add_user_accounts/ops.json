@@ -1,0 +1,545 @@
+[
+  {
+    "id": "table.app_user",
+    "label": "Create table \"app_user\"",
+    "summary": "Creates table \"app_user\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "app_user"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"app_user\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"app_user\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"app_user\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"app_user\"",
+        "sql": "CREATE TABLE \"public\".\"app_user\" (\n  \"business_id\" int8 NOT NULL,\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"email\" text NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"password_hash\" text NOT NULL,\n  \"updated_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"app_user_email_normalized_a2e6b446\" CHECK (email = LOWER(TRIM(email)) AND email <> ''),\n  CONSTRAINT \"app_user_password_hash_not_blank_a1dfa60d\" CHECK (TRIM(password_hash) <> '')\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"app_user\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"app_user\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"app_user\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.business",
+    "label": "Create table \"business\"",
+    "summary": "Creates table \"business\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "business"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"business\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"business\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"business\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"business\"",
+        "sql": "CREATE TABLE \"public\".\"business\" (\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"name\" text NOT NULL,\n  \"updated_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"business_name_not_blank_b3fec168\" CHECK (TRIM(name) <> '')\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"business\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"business\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"business\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.session",
+    "label": "Create table \"session\"",
+    "summary": "Creates table \"session\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "session"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"session\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"session\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"session\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"session\"",
+        "sql": "CREATE TABLE \"public\".\"session\" (\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"expires_at\" timestamptz(6) NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"token_hash\" text NOT NULL,\n  \"updated_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"user_id\" int8 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"session_token_hash_not_blank_350b6d3c\" CHECK (TRIM(token_hash) <> '')\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"session\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"session\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"session\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.app_user.app_user_email_key",
+    "label": "Add unique constraint on \"app_user\" (email)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "app_user_email_key",
+        "table": "app_user"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"app_user_email_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "app_user_email_key",
+          "public",
+          "\"public\".\"app_user\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"app_user_email_key\" on \"app_user\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"app_user_email_key\"",
+        "sql": "ALTER TABLE \"public\".\"app_user\" ADD CONSTRAINT \"app_user_email_key\" UNIQUE (\"email\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"app_user_email_key\" exists on (email)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "app_user_email_key",
+          "public",
+          "\"public\".\"app_user\"",
+          "u",
+          "[\"email\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.session.session_token_hash_key",
+    "label": "Add unique constraint on \"session\" (token_hash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "session_token_hash_key",
+        "table": "session"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"session_token_hash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "session_token_hash_key",
+          "public",
+          "\"public\".\"session\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"session_token_hash_key\" on \"session\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"session_token_hash_key\"",
+        "sql": "ALTER TABLE \"public\".\"session\" ADD CONSTRAINT \"session_token_hash_key\" UNIQUE (\"token_hash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"session_token_hash_key\" exists on (token_hash)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "session_token_hash_key",
+          "public",
+          "\"public\".\"session\"",
+          "u",
+          "[\"token_hash\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.app_user.app_user_business_id_idx",
+    "label": "Create index \"app_user_business_id_idx\" on \"app_user\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "app_user_business_id_idx",
+        "table": "app_user"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"app_user_business_id_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"app_user_business_id_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"app_user_business_id_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"app_user_business_id_idx\"",
+        "sql": "CREATE INDEX \"app_user_business_id_idx\" ON \"public\".\"app_user\" (\"business_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"app_user_business_id_idx\" exists on \"app_user\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"app_user_business_id_idx\"",
+          "i",
+          "I",
+          "\"public\".\"app_user\"",
+          "btree",
+          "[\"business_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.session.session_user_id_idx",
+    "label": "Create index \"session_user_id_idx\" on \"session\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "session_user_id_idx",
+        "table": "session"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"session_user_id_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"session_user_id_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"session_user_id_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"session_user_id_idx\"",
+        "sql": "CREATE INDEX \"session_user_id_idx\" ON \"public\".\"session\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"session_user_id_idx\" exists on \"session\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"session_user_id_idx\"",
+          "i",
+          "I",
+          "\"public\".\"session\"",
+          "btree",
+          "[\"user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.app_user.app_user_business_id_fkey",
+    "label": "Add foreign key \"app_user_business_id_fkey\" on \"app_user\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "app_user_business_id_fkey",
+        "table": "app_user"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"app_user_business_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "app_user_business_id_fkey",
+          "public",
+          "\"public\".\"app_user\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"app_user_business_id_fkey\" on \"app_user\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"app_user_business_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"app_user\"\nADD CONSTRAINT \"app_user_business_id_fkey\"\nFOREIGN KEY (\"business_id\")\nREFERENCES \"public\".\"business\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"app_user_business_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "app_user_business_id_fkey",
+          "public",
+          "\"public\".\"app_user\"",
+          "f",
+          "[\"business_id\"]",
+          "\"public\".\"business\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.session.session_user_id_fkey",
+    "label": "Add foreign key \"session_user_id_fkey\" on \"session\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "session_user_id_fkey",
+        "table": "session"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"session_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "session_user_id_fkey",
+          "public",
+          "\"public\".\"session\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"session_user_id_fkey\" on \"session\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"session_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"session\"\nADD CONSTRAINT \"session_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"app_user\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"session_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "session_user_id_fkey",
+          "public",
+          "\"public\".\"session\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"app_user\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "trigger.business_set_updated_at",
+    "label": "Create trigger business_set_updated_at",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create trigger business_set_updated_at",
+        "sql": "CREATE TRIGGER business_set_updated_at\n                  BEFORE UPDATE ON business\n                  FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "trigger business_set_updated_at exists",
+        "sql": "SELECT EXISTS (\n              SELECT 1 FROM pg_trigger t\n              JOIN pg_class c ON c.oid = t.tgrelid\n              JOIN pg_namespace n ON n.oid = c.relnamespace\n              WHERE n.nspname = 'public'\n                AND c.relname = 'business'\n                AND t.tgname = 'business_set_updated_at'\n                AND NOT t.tgisinternal\n            )",
+        "expectation": {
+          "expects": "present",
+          "object": "trigger business_set_updated_at on business"
+        }
+      }
+    ]
+  },
+  {
+    "id": "trigger.app_user_set_updated_at",
+    "label": "Create trigger app_user_set_updated_at",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create trigger app_user_set_updated_at",
+        "sql": "CREATE TRIGGER app_user_set_updated_at\n                  BEFORE UPDATE ON app_user\n                  FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "trigger app_user_set_updated_at exists",
+        "sql": "SELECT EXISTS (\n              SELECT 1 FROM pg_trigger t\n              JOIN pg_class c ON c.oid = t.tgrelid\n              JOIN pg_namespace n ON n.oid = c.relnamespace\n              WHERE n.nspname = 'public'\n                AND c.relname = 'app_user'\n                AND t.tgname = 'app_user_set_updated_at'\n                AND NOT t.tgisinternal\n            )",
+        "expectation": {
+          "expects": "present",
+          "object": "trigger app_user_set_updated_at on app_user"
+        }
+      }
+    ]
+  },
+  {
+    "id": "trigger.session_set_updated_at",
+    "label": "Create trigger session_set_updated_at",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create trigger session_set_updated_at",
+        "sql": "CREATE TRIGGER session_set_updated_at\n                  BEFORE UPDATE ON session\n                  FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "trigger session_set_updated_at exists",
+        "sql": "SELECT EXISTS (\n              SELECT 1 FROM pg_trigger t\n              JOIN pg_class c ON c.oid = t.tgrelid\n              JOIN pg_namespace n ON n.oid = c.relnamespace\n              WHERE n.nspname = 'public'\n                AND c.relname = 'session'\n                AND t.tgname = 'session_set_updated_at'\n                AND NOT t.tgisinternal\n            )",
+        "expectation": {
+          "expects": "present",
+          "object": "trigger session_set_updated_at on session"
+        }
+      }
+    ]
+  },
+  {
+    "id": "data.existing_inventory_business",
+    "label": "Create the Existing inventory business when none exists",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "insert Existing inventory business",
+        "sql": "INSERT INTO \"public\".\"business\" (\"name\")\n                  SELECT 'Existing inventory'\n                  WHERE NOT EXISTS (SELECT 1 FROM \"public\".\"business\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "at least one business exists",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"public\".\"business\")",
+        "expectation": {
+          "expects": "present",
+          "object": "business row"
+        }
+      }
+    ]
+  }
+]

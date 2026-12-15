@@ -3,6 +3,8 @@ import { Link, useLocation, useMatch, useNavigate, useSearchParams } from "react
 
 import { Button, Icon, NavItem, PlusIcon, SettingsIcon, TopBar } from "@/components";
 import { focusRing } from "@/components/styles";
+import { useSession } from "@/auth/SessionGate";
+import { logout } from "@/auth/session";
 import { cx } from "@/utils/cx";
 import { SettingsSlideout } from "./SettingsSlideout";
 
@@ -42,6 +44,13 @@ export const Navbar = () => {
     const [searchParams] = useSearchParams();
     const from = searchParams.get("from");
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const { setSession } = useSession();
+
+    const signOut = async () => {
+        await logout();
+        setSession(null);
+        navigate("/login");
+    };
 
     return (
         <>
@@ -49,25 +58,39 @@ export const Navbar = () => {
                 wordmark="Reseller Dashboard"
                 label="Primary"
                 utility={
-                    <Button
-                        variant="ghost"
-                        className="size-9 px-0!"
-                        aria-label="Settings"
-                        onClick={() => setSettingsOpen(true)}
-                    >
-                        <Icon size="sm">
-                            <SettingsIcon />
-                        </Icon>
-                    </Button>
+                    <div className="flex items-center gap-1">
+                        <Button
+                            variant="ghost"
+                            className="size-9 px-0!"
+                            aria-label="Settings"
+                            onClick={() => setSettingsOpen(true)}
+                        >
+                            <Icon size="sm">
+                                <SettingsIcon />
+                            </Icon>
+                        </Button>
+                        <Button variant="ghost" onClick={() => void signOut()}>
+                            Log out
+                        </Button>
+                    </div>
                 }
                 menuUtility={
-                    <button
-                        type="button"
-                        className={menuItemClass}
-                        onClick={() => setSettingsOpen(true)}
-                    >
-                        Settings
-                    </button>
+                    <>
+                        <button
+                            type="button"
+                            className={menuItemClass}
+                            onClick={() => setSettingsOpen(true)}
+                        >
+                            Settings
+                        </button>
+                        <button
+                            type="button"
+                            className={menuItemClass}
+                            onClick={() => void signOut()}
+                        >
+                            Log out
+                        </button>
+                    </>
                 }
                 actions={
                     <Button onClick={() => navigate("/upload")}>

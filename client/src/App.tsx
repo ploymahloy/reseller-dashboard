@@ -1,11 +1,14 @@
 import { Navigate, Outlet, Route, Routes } from "react-router";
 import { ToastProvider } from "@/components";
+import { GuestOnly, RequireSession, SessionProvider } from "./auth/SessionGate";
 import { Navbar } from "./layout";
 import { AcquisitionsPage } from "./pages/AcquisitionsPage";
 import { ListingEditorPage } from "./pages/ListingEditorPage";
 import { ListingsPage } from "./pages/ListingsPage";
+import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { QueuePage } from "./pages/QueuePage";
+import { RegisterPage } from "./pages/RegisterPage";
 import { UploadPage } from "./pages/UploadPage";
 
 const AppLayout = () => {
@@ -23,17 +26,37 @@ const AppLayout = () => {
 
 const App = () => {
   return (
-    <Routes>
-      <Route element={<AppLayout />}>
-        <Route index element={<Navigate to="/acquisitions" replace />} />
-        <Route path="acquisitions" element={<AcquisitionsPage />} />
-        <Route path="queue" element={<QueuePage />} />
-        <Route path="listings" element={<ListingsPage />} />
-        <Route path="listings/:itemId" element={<ListingEditorPage />} />
-        <Route path="upload" element={<UploadPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+    <SessionProvider>
+      <Routes>
+        <Route
+          path="login"
+          element={
+            <GuestOnly>
+              <LoginPage />
+            </GuestOnly>
+          }
+        />
+        <Route
+          path="register"
+          element={
+            <GuestOnly>
+              <RegisterPage />
+            </GuestOnly>
+          }
+        />
+        <Route element={<RequireSession />}>
+          <Route element={<AppLayout />}>
+            <Route index element={<Navigate to="/acquisitions" replace />} />
+            <Route path="acquisitions" element={<AcquisitionsPage />} />
+            <Route path="queue" element={<QueuePage />} />
+            <Route path="listings" element={<ListingsPage />} />
+            <Route path="listings/:itemId" element={<ListingEditorPage />} />
+            <Route path="upload" element={<UploadPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Route>
+      </Routes>
+    </SessionProvider>
   )
 }
 

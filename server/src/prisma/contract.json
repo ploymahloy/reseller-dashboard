@@ -8,6 +8,14 @@
       "model": "Acquisition",
       "namespace": "public"
     },
+    "app_user": {
+      "model": "User",
+      "namespace": "public"
+    },
+    "business": {
+      "model": "Business",
+      "namespace": "public"
+    },
     "item": {
       "model": "Item",
       "namespace": "public"
@@ -24,6 +32,10 @@
       "model": "MarketplaceConnection",
       "namespace": "public"
     },
+    "session": {
+      "model": "Session",
+      "namespace": "public"
+    },
     "supplier": {
       "model": "Supplier",
       "namespace": "public"
@@ -35,6 +47,13 @@
         "models": {
           "Acquisition": {
             "fields": {
+              "business_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
+                  "kind": "scalar"
+                }
+              },
               "created_at": {
                 "nullable": false,
                 "type": {
@@ -114,14 +133,32 @@
               }
             },
             "relations": {
+              "business": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "business_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Business",
+                  "namespace": "public"
+                }
+              },
               "supplier": {
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
                   "localFields": [
+                    "business_id",
                     "supplier_name"
                   ],
                   "targetFields": [
+                    "business_id",
                     "name"
                   ]
                 },
@@ -133,6 +170,9 @@
             },
             "storage": {
               "fields": {
+                "business_id": {
+                  "column": "business_id"
+                },
                 "created_at": {
                   "column": "created_at"
                 },
@@ -165,6 +205,169 @@
               "table": "acquisition"
             }
           },
+          "Business": {
+            "fields": {
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updated_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              }
+            },
+            "relations": {
+              "acquisitions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "business_id"
+                  ]
+                },
+                "to": {
+                  "model": "Acquisition",
+                  "namespace": "public"
+                }
+              },
+              "connections": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "business_id"
+                  ]
+                },
+                "to": {
+                  "model": "MarketplaceConnection",
+                  "namespace": "public"
+                }
+              },
+              "images": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "business_id"
+                  ]
+                },
+                "to": {
+                  "model": "ItemImage",
+                  "namespace": "public"
+                }
+              },
+              "items": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "business_id"
+                  ]
+                },
+                "to": {
+                  "model": "Item",
+                  "namespace": "public"
+                }
+              },
+              "listings": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "business_id"
+                  ]
+                },
+                "to": {
+                  "model": "Listing",
+                  "namespace": "public"
+                }
+              },
+              "suppliers": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "business_id"
+                  ]
+                },
+                "to": {
+                  "model": "Supplier",
+                  "namespace": "public"
+                }
+              },
+              "users": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "business_id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "created_at": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "updated_at": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "business"
+            }
+          },
           "Item": {
             "fields": {
               "acquisition_id": {
@@ -183,6 +386,13 @@
                     "precision": 12,
                     "scale": 2
                   }
+                }
+              },
+              "business_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
+                  "kind": "scalar"
                 }
               },
               "condition": {
@@ -271,10 +481,12 @@
                 "nullable": false,
                 "on": {
                   "localFields": [
-                    "acquisition_id"
+                    "acquisition_id",
+                    "business_id"
                   ],
                   "targetFields": [
-                    "id"
+                    "id",
+                    "business_id"
                   ]
                 },
                 "to": {
@@ -282,14 +494,32 @@
                   "namespace": "public"
                 }
               },
+              "business": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "business_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Business",
+                  "namespace": "public"
+                }
+              },
               "images": {
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
-                    "id"
+                    "id",
+                    "business_id"
                   ],
                   "targetFields": [
-                    "item_id"
+                    "item_id",
+                    "business_id"
                   ]
                 },
                 "to": {
@@ -301,10 +531,12 @@
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
-                    "id"
+                    "id",
+                    "business_id"
                   ],
                   "targetFields": [
-                    "item_id"
+                    "item_id",
+                    "business_id"
                   ]
                 },
                 "to": {
@@ -320,6 +552,9 @@
                 },
                 "allocated_cost": {
                   "column": "allocated_cost"
+                },
+                "business_id": {
+                  "column": "business_id"
                 },
                 "condition": {
                   "column": "condition"
@@ -355,6 +590,13 @@
           },
           "ItemImage": {
             "fields": {
+              "business_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
+                  "kind": "scalar"
+                }
+              },
               "created_at": {
                 "nullable": false,
                 "type": {
@@ -402,15 +644,33 @@
               }
             },
             "relations": {
+              "business": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "business_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Business",
+                  "namespace": "public"
+                }
+              },
               "item": {
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
                   "localFields": [
-                    "item_id"
+                    "item_id",
+                    "business_id"
                   ],
                   "targetFields": [
-                    "id"
+                    "id",
+                    "business_id"
                   ]
                 },
                 "to": {
@@ -421,6 +681,9 @@
             },
             "storage": {
               "fields": {
+                "business_id": {
+                  "column": "business_id"
+                },
                 "created_at": {
                   "column": "created_at"
                 },
@@ -446,6 +709,13 @@
           },
           "Listing": {
             "fields": {
+              "business_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
+                  "kind": "scalar"
+                }
+              },
               "category_id": {
                 "nullable": true,
                 "type": {
@@ -548,15 +818,33 @@
               }
             },
             "relations": {
+              "business": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "business_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Business",
+                  "namespace": "public"
+                }
+              },
               "item": {
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
                   "localFields": [
-                    "item_id"
+                    "item_id",
+                    "business_id"
                   ],
                   "targetFields": [
-                    "id"
+                    "id",
+                    "business_id"
                   ]
                 },
                 "to": {
@@ -567,6 +855,9 @@
             },
             "storage": {
               "fields": {
+                "business_id": {
+                  "column": "business_id"
+                },
                 "category_id": {
                   "column": "category_id"
                 },
@@ -614,6 +905,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "business_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
                   "kind": "scalar"
                 }
               },
@@ -679,11 +977,31 @@
                 }
               }
             },
-            "relations": {},
+            "relations": {
+              "business": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "business_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Business",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "access_token": {
                   "column": "access_token"
+                },
+                "business_id": {
+                  "column": "business_id"
                 },
                 "created_at": {
                   "column": "created_at"
@@ -711,8 +1029,112 @@
               "table": "marketplace_connection"
             }
           },
+          "Session": {
+            "fields": {
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "expires_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
+                  "kind": "scalar"
+                }
+              },
+              "token_hash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updated_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "user_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "user_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "created_at": {
+                  "column": "created_at"
+                },
+                "expires_at": {
+                  "column": "expires_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "token_hash": {
+                  "column": "token_hash"
+                },
+                "updated_at": {
+                  "column": "updated_at"
+                },
+                "user_id": {
+                  "column": "user_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "session"
+            }
+          },
           "Supplier": {
             "fields": {
+              "business_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
+                  "kind": "scalar"
+                }
+              },
               "created_at": {
                 "nullable": false,
                 "type": {
@@ -746,9 +1168,11 @@
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
+                    "business_id",
                     "name"
                   ],
                   "targetFields": [
+                    "business_id",
                     "supplier_name"
                   ]
                 },
@@ -756,10 +1180,29 @@
                   "model": "Acquisition",
                   "namespace": "public"
                 }
+              },
+              "business": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "business_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Business",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
               "fields": {
+                "business_id": {
+                  "column": "business_id"
+                },
                 "created_at": {
                   "column": "created_at"
                 },
@@ -772,6 +1215,115 @@
               },
               "namespaceId": "public",
               "table": "supplier"
+            }
+          },
+          "User": {
+            "fields": {
+              "business_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
+                  "kind": "scalar"
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "email": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8number@1",
+                  "kind": "scalar"
+                }
+              },
+              "password_hash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updated_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              }
+            },
+            "relations": {
+              "business": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "business_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Business",
+                  "namespace": "public"
+                }
+              },
+              "sessions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "user_id"
+                  ]
+                },
+                "to": {
+                  "model": "Session",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "business_id": {
+                  "column": "business_id"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "email": {
+                  "column": "email"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "password_hash": {
+                  "column": "password_hash"
+                },
+                "updated_at": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "app_user"
             }
           }
         }
@@ -853,6 +1405,11 @@
                 }
               ],
               "columns": {
+                "business_id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
+                  "nullable": false
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -932,12 +1489,33 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "acquisition_supplier_name_idx"
+                    "name": "acquisition_business_id_idx_23036de8"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "business_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "acquisition"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "business"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "acquisition_business_id_supplier_name_idx"
                   },
                   "onDelete": "restrict",
                   "onUpdate": "cascade",
                   "source": {
                     "columns": [
+                      "business_id",
                       "supplier_name"
                     ],
                     "namespaceId": "public",
@@ -945,6 +1523,7 @@
                   },
                   "target": {
                     "columns": [
+                      "business_id",
                       "name"
                     ],
                     "namespaceId": "public",
@@ -955,12 +1534,194 @@
               "indexes": [
                 {
                   "columns": [
+                    "business_id"
+                  ],
+                  "name": "acquisition_business_id_idx_23036de8",
+                  "prefix": "acquisition_business_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "business_id",
                     "supplier_name"
                   ],
-                  "name": "acquisition_supplier_name_idx",
+                  "name": "acquisition_business_id_supplier_name_idx",
                   "unique": false
                 }
               ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "business_id"
+                  ],
+                  "name": "acquisition_id_business_id_key"
+                }
+              ]
+            },
+            "app_user": {
+              "checks": [
+                {
+                  "expression": "email = LOWER(TRIM(email)) AND email <> ''",
+                  "name": "app_user_email_normalized_a2e6b446",
+                  "prefix": "app_user_email_normalized"
+                },
+                {
+                  "expression": "TRIM(password_hash) <> ''",
+                  "name": "app_user_password_hash_not_blank_a1dfa60d",
+                  "prefix": "app_user_password_hash_not_blank"
+                }
+              ],
+              "columns": {
+                "business_id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "email": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "password_hash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "app_user_business_id_idx"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "business_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "app_user"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "business"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "business_id"
+                  ],
+                  "name": "app_user_business_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "email"
+                  ],
+                  "name": "app_user_email_key"
+                }
+              ]
+            },
+            "business": {
+              "checks": [
+                {
+                  "expression": "TRIM(name) <> ''",
+                  "name": "business_name_not_blank_b3fec168",
+                  "prefix": "business_name_not_blank"
+                }
+              ],
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -1010,6 +1771,11 @@
                     "precision": 12,
                     "scale": 2
                   }
+                },
+                "business_id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
+                  "nullable": false
                 },
                 "condition": {
                   "codecId": "pg/enum@1",
@@ -1108,12 +1874,12 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "item_acquisition_id_idx_7bf4b5dc"
+                    "name": "item_business_id_idx"
                   },
                   "onDelete": "restrict",
                   "source": {
                     "columns": [
-                      "acquisition_id"
+                      "business_id"
                     ],
                     "namespaceId": "public",
                     "tableName": "item"
@@ -1123,6 +1889,28 @@
                       "id"
                     ],
                     "namespaceId": "public",
+                    "tableName": "business"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "item_acquisition_id_business_id_idx_20f8f3b1"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "acquisition_id",
+                      "business_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "item"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "business_id"
+                    ],
+                    "namespaceId": "public",
                     "tableName": "acquisition"
                   }
                 }
@@ -1130,10 +1918,11 @@
               "indexes": [
                 {
                   "columns": [
-                    "acquisition_id"
+                    "acquisition_id",
+                    "business_id"
                   ],
-                  "name": "item_acquisition_id_idx_7bf4b5dc",
-                  "prefix": "item_acquisition_id_idx",
+                  "name": "item_acquisition_id_business_id_idx_20f8f3b1",
+                  "prefix": "item_acquisition_id_business_id_idx",
                   "unique": false
                 },
                 {
@@ -1142,6 +1931,13 @@
                     "status"
                   ],
                   "name": "item_acquisition_id_status_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "business_id"
+                  ],
+                  "name": "item_business_id_idx",
                   "unique": false
                 },
                 {
@@ -1163,7 +1959,15 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "business_id"
+                  ],
+                  "name": "item_id_business_id_key"
+                }
+              ]
             },
             "item_image": {
               "checks": [
@@ -1184,6 +1988,11 @@
                 }
               ],
               "columns": {
+                "business_id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
+                  "nullable": false
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -1233,12 +2042,12 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "item_image_item_id_idx_4b8ce5fb"
+                    "name": "item_image_business_id_idx"
                   },
                   "onDelete": "restrict",
                   "source": {
                     "columns": [
-                      "item_id"
+                      "business_id"
                     ],
                     "namespaceId": "public",
                     "tableName": "item_image"
@@ -1248,6 +2057,28 @@
                       "id"
                     ],
                     "namespaceId": "public",
+                    "tableName": "business"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "item_image_item_id_business_id_idx_456b8b6d"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "item_id",
+                      "business_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "item_image"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "business_id"
+                    ],
+                    "namespaceId": "public",
                     "tableName": "item"
                   }
                 }
@@ -1255,10 +2086,18 @@
               "indexes": [
                 {
                   "columns": [
-                    "item_id"
+                    "business_id"
                   ],
-                  "name": "item_image_item_id_idx_4b8ce5fb",
-                  "prefix": "item_image_item_id_idx",
+                  "name": "item_image_business_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "item_id",
+                    "business_id"
+                  ],
+                  "name": "item_image_item_id_business_id_idx_456b8b6d",
+                  "prefix": "item_image_item_id_business_id_idx",
                   "unique": false
                 },
                 {
@@ -1303,6 +2142,11 @@
                 }
               ],
               "columns": {
+                "business_id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
+                  "nullable": false
+                },
                 "category_id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1419,12 +2263,12 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "listing_item_id_idx_4b8ce5fb"
+                    "name": "listing_business_id_idx"
                   },
                   "onDelete": "restrict",
                   "source": {
                     "columns": [
-                      "item_id"
+                      "business_id"
                     ],
                     "namespaceId": "public",
                     "tableName": "listing"
@@ -1434,6 +2278,28 @@
                       "id"
                     ],
                     "namespaceId": "public",
+                    "tableName": "business"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "listing_item_id_business_id_idx_456b8b6d"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "item_id",
+                      "business_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "listing"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "business_id"
+                    ],
+                    "namespaceId": "public",
                     "tableName": "item"
                   }
                 }
@@ -1441,10 +2307,18 @@
               "indexes": [
                 {
                   "columns": [
-                    "item_id"
+                    "business_id"
                   ],
-                  "name": "listing_item_id_idx_4b8ce5fb",
-                  "prefix": "listing_item_id_idx",
+                  "name": "listing_business_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "item_id",
+                    "business_id"
+                  ],
+                  "name": "listing_item_id_business_id_idx_456b8b6d",
+                  "prefix": "listing_item_id_business_id_idx",
                   "unique": false
                 }
               ],
@@ -1454,6 +2328,13 @@
                 ]
               },
               "uniques": [
+                {
+                  "columns": [
+                    "id",
+                    "business_id"
+                  ],
+                  "name": "listing_id_business_id_key"
+                },
                 {
                   "columns": [
                     "item_id",
@@ -1475,6 +2356,11 @@
                 "access_token": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": false
+                },
+                "business_id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
                   "nullable": false
                 },
                 "created_at": {
@@ -1551,14 +2437,150 @@
                   }
                 }
               },
-              "foreignKeys": [],
-              "indexes": [],
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "marketplace_connection_business_id_idx"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "business_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "marketplace_connection"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "business"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "business_id"
+                  ],
+                  "name": "marketplace_connection_business_id_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
+                  "business_id",
                   "platform"
                 ]
               },
               "uniques": []
+            },
+            "session": {
+              "checks": [
+                {
+                  "expression": "TRIM(token_hash) <> ''",
+                  "name": "session_token_hash_not_blank_350b6d3c",
+                  "prefix": "session_token_hash_not_blank"
+                }
+              ],
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "expires_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "token_hash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "user_id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "session_user_id_idx"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "user_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "session"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "app_user"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "user_id"
+                  ],
+                  "name": "session_user_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "token_hash"
+                  ],
+                  "name": "session_token_hash_key"
+                }
+              ]
             },
             "supplier": {
               "checks": [
@@ -1569,6 +2591,11 @@
                 }
               ],
               "columns": {
+                "business_id": {
+                  "codecId": "pg/int8number@1",
+                  "dataType": "pg/int8",
+                  "nullable": false
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -1599,17 +2626,47 @@
                   }
                 }
               },
-              "foreignKeys": [],
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "supplier_business_id_idx_23036de8"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "business_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "supplier"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "business"
+                  }
+                }
+              ],
               "indexes": [
                 {
-                  "expression": "LOWER(name)",
-                  "name": "supplier_name_lower_idx_5e83f06d",
-                  "prefix": "supplier_name_lower_idx",
+                  "columns": [
+                    "business_id"
+                  ],
+                  "name": "supplier_business_id_idx_23036de8",
+                  "prefix": "supplier_business_id_idx",
+                  "unique": false
+                },
+                {
+                  "expression": "business_id, LOWER(name)",
+                  "name": "supplier_business_id_name_lower_idx_28dc1ed7",
+                  "prefix": "supplier_business_id_name_lower_idx",
                   "unique": true
                 }
               ],
               "primaryKey": {
                 "columns": [
+                  "business_id",
                   "name"
                 ]
               },
@@ -1673,10 +2730,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "1fbb0b8201b8f0b21079300f8467398a183312166fc9590c7ab78b1f729b0150"
+    "storageHash": "2b900630759c137894ae108c0947dc47d91c9e9926a3e6453f56b76179505342"
   },
   "execution": {
-    "executionHash": "133e24ba0336e2ed2e3985b0efe8ab6448039519aa3eececeb75bc69b577450c",
+    "executionHash": "5c10c35cd202284d0a72c8fe0cd727f0555af7e8c291a0f475272a45f7c6b437",
     "mutations": {
       "defaults": [
         {
@@ -1710,6 +2767,76 @@
           },
           "ref": {
             "entry": "acquisition",
+            "field": "updated_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "ref": {
+            "entry": "app_user",
+            "field": "created_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "ref": {
+            "entry": "app_user",
+            "field": "updated_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "ref": {
+            "entry": "business",
+            "field": "created_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "ref": {
+            "entry": "business",
             "field": "updated_at",
             "namespace": "public"
           }
@@ -1829,6 +2956,41 @@
           },
           "ref": {
             "entry": "marketplace_connection",
+            "field": "updated_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "ref": {
+            "entry": "session",
+            "field": "created_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "ref": {
+            "entry": "session",
             "field": "updated_at",
             "namespace": "public"
           }

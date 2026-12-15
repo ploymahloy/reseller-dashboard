@@ -1,0 +1,980 @@
+[
+  {
+    "id": "dropConstraint.item.item_acquisition_id_fkey",
+    "label": "Drop constraint \"item_acquisition_id_fkey\" on \"item\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "item_acquisition_id_fkey",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"item_acquisition_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "item_acquisition_id_fkey",
+          "public",
+          "\"public\".\"item\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"item_acquisition_id_fkey\" on \"item\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"item_acquisition_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"item\" DROP CONSTRAINT \"item_acquisition_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"item_acquisition_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "item_acquisition_id_fkey",
+          "public",
+          "\"public\".\"item\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"item_acquisition_id_fkey\" on \"item\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.item_image.item_image_item_id_fkey",
+    "label": "Drop constraint \"item_image_item_id_fkey\" on \"item_image\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "item_image_item_id_fkey",
+        "table": "item_image"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"item_image_item_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "item_image_item_id_fkey",
+          "public",
+          "\"public\".\"item_image\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"item_image_item_id_fkey\" on \"item_image\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"item_image_item_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"item_image\" DROP CONSTRAINT \"item_image_item_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"item_image_item_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "item_image_item_id_fkey",
+          "public",
+          "\"public\".\"item_image\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"item_image_item_id_fkey\" on \"item_image\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.item.item_acquisition_id_idx_7bf4b5dc",
+    "label": "Drop index \"item_acquisition_id_idx_7bf4b5dc\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "item_acquisition_id_idx_7bf4b5dc",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"item_acquisition_id_idx_7bf4b5dc\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"item_acquisition_id_idx_7bf4b5dc\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"item_acquisition_id_idx_7bf4b5dc\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"item_acquisition_id_idx_7bf4b5dc\"",
+        "sql": "DROP INDEX \"public\".\"item_acquisition_id_idx_7bf4b5dc\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"item_acquisition_id_idx_7bf4b5dc\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"item_acquisition_id_idx_7bf4b5dc\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"item_acquisition_id_idx_7bf4b5dc\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.item_image.item_image_item_id_idx_4b8ce5fb",
+    "label": "Drop index \"item_image_item_id_idx_4b8ce5fb\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "item_image_item_id_idx_4b8ce5fb",
+        "table": "item_image"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"item_image_item_id_idx_4b8ce5fb\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"item_image_item_id_idx_4b8ce5fb\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"item_image_item_id_idx_4b8ce5fb\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"item_image_item_id_idx_4b8ce5fb\"",
+        "sql": "DROP INDEX \"public\".\"item_image_item_id_idx_4b8ce5fb\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"item_image_item_id_idx_4b8ce5fb\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"item_image_item_id_idx_4b8ce5fb\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"item_image_item_id_idx_4b8ce5fb\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.item.business_id",
+    "label": "Add column \"business_id\" to \"item\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "business_id",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"business_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "business_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"business_id\" on \"item\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"business_id\"",
+        "sql": "ALTER TABLE \"public\".\"item\" ADD COLUMN \"business_id\" int8"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"business_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "business_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"business_id\" on \"item\""
+        }
+      },
+      {
+        "description": "verify column \"business_id\" has type \"bigint\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "business_id",
+          "bigint"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.backfill-item-business_id",
+    "label": "Backfill item.business_id from the acquisition",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "backfill item.business_id",
+        "sql": "UPDATE \"public\".\"item\" AS item\n                  SET \"business_id\" = acquisition.business_id\n                  FROM \"public\".\"acquisition\" AS acquisition\n                  WHERE item.acquisition_id = acquisition.id\n                    AND item.business_id IS NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "item.business_id is filled",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"item\" WHERE \"business_id\" IS NULL)",
+        "expectation": {
+          "expects": "present",
+          "object": "item.business_id backfill"
+        }
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.item.business_id",
+    "label": "Set NOT NULL on \"item\".\"business_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "business_id",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"business_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "business_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"business_id\" on \"item\""
+        }
+      },
+      {
+        "description": "ensure no NULL values in \"business_id\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"item\" WHERE \"business_id\" IS NULL) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "item",
+            "column": "business_id",
+            "reason": "nullValues"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"business_id\"",
+        "sql": "ALTER TABLE \"public\".\"item\" ALTER COLUMN \"business_id\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"business_id\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "business_id",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.item_image.business_id",
+    "label": "Add column \"business_id\" to \"item_image\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "business_id",
+        "table": "item_image"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"business_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item_image",
+          "business_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"business_id\" on \"item_image\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"business_id\"",
+        "sql": "ALTER TABLE \"public\".\"item_image\" ADD COLUMN \"business_id\" int8"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"business_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item_image",
+          "business_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"business_id\" on \"item_image\""
+        }
+      },
+      {
+        "description": "verify column \"business_id\" has type \"bigint\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "item_image",
+          "business_id",
+          "bigint"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.backfill-item-image-business_id",
+    "label": "Backfill item_image.business_id from the item",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "backfill item_image.business_id",
+        "sql": "UPDATE \"public\".\"item_image\" AS image\n                  SET \"business_id\" = item.business_id\n                  FROM \"public\".\"item\" AS item\n                  WHERE image.item_id = item.id\n                    AND image.business_id IS NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "item_image.business_id is filled",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"item_image\" WHERE \"business_id\" IS NULL)",
+        "expectation": {
+          "expects": "present",
+          "object": "item_image.business_id backfill"
+        }
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.item_image.business_id",
+    "label": "Set NOT NULL on \"item_image\".\"business_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "business_id",
+        "table": "item_image"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"business_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item_image",
+          "business_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"business_id\" on \"item_image\""
+        }
+      },
+      {
+        "description": "ensure no NULL values in \"business_id\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"item_image\" WHERE \"business_id\" IS NULL) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "item_image",
+            "column": "business_id",
+            "reason": "nullValues"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"business_id\"",
+        "sql": "ALTER TABLE \"public\".\"item_image\" ALTER COLUMN \"business_id\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"business_id\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "item_image",
+          "business_id",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.acquisition.acquisition_id_business_id_key",
+    "label": "Add unique constraint on \"acquisition\" (id, business_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "acquisition_id_business_id_key",
+        "table": "acquisition"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"acquisition_id_business_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "acquisition_id_business_id_key",
+          "public",
+          "\"public\".\"acquisition\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"acquisition_id_business_id_key\" on \"acquisition\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"acquisition_id_business_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"acquisition\" ADD CONSTRAINT \"acquisition_id_business_id_key\" UNIQUE (\"id\", \"business_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"acquisition_id_business_id_key\" exists on (id, business_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "acquisition_id_business_id_key",
+          "public",
+          "\"public\".\"acquisition\"",
+          "u",
+          "[\"id\",\"business_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.item.item_id_business_id_key",
+    "label": "Add unique constraint on \"item\" (id, business_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "item_id_business_id_key",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"item_id_business_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "item_id_business_id_key",
+          "public",
+          "\"public\".\"item\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"item_id_business_id_key\" on \"item\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"item_id_business_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"item\" ADD CONSTRAINT \"item_id_business_id_key\" UNIQUE (\"id\", \"business_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"item_id_business_id_key\" exists on (id, business_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "item_id_business_id_key",
+          "public",
+          "\"public\".\"item\"",
+          "u",
+          "[\"id\",\"business_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.item.item_acquisition_id_business_id_idx_20f8f3b1",
+    "label": "Create index \"item_acquisition_id_business_id_idx_20f8f3b1\" on \"item\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "item_acquisition_id_business_id_idx_20f8f3b1",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"item_acquisition_id_business_id_idx_20f8f3b1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"item_acquisition_id_business_id_idx_20f8f3b1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"item_acquisition_id_business_id_idx_20f8f3b1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"item_acquisition_id_business_id_idx_20f8f3b1\"",
+        "sql": "CREATE INDEX \"item_acquisition_id_business_id_idx_20f8f3b1\" ON \"public\".\"item\" (\"acquisition_id\", \"business_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"item_acquisition_id_business_id_idx_20f8f3b1\" exists on \"item\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"item_acquisition_id_business_id_idx_20f8f3b1\"",
+          "i",
+          "I",
+          "\"public\".\"item\"",
+          "btree",
+          "[\"acquisition_id\",\"business_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.item.item_business_id_idx",
+    "label": "Create index \"item_business_id_idx\" on \"item\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "item_business_id_idx",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"item_business_id_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"item_business_id_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"item_business_id_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"item_business_id_idx\"",
+        "sql": "CREATE INDEX \"item_business_id_idx\" ON \"public\".\"item\" (\"business_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"item_business_id_idx\" exists on \"item\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"item_business_id_idx\"",
+          "i",
+          "I",
+          "\"public\".\"item\"",
+          "btree",
+          "[\"business_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.item_image.item_image_business_id_idx",
+    "label": "Create index \"item_image_business_id_idx\" on \"item_image\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "item_image_business_id_idx",
+        "table": "item_image"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"item_image_business_id_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"item_image_business_id_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"item_image_business_id_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"item_image_business_id_idx\"",
+        "sql": "CREATE INDEX \"item_image_business_id_idx\" ON \"public\".\"item_image\" (\"business_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"item_image_business_id_idx\" exists on \"item_image\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"item_image_business_id_idx\"",
+          "i",
+          "I",
+          "\"public\".\"item_image\"",
+          "btree",
+          "[\"business_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.item_image.item_image_item_id_business_id_idx_456b8b6d",
+    "label": "Create index \"item_image_item_id_business_id_idx_456b8b6d\" on \"item_image\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "item_image_item_id_business_id_idx_456b8b6d",
+        "table": "item_image"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"item_image_item_id_business_id_idx_456b8b6d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"item_image_item_id_business_id_idx_456b8b6d\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"item_image_item_id_business_id_idx_456b8b6d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"item_image_item_id_business_id_idx_456b8b6d\"",
+        "sql": "CREATE INDEX \"item_image_item_id_business_id_idx_456b8b6d\" ON \"public\".\"item_image\" (\"item_id\", \"business_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"item_image_item_id_business_id_idx_456b8b6d\" exists on \"item_image\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"item_image_item_id_business_id_idx_456b8b6d\"",
+          "i",
+          "I",
+          "\"public\".\"item_image\"",
+          "btree",
+          "[\"item_id\",\"business_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.item.item_acquisition_id_business_id_fkey",
+    "label": "Add foreign key \"item_acquisition_id_business_id_fkey\" on \"item\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "item_acquisition_id_business_id_fkey",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"item_acquisition_id_business_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "item_acquisition_id_business_id_fkey",
+          "public",
+          "\"public\".\"item\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"item_acquisition_id_business_id_fkey\" on \"item\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"item_acquisition_id_business_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"item\"\nADD CONSTRAINT \"item_acquisition_id_business_id_fkey\"\nFOREIGN KEY (\"acquisition_id\", \"business_id\")\nREFERENCES \"public\".\"acquisition\" (\"id\", \"business_id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"item_acquisition_id_business_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "item_acquisition_id_business_id_fkey",
+          "public",
+          "\"public\".\"item\"",
+          "f",
+          "[\"acquisition_id\",\"business_id\"]",
+          "\"public\".\"acquisition\"",
+          "[\"id\",\"business_id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.item.item_business_id_fkey",
+    "label": "Add foreign key \"item_business_id_fkey\" on \"item\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "item_business_id_fkey",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"item_business_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "item_business_id_fkey",
+          "public",
+          "\"public\".\"item\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"item_business_id_fkey\" on \"item\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"item_business_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"item\"\nADD CONSTRAINT \"item_business_id_fkey\"\nFOREIGN KEY (\"business_id\")\nREFERENCES \"public\".\"business\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"item_business_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "item_business_id_fkey",
+          "public",
+          "\"public\".\"item\"",
+          "f",
+          "[\"business_id\"]",
+          "\"public\".\"business\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.item_image.item_image_business_id_fkey",
+    "label": "Add foreign key \"item_image_business_id_fkey\" on \"item_image\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "item_image_business_id_fkey",
+        "table": "item_image"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"item_image_business_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "item_image_business_id_fkey",
+          "public",
+          "\"public\".\"item_image\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"item_image_business_id_fkey\" on \"item_image\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"item_image_business_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"item_image\"\nADD CONSTRAINT \"item_image_business_id_fkey\"\nFOREIGN KEY (\"business_id\")\nREFERENCES \"public\".\"business\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"item_image_business_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "item_image_business_id_fkey",
+          "public",
+          "\"public\".\"item_image\"",
+          "f",
+          "[\"business_id\"]",
+          "\"public\".\"business\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.item_image.item_image_item_id_business_id_fkey",
+    "label": "Add foreign key \"item_image_item_id_business_id_fkey\" on \"item_image\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "item_image_item_id_business_id_fkey",
+        "table": "item_image"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"item_image_item_id_business_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "item_image_item_id_business_id_fkey",
+          "public",
+          "\"public\".\"item_image\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"item_image_item_id_business_id_fkey\" on \"item_image\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"item_image_item_id_business_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"item_image\"\nADD CONSTRAINT \"item_image_item_id_business_id_fkey\"\nFOREIGN KEY (\"item_id\", \"business_id\")\nREFERENCES \"public\".\"item\" (\"id\", \"business_id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"item_image_item_id_business_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "item_image_item_id_business_id_fkey",
+          "public",
+          "\"public\".\"item_image\"",
+          "f",
+          "[\"item_id\",\"business_id\"]",
+          "\"public\".\"item\"",
+          "[\"id\",\"business_id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

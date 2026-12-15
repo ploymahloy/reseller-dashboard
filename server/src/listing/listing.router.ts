@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 
+import { requestBusinessId } from '@/auth/require-session.js';
 import { endOnMarketplace, publishListing, retryListing, reviseListing, completeSale, PublishBlockedError } from '../marketplace/publish.js';
 import {
   ActiveListingRequiresUrlError,
@@ -67,7 +68,7 @@ itemListingRouter.post('/', async (req: Request, res: Response) => {
       res.status(400).json({ error: 'Invalid request', issues: parsed.error.issues });
       return;
     }
-    const listing = await createListing(parsed.data);
+    const listing = await createListing(requestBusinessId(req), parsed.data);
     res.status(200).json(listing);
   } catch (error) {
     sendListingError(res, error);
@@ -88,35 +89,38 @@ listingRouter.patch('/:id', async (req: Request, res: Response) => {
       res.status(400).json({ error: 'Invalid request', issues: parsed.error.issues });
       return;
     }
-    await updateListing(id, parsed.data);
+    const businessId = requestBusinessId(req);
+    await updateListing(businessId, id, parsed.data);
     try {
-      await reviseListing(id);
+      await reviseListing(businessId, id);
     } catch (error) {
       if (!(error instanceof Error)) throw error;
     }
-    const listing = await getListing(id);
+    const listing = await getListing(businessId, id);
     res.status(200).json(listing);
   } catch (error) {
     sendListingError(res, error);
   }
 });
 
-const postAction = (action: (id: number) => Promise<unknown>) => async (req: Request, res: Response) => {
+const postAction = (
+  action: (businessId: number, id: number) => Promise<unknown>
+) => async (req: Request, res: Response) => {
   try {
     const id = listingId(req.params['id']);
     if (id === null) {
       res.status(400).json({ error: 'Listing ID is required.' });
       return;
     }
-    const listing = await action(id);
+    const listing = await action(requestBusinessId(req), id);
     res.status(200).json(listing);
   } catch (error) {
     sendListingError(res, error);
   }
 };
 
-listingRouter.post('/:id/end', postAction((id) => endOnMarketplace(id)));
-listingRouter.post('/:id/sold', postAction((id) => completeSale(id)));
-listingRouter.post('/:id/confirm', postAction(confirmListingEnded));
-listingRouter.post('/:id/publish', postAction((id) => publishListing(id)));
-listingRouter.post('/:id/retry', postAction((id) => retryListing(id)));
+listingRouter.post('/:id/end', postAction((businessId, id) => endOnMarketplace(businessId, id)));
+listingRouter.post('/:id/sold', postAction((businessId, id) => completeSale(businessId, id)));
+listingRouter.post('/:id/confirm', postAction((businessId, id) => confirmListingEnded(businessId, id)));
+listingRouter.post('/:id/publish', postAction((businessId, id) => publishListing(businessId, id)));
+listingRouter.post('/:id/retry', postAction((businessId, id) => retryListing(businessId, id)));

@@ -1,7 +1,7 @@
 import { db } from '@/prisma/db.js';
 
 import { isApiPlatform } from '../listing/listing.schema.js';
-import { listConnections, updateConnectionSettings, type ApiConnectionPlatform } from './connection.service.js';
+import { listAllConnections, updateConnectionSettings, type ApiConnectionPlatform } from './connection.service.js';
 import { createEbayAdapter } from './ebay.js';
 import { createEtsyAdapter } from './etsy.js';
 import { fetchHttp, type MarketplaceHttp } from './http.js';
@@ -16,7 +16,7 @@ import { createWhatnotAdapter } from './whatnot.js';
 const adapterFor = (
   platform: ApiConnectionPlatform,
   token: string,
-  settings: Awaited<ReturnType<typeof listConnections>>[number]['settings'],
+  settings: Awaited<ReturnType<typeof listAllConnections>>[number]['settings'],
   http: MarketplaceHttp,
   origins: MarketplaceOrigins
 ) => {
@@ -33,7 +33,7 @@ export const pollSales = async (
   http: MarketplaceHttp = fetchHttp,
   origins: MarketplaceOrigins = {}
 ): Promise<void> => {
-  const connections = await listConnections();
+  const connections = await listAllConnections();
   for (const connection of connections) {
     if (!isApiPlatform(connection.platform)) continue;
     const since = connection.settings.last_polled_at
@@ -43,11 +43,11 @@ export const pollSales = async (
       const adapter = adapterFor(connection.platform, connection.access_token, connection.settings, http, origins);
       const sales = await adapter.salesSince(since);
       for (const sale of sales) {
-        const listing = await findListingByExternalId(connection.platform, sale.external_id);
+        const listing = await findListingByExternalId(connection.business_id, connection.platform, sale.external_id);
         if (!listing || listing.status === 'sold') continue;
-        await completeSale(listing.id, http, origins);
+        await completeSale(connection.business_id, listing.id, http, origins);
       }
-      await updateConnectionSettings(connection.platform, {
+      await updateConnectionSettings(connection.business_id, connection.platform, {
         ...connection.settings,
         last_polled_at: new Date().toISOString()
       });
@@ -60,7 +60,8 @@ export const pollSales = async (
   const pending = await db.orm.public.Listing.where({ status: 'end_pending' }).all();
   for (const row of pending) pendingItems.add(row.item_id);
   for (const itemId of pendingItems) {
-    await endApiSiblings(itemId, http, origins);
+    const item = await db.orm.public.Item.where({ id: itemId }).first();
+    if (item) await endApiSiblings(item.business_id, itemId, http, origins);
   }
 };
 

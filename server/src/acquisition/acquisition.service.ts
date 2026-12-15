@@ -27,8 +27,19 @@ const asAcquisitions = (rows: ReadonlyArray<{ purchase_price: string; freight_co
     })
   );
 
-const insertAcquisition = async (tx: Tx, body: CreateAcquisitionRequest, supplierName: string) => {
+const acquisitionNotFoundMessage = 'Acquisition does not exist.';
+
+export const isAcquisitionNotFoundError = (error: unknown): error is Error =>
+  error instanceof Error && error.message === acquisitionNotFoundMessage;
+
+const insertAcquisition = async (
+  tx: Tx,
+  businessId: number,
+  body: CreateAcquisitionRequest,
+  supplierName: string
+) => {
   const row = await tx.orm.public.Acquisition.create({
+    business_id: businessId,
     supplier_name: supplierName,
     purchase_date: purchaseDate(body.purchase_date),
     purchase_price: money(body.purchase_price),
@@ -44,12 +55,12 @@ const insertAcquisition = async (tx: Tx, body: CreateAcquisitionRequest, supplie
   };
 };
 
-export const createAcquisition = async (body: CreateAcquisitionRequest) => {
+export const createAcquisition = async (businessId: number, body: CreateAcquisitionRequest) => {
   return db.transaction(async (tx) => {
-    const supplierName = await getSupplierName(tx, body.supplier_name);
-    const acquisition = await insertAcquisition(tx, body, supplierName);
+    const supplierName = await getSupplierName(tx, businessId, body.supplier_name);
+    const acquisition = await insertAcquisition(tx, businessId, body, supplierName);
     const pricedLines = allocateAcquisitionCosts(body.purchase_price, body.freight_cost ?? 0, body.items ?? []);
-    const items = await createItems(tx, expandItemLines(pricedLines, acquisition.id));
+    const items = await createItems(tx, businessId, expandItemLines(pricedLines, acquisition.id));
     return { ...acquisition, items };
   });
 };
@@ -100,11 +111,18 @@ const sortAcquisitions = (
   }
 };
 
-export const getAcquisitions = async (filter: AcquisitionListQuery = {}): Promise<AcquisitionPage> => {
-  let query = db.orm.public.Acquisition;
+export const getAcquisitions = async (
+  businessId: number,
+  filter: AcquisitionListQuery = {}
+): Promise<AcquisitionPage> => {
+  let query = db.orm.public.Acquisition.where({ business_id: businessId });
 
   const id = filter.id;
-  if (id !== undefined) query = query.where((acquisition) => acquisition.id.eq(id));
+  if (id !== undefined) {
+    query = query.where((acquisition) => acquisition.id.eq(id));
+    const found = await query.first();
+    if (!found) throw new Error(acquisitionNotFoundMessage);
+  }
 
   const supplierName = filter.supplier_name;
   if (supplierName !== undefined) {

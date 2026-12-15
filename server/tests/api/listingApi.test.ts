@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { backfillListingFromItem, endListing } from '@/listing/listing.service.js';
 
 import { db, uniqueStamp, withRollback } from '../helpers/db.js';
-import { toQuery } from '../helpers/apiQuery.js';
+import { getSuiteBusinessId } from '../helpers/SuiteAuth.js';
+import { toQuery } from '../helpers/ApiQuery.js';
 import { apiRequest, createTestApp, withTestServer } from '../helpers/http.js';
 
 type Listing = { id: number; platform: string; status: string; url: string; price: number };
@@ -36,6 +37,7 @@ describe('listing API', () => {
         const acquisition = acquisitionRes.json as { id: number };
 
         const crossItem = await tx.orm.public.Item.create({
+          business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Cross list probe',
           sku: crossSku,
@@ -46,7 +48,7 @@ describe('listing API', () => {
           status: 'listed'
         });
         // No HTTP backfill route — seed listing row via service, assert through GET /items.
-        const backfilled = await backfillListingFromItem(db, crossItem.id);
+        const backfilled = await backfillListingFromItem(db, getSuiteBusinessId(), crossItem.id);
         const backfilledItem = (
           await apiRequest(baseUrl, 'GET', `/items${toQuery({ id: crossItem.id })}`)
         ).json as ItemPage;
@@ -79,6 +81,7 @@ describe('listing API', () => {
         expect(crossPage.items[0]?.listings).toHaveLength(2);
 
         const readyItem = await tx.orm.public.Item.create({
+          business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Take down probe',
           sku: `sku-down-${stamp}`,
@@ -94,7 +97,7 @@ describe('listing API', () => {
         });
         expect(onlyListing.status).toBe(200);
         // Local end (not marketplace withdraw) has no dedicated HTTP route.
-        await endListing((onlyListing.json as Listing).id);
+        await endListing(getSuiteBusinessId(), (onlyListing.json as Listing).id);
         const takenDownItem = (
           (await apiRequest(baseUrl, 'GET', `/items${toQuery({ id: readyItem.id })}`)).json as ItemPage
         ).items[0];

@@ -8,14 +8,15 @@ const escapeIlike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${c
 export const isSupplierNotFoundError = (error: unknown): error is Error =>
   error instanceof Error && error.message === supplierNotFoundMessage;
 
-export const listSupplierNames = async (): Promise<string[]> => {
-  const rows = await db.orm.public.Supplier.select('name').all();
+export const listSupplierNames = async (businessId: number): Promise<string[]> => {
+  const rows = await db.orm.public.Supplier.where({ business_id: businessId }).select('name').all();
   return rows.map((row) => row.name);
 };
 
-export const getSupplierName = async (tx: Tx, requestedName: string): Promise<string> => {
+export const getSupplierName = async (tx: Tx, businessId: number, requestedName: string): Promise<string> => {
   const found = await tx.orm.public.Supplier
     .select('name')
+    .where({ business_id: businessId })
     .where((supplier) => supplier.name.ilike(escapeIlike(requestedName)))
     .first();
   if (found) return found.name;
@@ -23,10 +24,18 @@ export const getSupplierName = async (tx: Tx, requestedName: string): Promise<st
   throw new Error(supplierNotFoundMessage);
 };
 
-const insertSupplier = async (tx: Tx, body: CreateSupplierRequest): Promise<Supplier> => {
-  return tx.orm.public.Supplier.create({ name: body.name });
+const insertSupplier = async (tx: Tx, businessId: number, body: CreateSupplierRequest): Promise<Supplier> => {
+  await tx.execute(tx.raw.sql`SAVEPOINT supplier_insert`.affectedCount().build());
+  try {
+    const created = await tx.orm.public.Supplier.create({ business_id: businessId, name: body.name });
+    await tx.execute(tx.raw.sql`RELEASE SAVEPOINT supplier_insert`.affectedCount().build());
+    return created;
+  } catch (error) {
+    await tx.execute(tx.raw.sql`ROLLBACK TO SAVEPOINT supplier_insert`.affectedCount().build());
+    throw error;
+  }
 };
 
-export const createSupplier = async (body: CreateSupplierRequest): Promise<Supplier> => {
-  return db.transaction(async (tx) => insertSupplier(tx, body));
+export const createSupplier = async (businessId: number, body: CreateSupplierRequest): Promise<Supplier> => {
+  return db.transaction(async (tx) => insertSupplier(tx, businessId, body));
 };

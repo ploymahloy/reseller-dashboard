@@ -21,7 +21,8 @@ import { pollSales } from '@/marketplace/sales.poller.js';
 import { createSupplier } from '@/supplier/supplier.service.js';
 
 import { uniqueStamp, withRollback } from '../helpers/db.js';
-import { startMarketplaceStub } from '../helpers/marketplaceStub.js';
+import { startMarketplaceStub } from '../helpers/MarketplaceStub.js';
+import { getSuiteBusinessId } from '../helpers/SuiteAuth.js';
 
 describe('marketplace API', () => {
   it('connects, publishes, retries ends, and polls sales', async () => {
@@ -31,8 +32,9 @@ describe('marketplace API', () => {
 
     try {
       await withRollback(async (tx) => {
-        await createSupplier({ name: canonical });
-        const acquisition = await createAcquisition({
+        const businessId = getSuiteBusinessId();
+        await createSupplier(businessId, { name: canonical });
+        const acquisition = await createAcquisition(businessId, {
           supplier_name: canonical,
           purchase_date: new Date('2026-11-20T15:00:00.000Z'),
           purchase_price: 5,
@@ -49,29 +51,30 @@ describe('marketplace API', () => {
         const etsyConfig = { clientId: 'etsy-key', redirectUri: `${stub.url}/marketplace/etsy/callback` };
         const origins = { ebay: stub.url, etsy: stub.url, whatnot: stub.url };
 
-        await exchangeEbayCode(ebayConfig, 'good', fetchHttp, `${stub.url}/identity/v1/oauth2/token`);
-        const firstEbay = await getConnection('ebay');
-        await exchangeEbayCode(ebayConfig, 'again', fetchHttp, `${stub.url}/identity/v1/oauth2/token`);
-        const replacedEbay = await getConnection('ebay');
+        await exchangeEbayCode(businessId, ebayConfig, 'good', fetchHttp, `${stub.url}/identity/v1/oauth2/token`);
+        const firstEbay = await getConnection(businessId, 'ebay');
+        await exchangeEbayCode(businessId, ebayConfig, 'again', fetchHttp, `${stub.url}/identity/v1/oauth2/token`);
+        const replacedEbay = await getConnection(businessId, 'ebay');
         expect(firstEbay?.refresh_token).toBe('ebay-refresh-2');
         expect(replacedEbay?.refresh_token).toBe('ebay-refresh-2');
         expect(replacedEbay?.access_token).toBe('ebay-access-2');
 
-        await expect(exchangeEtsyCode(etsyConfig, 'bad', 'verifier', fetchHttp, `${stub.url}/oauth/token`)).rejects.toThrow();
-        const ebayAfterEtsyFailure = await getConnection('ebay');
-        await exchangeEtsyCode(etsyConfig, 'good', 'verifier', fetchHttp, `${stub.url}/oauth/token`);
-        const etsyConnection = await getConnection('etsy');
+        await expect(exchangeEtsyCode(businessId, etsyConfig, 'bad', 'verifier', fetchHttp, `${stub.url}/oauth/token`)).rejects.toThrow();
+        const ebayAfterEtsyFailure = await getConnection(businessId, 'ebay');
+        await exchangeEtsyCode(businessId, etsyConfig, 'good', 'verifier', fetchHttp, `${stub.url}/oauth/token`);
+        const etsyConnection = await getConnection(businessId, 'etsy');
         expect(ebayAfterEtsyFailure?.access_token).toBe('ebay-access-2');
         expect(etsyConnection?.external_account_id).toBe('44');
 
-        await expect(acceptWhatnotToken('bad-token', fetchHttp, stub.url)).rejects.toThrow();
-        await acceptWhatnotToken('good-token', fetchHttp, stub.url);
-        await disconnectMarketplace('whatnot');
-        expect(await getConnection('whatnot')).toBeNull();
-        expect(await getConnection('ebay')).not.toBeNull();
-        expect(await getConnection('etsy')).not.toBeNull();
+        await expect(acceptWhatnotToken(businessId, 'bad-token', fetchHttp, stub.url)).rejects.toThrow();
+        await acceptWhatnotToken(businessId, 'good-token', fetchHttp, stub.url);
+        await disconnectMarketplace(businessId, 'whatnot');
+        expect(await getConnection(businessId, 'whatnot')).toBeNull();
+        expect(await getConnection(businessId, 'ebay')).not.toBeNull();
+        expect(await getConnection(businessId, 'etsy')).not.toBeNull();
 
         const marketItem = await tx.orm.public.Item.create({
+          business_id: businessId,
           acquisition_id: acquisition.id,
           name: 'Camera',
           sku: `sku-market-${stamp}`,
@@ -80,11 +83,12 @@ describe('marketplace API', () => {
           list_price: '40.00',
           status: 'ready_to_list'
         });
-        await expect(replaceItemImages(marketItem.id, ['http://images.example/camera.jpg'])).rejects.toThrow();
-        const images = await replaceItemImages(marketItem.id, ['https://images.example/camera.jpg']);
+        await expect(replaceItemImages(businessId, marketItem.id, ['http://images.example/camera.jpg'])).rejects.toThrow();
+        const images = await replaceItemImages(businessId, marketItem.id, ['https://images.example/camera.jpg']);
         expect(images[0]).toBe('https://images.example/camera.jpg');
 
         await saveConnection({
+          business_id: businessId,
           platform: 'ebay',
           access_token: 'ebay-access-2',
           refresh_token: 'ebay-refresh-2',
@@ -97,18 +101,20 @@ describe('marketplace API', () => {
             }
           }
         });
-        await updateConnectionSettings('etsy', { etsy: { shop_id: '44', shipping_profile_id: '77' } });
+        await updateConnectionSettings(businessId, 'etsy', { etsy: { shop_id: '44', shipping_profile_id: '77' } });
         await saveConnection({
+          business_id: businessId,
           platform: 'whatnot',
           access_token: 'good-token',
           settings: {
             whatnot: { weight: 8, weight_unit: 'ounce', length: 6, width: 4, height: 2, dimension_unit: 'inch' }
           }
         });
-        const savedDefaults = await getConnection('ebay');
+        const savedDefaults = await getConnection(businessId, 'ebay');
         expect(savedDefaults?.settings.ebay?.merchant_location_key).toBe('home');
 
         const bareItem = await tx.orm.public.Item.create({
+          business_id: businessId,
           acquisition_id: acquisition.id,
           name: 'Bare',
           sku: `sku-bare-${stamp}`,
@@ -117,61 +123,61 @@ describe('marketplace API', () => {
           list_price: '10.00',
           status: 'ready_to_list'
         });
-        const bareListing = await createListing({
+        const bareListing = await createListing(businessId, {
           item_id: bareItem.id,
           platform: 'ebay',
           price: 10,
           url: '',
           category_id: '123'
         });
-        await expect(publishListing(bareListing.id, fetchHttp, origins)).rejects.toThrow();
-        const bareAfter = (await getItems({ id: bareItem.id })).items[0]?.listings[0];
+        await expect(publishListing(businessId, bareListing.id, fetchHttp, origins)).rejects.toThrow();
+        const bareAfter = (await getItems(businessId, { id: bareItem.id })).items[0]?.listings[0];
         expect(bareAfter?.status).toBe('draft');
         expect(bareAfter?.last_error?.includes('image')).toBe(true);
 
-        const pasted = await createListing({
+        const pasted = await createListing(businessId, {
           item_id: marketItem.id,
           platform: 'ebay',
           price: 40,
           url: 'https://www.ebay.com/itm/manual'
         });
-        await expect(publishListing(pasted.id, fetchHttp, origins)).rejects.toBeInstanceOf(PublishBlockedError);
-        const pastedAfter = (await getItems({ id: marketItem.id })).items[0]?.listings.find(
+        await expect(publishListing(businessId, pasted.id, fetchHttp, origins)).rejects.toBeInstanceOf(PublishBlockedError);
+        const pastedAfter = (await getItems(businessId, { id: marketItem.id })).items[0]?.listings.find(
           (listing) => listing.id === pasted.id
         );
         expect(pastedAfter?.url).toBe('https://www.ebay.com/itm/manual');
         expect(pastedAfter?.external_id).toBeNull();
 
-        await endListing(pasted.id);
-        await updateListing(pasted.id, {
+        await endListing(businessId, pasted.id);
+        await updateListing(businessId, pasted.id, {
           url: '',
           status: 'draft',
           category_id: '177',
           details: { aspects: [{ name: 'Brand', value: 'Canon' }] }
         });
-        const publishedEbay = await publishListing(pasted.id, fetchHttp, origins);
+        const publishedEbay = await publishListing(businessId, pasted.id, fetchHttp, origins);
         expect(publishedEbay.status).toBe('active');
         expect(publishedEbay.external_id).toBe('111');
         expect(publishedEbay.url.endsWith('/itm/111')).toBe(true);
         expect(publishedEbay.details.offer_id).toBe('off-1');
 
-        const etsyListing = await createListing({
+        const etsyListing = await createListing(businessId, {
           item_id: marketItem.id,
           platform: 'etsy',
           price: 42,
           url: '',
           category_id: '9'
         });
-        const publishedEtsy = await publishListing(etsyListing.id, fetchHttp, origins);
-        const whatnotListing = await createListing({
+        const publishedEtsy = await publishListing(businessId, etsyListing.id, fetchHttp, origins);
+        const whatnotListing = await createListing(businessId, {
           item_id: marketItem.id,
           platform: 'whatnot',
           price: 44,
           url: '',
           category_id: '42'
         });
-        const publishedWhatnot = await publishListing(whatnotListing.id, fetchHttp, origins);
-        await createListing({
+        const publishedWhatnot = await publishListing(businessId, whatnotListing.id, fetchHttp, origins);
+        await createListing(businessId, {
           item_id: marketItem.id,
           platform: 'poshmark',
           price: 39,
@@ -183,6 +189,7 @@ describe('marketplace API', () => {
         expect(publishedWhatnot.url.includes('wn-prod')).toBe(true);
 
         const retryItem = await tx.orm.public.Item.create({
+          business_id: businessId,
           acquisition_id: acquisition.id,
           name: 'Retry camera',
           sku: `sku-retry-${stamp}`,
@@ -191,24 +198,24 @@ describe('marketplace API', () => {
           list_price: '20.00',
           status: 'ready_to_list'
         });
-        await replaceItemImages(retryItem.id, ['https://images.example/retry.jpg']);
-        const retryListingRow = await createListing({
+        await replaceItemImages(businessId, retryItem.id, ['https://images.example/retry.jpg']);
+        const retryListingRow = await createListing(businessId, {
           item_id: retryItem.id,
           platform: 'ebay',
           price: 20,
           url: '',
           category_id: '177'
         });
-        await publishListing(retryListingRow.id, fetchHttp, origins);
-        await expect(endOnMarketplace(retryListingRow.id, fetchHttp, origins)).rejects.toThrow();
-        const retryAfterFail = (await getItems({ id: retryItem.id })).items[0]?.listings[0];
-        const retried = await retryListing(retryListingRow.id, fetchHttp, origins);
+        await publishListing(businessId, retryListingRow.id, fetchHttp, origins);
+        await expect(endOnMarketplace(businessId, retryListingRow.id, fetchHttp, origins)).rejects.toThrow();
+        const retryAfterFail = (await getItems(businessId, { id: retryItem.id })).items[0]?.listings[0];
+        const retried = await retryListing(businessId, retryListingRow.id, fetchHttp, origins);
         expect(retryAfterFail?.status).toBe('end_pending');
         expect((retryAfterFail?.last_error?.length ?? 0) > 0).toBe(true);
         expect(retried.status).toBe('ended');
 
         await pollSales(fetchHttp, origins);
-        const afterPoll = (await getItems({ id: marketItem.id })).items[0];
+        const afterPoll = (await getItems(businessId, { id: marketItem.id })).items[0];
         expect(afterPoll?.status).toBe('sold');
         expect(afterPoll?.listings.find((listing) => listing.platform === 'ebay')?.status).toBe('sold');
         expect(afterPoll?.listings.find((listing) => listing.platform === 'etsy')?.status).toBe('ended');
@@ -216,7 +223,7 @@ describe('marketplace API', () => {
         expect(afterPoll?.listings.find((listing) => listing.platform === 'poshmark')?.status).toBe('end_pending');
 
         await pollSales(fetchHttp, origins);
-        const afterSecondPoll = (await getItems({ id: marketItem.id })).items[0];
+        const afterSecondPoll = (await getItems(businessId, { id: marketItem.id })).items[0];
         expect(afterSecondPoll?.listings.filter((listing) => listing.status === 'sold')).toHaveLength(1);
       });
     } finally {
@@ -237,8 +244,9 @@ describe('marketplace API', () => {
 
     try {
       await withRollback(async (tx) => {
-        await createSupplier({ name: `Probe Upload ${stamp}` });
-        const acquisition = await createAcquisition({
+        const businessId = getSuiteBusinessId();
+        await createSupplier(businessId, { name: `Probe Upload ${stamp}` });
+        const acquisition = await createAcquisition(businessId, {
           supplier_name: `Probe Upload ${stamp}`,
           purchase_date: new Date('2026-11-20T15:00:00.000Z'),
           purchase_price: 5,
@@ -246,12 +254,14 @@ describe('marketplace API', () => {
           notes: `upload-${stamp}`
         });
         await exchangeEbayCode(
+          businessId,
           { clientId: 'ebay-client', clientSecret: 'ebay-secret', ruName: 'Reseller-RuName', sandbox: true },
           'good',
           fetchHttp,
           `${stub.url}/identity/v1/oauth2/token`
         );
         await saveConnection({
+          business_id: businessId,
           platform: 'ebay',
           access_token: 'ebay-access-2',
           refresh_token: 'ebay-refresh-2',
@@ -266,6 +276,7 @@ describe('marketplace API', () => {
         });
 
         const item = await tx.orm.public.Item.create({
+          business_id: businessId,
           acquisition_id: acquisition.id,
           name: 'Uploaded camera',
           sku: `sku-upload-${stamp}`,
@@ -274,15 +285,15 @@ describe('marketplace API', () => {
           list_price: '40.00',
           status: 'ready_to_list'
         });
-        const gallery = await appendUploadedImage(item.id, png);
-        const listing = await createListing({
+        const gallery = await appendUploadedImage(businessId, item.id, png);
+        const listing = await createListing(businessId, {
           item_id: item.id,
           platform: 'ebay',
           price: 40,
           url: '',
           category_id: '177'
         });
-        const published = await publishListing(listing.id, fetchHttp, { ebay: stub.url });
+        const published = await publishListing(businessId, listing.id, fetchHttp, { ebay: stub.url });
         expect(published.status).toBe('active');
         expect(stub.lastInventory()?.product?.imageUrls).toEqual(gallery.urls);
         expect(gallery.urls[0]).toMatch(/^http:\/\/media\.test\/media\/[A-Za-z0-9_-]+\.png$/);

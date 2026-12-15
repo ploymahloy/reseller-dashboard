@@ -29,16 +29,31 @@ const toGallery = (rows: Array<{ id: number; url: string; position: number }>): 
   urls: rows.map((row) => row.url)
 });
 
-export const listItemImages = async (client: ImageClient, itemId: number): Promise<ItemImageGallery> => {
+const requireItem = async (client: ImageClient, businessId: number, itemId: number) => {
+  const item = await client.orm.public.Item.where({ id: itemId, business_id: businessId }).first();
+  if (!item) throw new Error('Item does not exist');
+  return item;
+};
+
+export const listItemImages = async (
+  client: ImageClient,
+  businessId: number,
+  itemId: number
+): Promise<ItemImageGallery> => {
+  await requireItem(client, businessId, itemId);
   const rows = await client.orm.public.ItemImage
-    .where({ item_id: itemId })
+    .where({ item_id: itemId, business_id: businessId })
     .orderBy((image) => image.position.asc())
     .all();
   return toGallery(rows);
 };
 
-export const listItemImageUrls = async (client: ImageClient, itemId: number): Promise<string[]> => {
-  const gallery = await listItemImages(client, itemId);
+export const listItemImageUrls = async (
+  client: ImageClient,
+  businessId: number,
+  itemId: number
+): Promise<string[]> => {
+  const gallery = await listItemImages(client, businessId, itemId);
   return gallery.urls;
 };
 
@@ -59,8 +74,8 @@ export const thumbnailsForItems = async (
   return thumbnails;
 };
 
-const storedKeysForItem = async (client: ImageClient, itemId: number) => {
-  const rows = await client.orm.public.ItemImage.where({ item_id: itemId }).all();
+const storedKeysForItem = async (client: ImageClient, businessId: number, itemId: number) => {
+  const rows = await client.orm.public.ItemImage.where({ item_id: itemId, business_id: businessId }).all();
   return rows.flatMap((row) => (row.storage_key ? [row.storage_key] : []));
 };
 
@@ -74,23 +89,32 @@ const deleteStoredKeys = async (keys: readonly string[]) => {
   }
 };
 
-export const replaceItemImages = async (itemId: number, urls: readonly string[]): Promise<string[]> => {
+export const replaceItemImages = async (
+  businessId: number,
+  itemId: number,
+  urls: readonly string[]
+): Promise<string[]> => {
   for (const url of urls) {
     if (!HttpsUrl.safeParse(url).success) {
       throw new Error('Image URL must be an https URL.');
     }
   }
 
-  const previousKeys = await storedKeysForItem(db, itemId);
+  const previousKeys = await storedKeysForItem(db, businessId, itemId);
 
   const gallery = await db.transaction(async (tx) => {
-    const item = await tx.orm.public.Item.where({ id: itemId }).first();
-    if (!item) throw new Error('Item does not exist');
-    await tx.orm.public.ItemImage.where({ item_id: itemId }).deleteAll();
+    await requireItem(tx, businessId, itemId);
+    await tx.orm.public.ItemImage.where({ item_id: itemId, business_id: businessId }).deleteAll();
     for (const [position, url] of urls.entries()) {
-      await tx.orm.public.ItemImage.create({ item_id: itemId, url, position, storage_key: null });
+      await tx.orm.public.ItemImage.create({
+        business_id: businessId,
+        item_id: itemId,
+        url,
+        position,
+        storage_key: null
+      });
     }
-    return listItemImages(tx, itemId);
+    return listItemImages(tx, businessId, itemId);
   });
 
   await deleteStoredKeys(previousKeys);
@@ -118,12 +142,15 @@ export class ItemImageNotFoundError extends Error {
   }
 }
 
-export const reorderItemImages = async (itemId: number, ids: readonly number[]): Promise<ItemImageGallery> => {
+export const reorderItemImages = async (
+  businessId: number,
+  itemId: number,
+  ids: readonly number[]
+): Promise<ItemImageGallery> => {
   return db.transaction(async (tx) => {
-    const item = await tx.orm.public.Item.where({ id: itemId }).first();
-    if (!item) throw new Error('Item does not exist');
+    await requireItem(tx, businessId, itemId);
 
-    const rows = await tx.orm.public.ItemImage.where({ item_id: itemId }).all();
+    const rows = await tx.orm.public.ItemImage.where({ item_id: itemId, business_id: businessId }).all();
     const currentIds = new Set(rows.map((row) => row.id));
     const uniqueIds = new Set(ids);
     if (ids.length !== rows.length || uniqueIds.size !== ids.length || ids.some((id) => !currentIds.has(id))) {
@@ -131,59 +158,66 @@ export const reorderItemImages = async (itemId: number, ids: readonly number[]):
     }
 
     for (const [position, id] of ids.entries()) {
-      await tx.orm.public.ItemImage.where({ id }).update({ position });
+      await tx.orm.public.ItemImage.where({ id, business_id: businessId }).update({ position });
     }
-    return listItemImages(tx, itemId);
+    return listItemImages(tx, businessId, itemId);
   });
 };
 
-export const deleteItemImage = async (itemId: number, imageId: number): Promise<ItemImageGallery> => {
+export const deleteItemImage = async (
+  businessId: number,
+  itemId: number,
+  imageId: number
+): Promise<ItemImageGallery> => {
   let storageKey: string | null = null;
 
   const gallery = await db.transaction(async (tx) => {
-    const item = await tx.orm.public.Item.where({ id: itemId }).first();
-    if (!item) throw new Error('Item does not exist');
+    await requireItem(tx, businessId, itemId);
 
-    const image = await tx.orm.public.ItemImage.where({ id: imageId, item_id: itemId }).first();
+    const image = await tx.orm.public.ItemImage.where({ id: imageId, item_id: itemId, business_id: businessId }).first();
     if (!image) throw new ItemImageNotFoundError();
     storageKey = image.storage_key;
 
-    await tx.orm.public.ItemImage.where({ id: imageId }).delete();
+    await tx.orm.public.ItemImage.where({ id: imageId, business_id: businessId }).delete();
     const remaining = await tx.orm.public.ItemImage
-      .where({ item_id: itemId })
+      .where({ item_id: itemId, business_id: businessId })
       .orderBy((row) => row.position.asc())
       .all();
     for (const [position, row] of remaining.entries()) {
       if (row.position !== position) {
-        await tx.orm.public.ItemImage.where({ id: row.id }).update({ position });
+        await tx.orm.public.ItemImage.where({ id: row.id, business_id: businessId }).update({ position });
       }
     }
-    return listItemImages(tx, itemId);
+    return listItemImages(tx, businessId, itemId);
   });
 
   if (storageKey) await deleteStoredKeys([storageKey]);
   return gallery;
 };
 
-export const appendUploadedImage = async (itemId: number, bytes: Buffer): Promise<ItemImageGallery> => {
+export const appendUploadedImage = async (
+  businessId: number,
+  itemId: number,
+  bytes: Buffer
+): Promise<ItemImageGallery> => {
   const stored = await writeStoredImage(bytes);
 
   try {
     return await db.transaction(async (tx) => {
-      const item = await tx.orm.public.Item.where({ id: itemId }).first();
-      if (!item) throw new Error('Item does not exist');
+      await requireItem(tx, businessId, itemId);
 
-      const existing = await tx.orm.public.ItemImage.where({ item_id: itemId }).all();
+      const existing = await tx.orm.public.ItemImage.where({ item_id: itemId, business_id: businessId }).all();
       if (existing.length >= MAX_IMAGES_PER_ITEM) throw new ItemImageLimitError();
 
       const position = existing.reduce((max, row) => Math.max(max, row.position), -1) + 1;
       await tx.orm.public.ItemImage.create({
+        business_id: businessId,
         item_id: itemId,
         url: mediaUrlFor(stored.storageKey),
         storage_key: stored.storageKey,
         position
       });
-      return listItemImages(tx, itemId);
+      return listItemImages(tx, businessId, itemId);
     });
   } catch (error) {
     await deleteStoredImage(stored.storageKey);

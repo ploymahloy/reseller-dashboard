@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { sameUtcDay, uniqueStamp, withRollback } from '../helpers/db.js';
-import { toQuery } from '../helpers/apiQuery.js';
+import { getSuiteBusinessId } from '../helpers/SuiteAuth.js';
+import { toQuery } from '../helpers/ApiQuery.js';
 import { apiRequest, createTestApp, withTestServer } from '../helpers/http.js';
 
 type Item = {
@@ -61,6 +62,7 @@ describe('item list API', () => {
         const acquisition = acquisitionRes.json as { id: number };
 
         await tx.orm.public.Item.create({
+          business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Widget',
           sku: skuA,
@@ -69,6 +71,7 @@ describe('item list API', () => {
           status: 'purchased'
         });
         await tx.orm.public.Item.create({
+          business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Gadget',
           sku: skuB,
@@ -252,6 +255,7 @@ const listed = (await getItems(baseUrl)).items;
         const acquisition = acquisitionRes.json as { id: number };
 
         const bare = await tx.orm.public.Item.create({
+          business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Bare',
           sku: skuBare,
@@ -260,6 +264,7 @@ const listed = (await getItems(baseUrl)).items;
           status: 'listed'
         });
         const imaged = await tx.orm.public.Item.create({
+          business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Imaged',
           sku: skuImaged,
@@ -267,8 +272,18 @@ const listed = (await getItems(baseUrl)).items;
           allocated_cost: '5.00',
           status: 'listed'
         });
-        await tx.orm.public.ItemImage.create({ item_id: imaged.id, url: firstUrl, position: 0 });
-        await tx.orm.public.ItemImage.create({ item_id: imaged.id, url: secondUrl, position: 1 });
+        await tx.orm.public.ItemImage.create({
+          business_id: getSuiteBusinessId(),
+          item_id: imaged.id,
+          url: firstUrl,
+          position: 0
+        });
+        await tx.orm.public.ItemImage.create({
+          business_id: getSuiteBusinessId(),
+          item_id: imaged.id,
+          url: secondUrl,
+          position: 1
+        });
 
         const page = await getItems(baseUrl, { acquisition_id: acquisition.id });
         const bareItem = page.items.find((item) => item.id === bare.id);
@@ -302,6 +317,7 @@ const listed = (await getItems(baseUrl)).items;
         const acquisition = acquisitionRes.json as { id: number };
 
         const createListed = (name: string, sku: string) => tx.orm.public.Item.create({
+          business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name,
           sku,
@@ -317,6 +333,7 @@ const listed = (await getItems(baseUrl)).items;
         const bare = await createListed('No listing date', skuBare);
 
         const earlyEbay = await tx.orm.public.Listing.create({
+          business_id: getSuiteBusinessId(),
           item_id: early.id,
           platform: 'ebay',
           status: 'active',
@@ -324,6 +341,7 @@ const listed = (await getItems(baseUrl)).items;
           url: `https://www.ebay.com/itm/${stamp}-early`
         });
         const earlyPosh = await tx.orm.public.Listing.create({
+          business_id: getSuiteBusinessId(),
           item_id: early.id,
           platform: 'poshmark',
           status: 'active',
@@ -331,6 +349,7 @@ const listed = (await getItems(baseUrl)).items;
           url: `https://poshmark.com/listing/${stamp}-early`
         });
         const midListing = await tx.orm.public.Listing.create({
+          business_id: getSuiteBusinessId(),
           item_id: mid.id,
           platform: 'ebay',
           status: 'active',
@@ -338,6 +357,7 @@ const listed = (await getItems(baseUrl)).items;
           url: `https://www.ebay.com/itm/${stamp}-mid`
         });
         const lateListing = await tx.orm.public.Listing.create({
+          business_id: getSuiteBusinessId(),
           item_id: late.id,
           platform: 'ebay',
           status: 'active',
@@ -359,6 +379,7 @@ const listed = (await getItems(baseUrl)).items;
         }))?.id).toBe(lateListing.id);
 
         const dated = {
+          business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           status: 'listed',
           sort: 'date_listed'

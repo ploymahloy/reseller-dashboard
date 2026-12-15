@@ -1,10 +1,9 @@
 import http from 'node:http';
-
 import type { Express } from 'express';
 
 import { createApp } from '@/app.js';
-
 import { runWithActiveTx } from './db.js';
+import { getSuiteCookie } from './SuiteAuth.js';
 
 export const createTestApp = () =>
   createApp({
@@ -28,13 +27,38 @@ export const withTestServer = async <T>(app: Express, fn: (baseUrl: string) => P
   }
 };
 
-export const apiRequest = async (baseUrl: string, method: string, path: string, body?: unknown) => {
+export const apiRequest = async (
+  baseUrl: string,
+  method: string,
+  path: string,
+  body?: unknown,
+  headers?: Record<string, string>
+) => {
+  const requestHeaders: Record<string, string> = { ...headers };
+  if (requestHeaders['cookie'] === undefined) {
+    const suiteCookie = getSuiteCookie();
+    if (suiteCookie) requestHeaders['cookie'] = suiteCookie;
+  }
+  if (requestHeaders['cookie'] === '') delete requestHeaders['cookie'];
+  if (body !== undefined) requestHeaders['content-type'] = 'application/json';
   const response = await fetch(`${baseUrl}${path}`, {
     method,
-    headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+    headers: Object.keys(requestHeaders).length === 0 ? undefined : requestHeaders,
     body: body === undefined ? undefined : JSON.stringify(body)
   });
   const text = await response.text();
   const json = text ? JSON.parse(text) : null;
-  return { status: response.status, json };
+  return { status: response.status, json, headers: response.headers };
+};
+
+export const cookieHeader = (setCookie: string | null) => {
+  if (!setCookie) return null;
+  return setCookie.split(';', 1)[0] ?? null;
+};
+
+export const suiteFetch = (url: string, init: RequestInit = {}) => {
+  const headers = new Headers(init.headers);
+  const suiteCookie = getSuiteCookie();
+  if (suiteCookie && !headers.has('cookie')) headers.set('cookie', suiteCookie);
+  return fetch(url, { ...init, headers });
 };

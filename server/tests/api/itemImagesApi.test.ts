@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { uniqueStamp, withRollback } from '../helpers/db.js';
-import { apiRequest, createTestApp, withTestServer } from '../helpers/http.js';
+import { getSuiteBusinessId } from '../helpers/SuiteAuth.js';
+import { apiRequest, createTestApp, suiteFetch, withTestServer } from '../helpers/http.js';
 
 const PNG_1X1 = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -20,7 +21,7 @@ type Gallery = {
 const uploadPhoto = async (baseUrl: string, itemId: number, bytes: Buffer, filename: string, type: string) => {
   const body = new FormData();
   body.set('file', new Blob([bytes], { type }), filename);
-  const response = await fetch(`${baseUrl}/items/${itemId}/images`, { method: 'POST', body });
+  const response = await suiteFetch(`${baseUrl}/items/${itemId}/images`, { method: 'POST', body });
   const text = await response.text();
   return { status: response.status, json: text ? JSON.parse(text) as Gallery : null };
 };
@@ -58,6 +59,7 @@ describe('item images API', () => {
         expect(acquisitionRes.status).toBe(201);
         const acquisition = acquisitionRes.json as { id: number };
         const item = await tx.orm.public.Item.create({
+          business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Camera',
           sku: `sku-img-${stamp}`,
@@ -137,6 +139,7 @@ describe('item images API', () => {
         });
         const acquisition = acquisitionRes.json as { id: number };
         const item = await tx.orm.public.Item.create({
+          business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Lens',
           sku: `sku-gal-${stamp}`,
@@ -145,6 +148,7 @@ describe('item images API', () => {
           status: 'ready_to_list'
         });
         const other = await tx.orm.public.Item.create({
+          business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Body',
           sku: `sku-oth-${stamp}`,

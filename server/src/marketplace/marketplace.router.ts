@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
+import { requestBusinessId } from '@/auth/require-session.js';
 import {
   API_CONNECTION_PLATFORMS,
   disconnectMarketplace,
@@ -29,8 +30,8 @@ const isPlatform = (value: string): value is ApiConnectionPlatform =>
 
 export const marketplaceRouter = Router();
 
-marketplaceRouter.get('/', async (_req: Request, res: Response) => {
-  const connections = await listConnections();
+marketplaceRouter.get('/', async (req: Request, res: Response) => {
+  const connections = await listConnections(requestBusinessId(req));
   res.status(200).json({
     connections: API_CONNECTION_PLATFORMS.map((platform) =>
       toMarketplaceView(connections.find((connection) => connection.platform === platform) ?? null, platform)
@@ -38,13 +39,13 @@ marketplaceRouter.get('/', async (_req: Request, res: Response) => {
   });
 });
 
-marketplaceRouter.get('/ebay/start', (_req: Request, res: Response) => {
+marketplaceRouter.get('/ebay/start', (req: Request, res: Response) => {
   const config = ebayConfigFromEnv();
   if (!config) {
     res.status(400).json({ error: 'eBay app credentials are not configured.' });
     return;
   }
-  res.status(200).json({ url: ebayAuthorizeUrl(config) });
+  res.status(200).json({ url: ebayAuthorizeUrl(config, requestBusinessId(req)) });
 });
 
 marketplaceRouter.get('/ebay/callback', async (req: Request, res: Response) => {
@@ -57,7 +58,7 @@ marketplaceRouter.get('/ebay/callback', async (req: Request, res: Response) => {
     return;
   }
   try {
-    await exchangeEbayCode(config, code);
+    await exchangeEbayCode(saved.business_id, config, code);
     res.redirect(`${clientOrigin()}/listings`);
   } catch (error) {
     console.error(error);
@@ -65,13 +66,13 @@ marketplaceRouter.get('/ebay/callback', async (req: Request, res: Response) => {
   }
 });
 
-marketplaceRouter.get('/etsy/start', (_req: Request, res: Response) => {
+marketplaceRouter.get('/etsy/start', (req: Request, res: Response) => {
   const config = etsyConfigFromEnv();
   if (!config) {
     res.status(400).json({ error: 'Etsy app credentials are not configured.' });
     return;
   }
-  res.status(200).json({ url: etsyAuthorizeUrl(config) });
+  res.status(200).json({ url: etsyAuthorizeUrl(config, requestBusinessId(req)) });
 });
 
 marketplaceRouter.get('/etsy/callback', async (req: Request, res: Response) => {
@@ -84,7 +85,7 @@ marketplaceRouter.get('/etsy/callback', async (req: Request, res: Response) => {
     return;
   }
   try {
-    await exchangeEtsyCode(config, code, saved.verifier);
+    await exchangeEtsyCode(saved.business_id, config, code, saved.verifier);
     res.redirect(`${clientOrigin()}/listings`);
   } catch (error) {
     console.error(error);
@@ -99,8 +100,9 @@ marketplaceRouter.post('/whatnot', async (req: Request, res: Response) => {
     return;
   }
   try {
-    await acceptWhatnotToken(token.data.token);
-    const connection = await getConnection('whatnot');
+    const businessId = requestBusinessId(req);
+    await acceptWhatnotToken(businessId, token.data.token);
+    const connection = await getConnection(businessId, 'whatnot');
     res.status(200).json(toMarketplaceView(connection, 'whatnot'));
   } catch (error) {
     res.status(400).json({ error: error instanceof Error ? error.message : 'Whatnot rejected that token.' });
@@ -119,7 +121,7 @@ marketplaceRouter.patch('/:platform/settings', async (req: Request, res: Respons
     return;
   }
   try {
-    const connection = await updateConnectionSettings(platform, parsed.data);
+    const connection = await updateConnectionSettings(requestBusinessId(req), platform, parsed.data);
     res.status(200).json(toMarketplaceView(connection, platform));
   } catch (error) {
     res.status(404).json({ error: error instanceof Error ? error.message : 'Marketplace is not connected.' });
@@ -132,6 +134,6 @@ marketplaceRouter.delete('/:platform', async (req: Request, res: Response) => {
     res.status(404).json({ error: 'Unknown marketplace.' });
     return;
   }
-  await disconnectMarketplace(platform);
+  await disconnectMarketplace(requestBusinessId(req), platform);
   res.status(200).json(toMarketplaceView(null, platform));
 });

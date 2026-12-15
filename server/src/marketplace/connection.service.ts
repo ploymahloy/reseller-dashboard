@@ -18,6 +18,7 @@ export class MarketplaceNotConnectedError extends Error {
 }
 
 type ConnectionRow = {
+  business_id: number;
   platform: ListingPlatform;
   access_token: string;
   refresh_token: string;
@@ -27,6 +28,7 @@ type ConnectionRow = {
 };
 
 export type StoredConnection = {
+  business_id: number;
   platform: ApiConnectionPlatform;
   access_token: string;
   refresh_token: string;
@@ -41,6 +43,7 @@ const isApiPlatform = (platform: ListingPlatform): platform is ApiConnectionPlat
 const toStored = (row: ConnectionRow): StoredConnection | null => {
   if (!isApiPlatform(row.platform)) return null;
   return {
+    business_id: row.business_id,
     platform: row.platform,
     access_token: row.access_token,
     refresh_token: row.refresh_token,
@@ -57,7 +60,15 @@ export const toMarketplaceView = (connection: StoredConnection | null, platform:
   settings: connection?.settings ?? {}
 });
 
-export const listConnections = async (): Promise<StoredConnection[]> => {
+export const listConnections = async (businessId: number): Promise<StoredConnection[]> => {
+  const rows = await db.orm.public.MarketplaceConnection.where({ business_id: businessId }).all();
+  return rows.flatMap((row) => {
+    const stored = toStored(row);
+    return stored ? [stored] : [];
+  });
+};
+
+export const listAllConnections = async (): Promise<StoredConnection[]> => {
   const rows = await db.orm.public.MarketplaceConnection.all();
   return rows.flatMap((row) => {
     const stored = toStored(row);
@@ -65,12 +76,16 @@ export const listConnections = async (): Promise<StoredConnection[]> => {
   });
 };
 
-export const getConnection = async (platform: ApiConnectionPlatform): Promise<StoredConnection | null> => {
-  const row = await db.orm.public.MarketplaceConnection.where({ platform }).first();
+export const getConnection = async (
+  businessId: number,
+  platform: ApiConnectionPlatform
+): Promise<StoredConnection | null> => {
+  const row = await db.orm.public.MarketplaceConnection.where({ business_id: businessId, platform }).first();
   return row ? toStored(row) : null;
 };
 
 export const saveConnection = async (input: {
+  business_id: number;
   platform: ApiConnectionPlatform;
   access_token: string;
   refresh_token?: string;
@@ -79,7 +94,9 @@ export const saveConnection = async (input: {
   settings?: ConnectionSettings;
 }): Promise<StoredConnection> => {
   const settings = JSON.stringify(input.settings ?? {});
-  const existing = await db.orm.public.MarketplaceConnection.where({ platform: input.platform }).first();
+  const existing = await db.orm.public.MarketplaceConnection
+    .where({ business_id: input.business_id, platform: input.platform })
+    .first();
   const data = {
     access_token: input.access_token,
     refresh_token: input.refresh_token ?? '',
@@ -88,8 +105,15 @@ export const saveConnection = async (input: {
     settings
   };
   const row = existing
-    ? await db.orm.public.MarketplaceConnection.where({ platform: input.platform }).update(data)
-    : await db.orm.public.MarketplaceConnection.create({ platform: input.platform, ...data });
+    ? await db.orm.public.MarketplaceConnection.where({
+      business_id: input.business_id,
+      platform: input.platform
+    }).update(data)
+    : await db.orm.public.MarketplaceConnection.create({
+      business_id: input.business_id,
+      platform: input.platform,
+      ...data
+    });
   if (!row) throw new Error('Failed to save marketplace connection');
   const stored = toStored(row);
   if (!stored) throw new Error('Failed to save marketplace connection');
@@ -97,21 +121,25 @@ export const saveConnection = async (input: {
 };
 
 export const updateConnectionSettings = async (
+  businessId: number,
   platform: ApiConnectionPlatform,
   settings: ConnectionSettings
 ): Promise<StoredConnection> => {
-  const current = await getConnection(platform);
+  const current = await getConnection(businessId, platform);
   if (!current) throw new MarketplaceNotConnectedError(platform);
   const merged = { ...current.settings, ...settings };
-  const row = await db.orm.public.MarketplaceConnection.where({ platform }).update({
-    settings: JSON.stringify(merged)
-  });
+  const row = await db.orm.public.MarketplaceConnection
+    .where({ business_id: businessId, platform })
+    .update({ settings: JSON.stringify(merged) });
   if (!row) throw new MarketplaceNotConnectedError(platform);
   const stored = toStored(row);
   if (!stored) throw new MarketplaceNotConnectedError(platform);
   return stored;
 };
 
-export const disconnectMarketplace = async (platform: ApiConnectionPlatform): Promise<void> => {
-  await db.orm.public.MarketplaceConnection.where({ platform }).deleteAll();
+export const disconnectMarketplace = async (
+  businessId: number,
+  platform: ApiConnectionPlatform
+): Promise<void> => {
+  await db.orm.public.MarketplaceConnection.where({ business_id: businessId, platform }).deleteAll();
 };

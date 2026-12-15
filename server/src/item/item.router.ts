@@ -14,6 +14,7 @@ import {
   reorderItemImages,
   replaceItemImages
 } from '@/item/image.service.js';
+import { requestBusinessId } from '@/auth/require-session.js';
 import { db } from '@/prisma/db.js';
 import { HttpsUrl } from '@/shared/url.js';
 import {
@@ -39,7 +40,7 @@ export const itemRouter = Router();
 itemRouter.get('/', async (req: Request, res: Response) => {
   try {
     const filter = ItemListQuerySchema.parse(req.query);
-    const page = await getItems(filter);
+    const page = await getItems(requestBusinessId(req), filter);
     res.status(200).json(page);
   } catch (error) {
     console.error(error);
@@ -50,7 +51,7 @@ itemRouter.get('/', async (req: Request, res: Response) => {
 itemRouter.get('/quantities', async (req: Request, res: Response) => {
   try {
     const query = ItemQuantityQuerySchema.parse(req.query);
-    const quantities = await getItemQuantities(query.sortOnColumn, query.order);
+    const quantities = await getItemQuantities(requestBusinessId(req), query.sortOnColumn, query.order);
     res.status(200).json(quantities);
   } catch (error) {
     console.error(error);
@@ -66,7 +67,7 @@ itemRouter.patch('/', async (req: Request, res: Response) => {
       return;
     }
 
-    const items = await updateItems(parsed.data.items);
+    const items = await updateItems(requestBusinessId(req), parsed.data.items);
     res.status(200).json({ items });
   } catch (error) {
     if (error instanceof BatchItemUpdateError) {
@@ -114,8 +115,16 @@ itemRouter.get('/:id/images', async (req: Request, res: Response) => {
     res.status(400).json({ error: 'Item ID is required.' });
     return;
   }
-  const gallery = await listItemImages(db, itemId);
-  res.status(200).json(gallery);
+  try {
+    const gallery = await listItemImages(db, requestBusinessId(req), itemId);
+    res.status(200).json(gallery);
+  } catch (error) {
+    if (error instanceof Error && error.message === 'Item does not exist') {
+      res.status(404).json({ error: error.message });
+      return;
+    }
+    res.status(500).json({ error: 'Failed to return item images.' });
+  }
 });
 
 itemRouter.post('/:id/images', (req: Request, res: Response) => {
@@ -140,7 +149,7 @@ itemRouter.post('/:id/images', (req: Request, res: Response) => {
       }
 
       try {
-        const gallery = await appendUploadedImage(itemId, file.buffer);
+        const gallery = await appendUploadedImage(requestBusinessId(req), itemId, file.buffer);
         res.status(201).json(gallery);
       } catch (uploadError) {
         if (uploadError instanceof Error && uploadError.message === 'Item does not exist') {
@@ -171,7 +180,7 @@ itemRouter.put('/:id/images/order', async (req: Request, res: Response) => {
     return;
   }
   try {
-    const gallery = await reorderItemImages(itemId, parsed.data.ids);
+    const gallery = await reorderItemImages(requestBusinessId(req), itemId, parsed.data.ids);
     res.status(200).json(gallery);
   } catch (error) {
     if (error instanceof Error && error.message === 'Item does not exist') {
@@ -194,7 +203,7 @@ itemRouter.delete('/:id/images/:imageId', async (req: Request, res: Response) =>
     return;
   }
   try {
-    const gallery = await deleteItemImage(itemId, imageId);
+    const gallery = await deleteItemImage(requestBusinessId(req), itemId, imageId);
     res.status(200).json(gallery);
   } catch (error) {
     if (error instanceof ItemImageNotFoundError || (error instanceof Error && error.message === 'Item does not exist')) {
@@ -217,8 +226,9 @@ itemRouter.put('/:id/images', async (req: Request, res: Response) => {
     return;
   }
   try {
-    const urls = await replaceItemImages(itemId, parsed.data.urls);
-    const gallery = await listItemImages(db, itemId);
+    const businessId = requestBusinessId(req);
+    const urls = await replaceItemImages(businessId, itemId, parsed.data.urls);
+    const gallery = await listItemImages(db, businessId, itemId);
     res.status(200).json({ ...gallery, urls });
   } catch (error) {
     if (error instanceof Error && error.message === 'Item does not exist') {
@@ -250,11 +260,16 @@ itemRouter.patch('/:id', async (req: Request, res: Response) => {
       return;
     }
 
-    const item = await updateItem(itemId, parsed.data);
+    const item = await updateItem(requestBusinessId(req), itemId, parsed.data);
     res.status(200).json(item);
   } catch (error) {
     if (error instanceof ListedWithoutPriceError || error instanceof ListedWithoutUrlError) {
       res.status(400).json({ error: error.message });
+      return;
+    }
+
+    if (error instanceof Error && error.message === 'Item does not exist') {
+      res.status(404).json({ error: error.message });
       return;
     }
 
@@ -271,9 +286,13 @@ itemRouter.patch('/:id', async (req: Request, res: Response) => {
 itemRouter.post('/', async (req: Request, res: Response) => {
   try {
     const data = CreateItemRequest.parse(req.body);
-    const item = await createItem(data);
+    const item = await createItem(requestBusinessId(req), data);
     res.status(200).json(item);
   } catch (error) {
+    if (error instanceof Error && error.message === 'Item does not exist') {
+      res.status(404).json({ error: error.message });
+      return;
+    }
     console.error(error);
     res.status(500).json({ error: 'Failed to create item.' });
   }

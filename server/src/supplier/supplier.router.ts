@@ -2,13 +2,14 @@ import { SqlQueryError } from '@prisma/orm-family-sql/errors';
 import { Router, type Request, type Response } from 'express';
 
 import { CreateSupplierRequest } from './supplier.schema.js';
+import { requestBusinessId } from '@/auth/require-session.js';
 import { createSupplier, listSupplierNames } from './supplier.service.js';
 
 export const supplierRouter = Router();
 
-supplierRouter.get('/', async (_req: Request, res: Response) => {
+supplierRouter.get('/', async (req: Request, res: Response) => {
   try {
-    const supplierNames = await listSupplierNames();
+    const supplierNames = await listSupplierNames(requestBusinessId(req));
     res.status(200).json(supplierNames);
   } catch (error) {
     console.error(error);
@@ -24,7 +25,7 @@ supplierRouter.post('/', async (req: Request, res: Response) => {
   }
 
   try {
-    const created = await createSupplier(parsed.data);
+    const created = await createSupplier(requestBusinessId(req), parsed.data);
     res.status(201).json(created);
   } catch (error) {
     if (!SqlQueryError.is(error)) {

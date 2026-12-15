@@ -1,0 +1,344 @@
+[
+  {
+    "id": "dropConstraint.marketplace_connection.marketplace_connection_pkey",
+    "label": "Drop constraint \"marketplace_connection_pkey\" on \"marketplace_connection\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "primaryKey",
+        "name": "marketplace_connection_pkey",
+        "table": "marketplace_connection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"marketplace_connection_pkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketplace_connection_pkey",
+          "public",
+          "\"public\".\"marketplace_connection\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"marketplace_connection_pkey\" on \"marketplace_connection\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"marketplace_connection_pkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketplace_connection\" DROP CONSTRAINT \"marketplace_connection_pkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"marketplace_connection_pkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketplace_connection_pkey",
+          "public",
+          "\"public\".\"marketplace_connection\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"marketplace_connection_pkey\" on \"marketplace_connection\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketplace_connection.business_id",
+    "label": "Add column \"business_id\" to \"marketplace_connection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "business_id",
+        "table": "marketplace_connection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"business_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketplace_connection",
+          "business_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"business_id\" on \"marketplace_connection\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"business_id\"",
+        "sql": "ALTER TABLE \"public\".\"marketplace_connection\" ADD COLUMN \"business_id\" int8"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"business_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketplace_connection",
+          "business_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"business_id\" on \"marketplace_connection\""
+        }
+      },
+      {
+        "description": "verify column \"business_id\" has type \"bigint\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketplace_connection",
+          "business_id",
+          "bigint"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.backfill-marketplace-connection-business_id",
+    "label": "Backfill marketplace_connection.business_id from the first business",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "backfill marketplace_connection.business_id",
+        "sql": "UPDATE \"public\".\"marketplace_connection\"\n                  SET \"business_id\" = (SELECT id FROM \"public\".\"business\" ORDER BY id ASC LIMIT 1)\n                  WHERE \"business_id\" IS NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "marketplace_connection.business_id is filled",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"marketplace_connection\" WHERE \"business_id\" IS NULL)",
+        "expectation": {
+          "expects": "present",
+          "object": "marketplace_connection.business_id backfill"
+        }
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.marketplace_connection.business_id",
+    "label": "Set NOT NULL on \"marketplace_connection\".\"business_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "business_id",
+        "table": "marketplace_connection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"business_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketplace_connection",
+          "business_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"business_id\" on \"marketplace_connection\""
+        }
+      },
+      {
+        "description": "ensure no NULL values in \"business_id\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"marketplace_connection\" WHERE \"business_id\" IS NULL) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "marketplace_connection",
+            "column": "business_id",
+            "reason": "nullValues"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"business_id\"",
+        "sql": "ALTER TABLE \"public\".\"marketplace_connection\" ALTER COLUMN \"business_id\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"business_id\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "marketplace_connection",
+          "business_id",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "primaryKey.marketplace_connection.marketplace_connection_pkey",
+    "label": "Add primary key on \"marketplace_connection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "primaryKey",
+        "name": "marketplace_connection_pkey",
+        "table": "marketplace_connection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure primary key \"marketplace_connection_pkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketplace_connection_pkey",
+          "public",
+          "\"public\".\"marketplace_connection\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "primary key \"marketplace_connection_pkey\" on \"marketplace_connection\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add primary key \"marketplace_connection_pkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketplace_connection\" ADD CONSTRAINT \"marketplace_connection_pkey\" PRIMARY KEY (\"business_id\", \"platform\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify primary key \"marketplace_connection_pkey\" exists on (business_id, platform)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "marketplace_connection_pkey",
+          "public",
+          "\"public\".\"marketplace_connection\"",
+          "p",
+          "[\"business_id\",\"platform\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketplace_connection.marketplace_connection_business_id_idx",
+    "label": "Create index \"marketplace_connection_business_id_idx\" on \"marketplace_connection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketplace_connection_business_id_idx",
+        "table": "marketplace_connection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketplace_connection_business_id_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketplace_connection_business_id_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketplace_connection_business_id_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketplace_connection_business_id_idx\"",
+        "sql": "CREATE INDEX \"marketplace_connection_business_id_idx\" ON \"public\".\"marketplace_connection\" (\"business_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketplace_connection_business_id_idx\" exists on \"marketplace_connection\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketplace_connection_business_id_idx\"",
+          "i",
+          "I",
+          "\"public\".\"marketplace_connection\"",
+          "btree",
+          "[\"business_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketplace_connection.marketplace_connection_business_id_fkey",
+    "label": "Add foreign key \"marketplace_connection_business_id_fkey\" on \"marketplace_connection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketplace_connection_business_id_fkey",
+        "table": "marketplace_connection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketplace_connection_business_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketplace_connection_business_id_fkey",
+          "public",
+          "\"public\".\"marketplace_connection\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketplace_connection_business_id_fkey\" on \"marketplace_connection\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketplace_connection_business_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketplace_connection\"\nADD CONSTRAINT \"marketplace_connection_business_id_fkey\"\nFOREIGN KEY (\"business_id\")\nREFERENCES \"public\".\"business\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketplace_connection_business_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketplace_connection_business_id_fkey",
+          "public",
+          "\"public\".\"marketplace_connection\"",
+          "f",
+          "[\"business_id\"]",
+          "\"public\".\"business\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

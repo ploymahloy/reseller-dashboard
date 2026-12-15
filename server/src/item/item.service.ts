@@ -157,8 +157,8 @@ const sortItems = (query: typeof db.orm.public.Item, sort: ItemListQuery['sort']
   }
 };
 
-export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> => {
-  let query = db.orm.public.Item;
+export const getItems = async (businessId: number, filter: ItemListQuery = {}): Promise<ItemPage> => {
+  let query = db.orm.public.Item.where({ business_id: businessId });
 
   const id = filter.id;
   if (id !== undefined) query = query.where((item) => item.id.eq(id));
@@ -175,6 +175,7 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
   const listingUrl = filter.listing_url;
   if (listingUrl !== undefined) {
     const matched = await db.orm.public.Listing
+      .where({ business_id: businessId })
       .where((listing) => listing.url.ilike(`%${escapeLike(listingUrl)}%`))
       .all();
     const ids = [...new Set(matched.map((listing) => listing.item_id))];
@@ -277,10 +278,12 @@ export const getItems = async (filter: ItemListQuery = {}): Promise<ItemPage> =>
 };
 
 export const getItemQuantities = async (
+  businessId: number,
   sortOnColumn: ItemQuantitySortField = 'sku',
   order: SortOrder = 'asc'
 ): Promise<ItemQuantity[]> => {
   const rows = await db.orm.public.Item
+    .where({ business_id: businessId })
     .groupBy('sku')
     .aggregate((agg) => ({
       name: agg.min('name'), // Return the first name found for each sku
@@ -309,10 +312,11 @@ export const getItemQuantities = async (
 
 const updateItemWith = async (
   client: ItemClient,
+  businessId: number,
   id: Item['id'],
   data: Partial<Item>
 ): Promise<Item> => {
-  const current = await client.orm.public.Item.where({ id }).first();
+  const current = await client.orm.public.Item.where({ id, business_id: businessId }).first();
   if (!current) throw new Error('Item does not exist');
 
   const nextStatus = data.status ?? current.status;
@@ -341,13 +345,13 @@ const updateItemWith = async (
     ...(listPrice === undefined ? {} : { list_price: listPrice === null ? null : listPrice.toFixed(2) })
   };
 
-  const updatedItem = await client.orm.public.Item.where({ id }).update(changes);
+  const updatedItem = await client.orm.public.Item.where({ id, business_id: businessId }).update(changes);
   if (updatedItem === null) throw new Error('Item does not exist');
 
   if (listingUrl !== undefined && existingListings.length <= 1) {
-    await syncListingFromUrl(client, id, listingUrl, nextPrice);
+    await syncListingFromUrl(client, businessId, id, listingUrl, nextPrice);
   } else if (listingUrl !== undefined) {
-    await client.orm.public.Item.where({ id }).update({
+    await client.orm.public.Item.where({ id, business_id: businessId }).update({
       listing_url: mirroredListingUrl(existingListings.map((listing) => toListing(listing)))
     });
   }
@@ -356,16 +360,19 @@ const updateItemWith = async (
   return toItem(updatedItem, listings);
 };
 
-export const updateItem = async (id: Item['id'], data: Partial<Item>): Promise<Item> =>
-  updateItemWith(db, id, data);
+export const updateItem = async (businessId: number, id: Item['id'], data: Partial<Item>): Promise<Item> =>
+  updateItemWith(db, businessId, id, data);
 
-export const updateItems = async (entries: ReadonlyArray<BatchUpdateItemEntry>): Promise<Item[]> =>
+export const updateItems = async (
+  businessId: number,
+  entries: ReadonlyArray<BatchUpdateItemEntry>
+): Promise<Item[]> =>
   db.transaction(async (tx) => {
     const results: Item[] = [];
     for (const entry of entries) {
       const { id, ...data } = entry;
       try {
-        results.push(await updateItemWith(tx, id, data));
+        results.push(await updateItemWith(tx, businessId, id, data));
       } catch (error) {
         throw new BatchItemUpdateError(id, error);
       }
@@ -373,9 +380,12 @@ export const updateItems = async (entries: ReadonlyArray<BatchUpdateItemEntry>):
     return results;
   });
 
-export const createItem = async (data: CreateItemRequest): Promise<Item> => {
+export const createItem = async (businessId: number, data: CreateItemRequest): Promise<Item> => {
+  const acquisition = await db.orm.public.Acquisition.where({ id: data.acquisition_id, business_id: businessId }).first();
+  if (!acquisition) throw new Error('Item does not exist');
   const newitem = await db.orm.public.Item.create({
     ...data,
+    business_id: businessId,
     allocated_cost: data.allocated_cost.toFixed(2)
   });
 
@@ -399,11 +409,12 @@ export const expandItemLines = (
     }));
   });
 
-export const createItems = async (tx: Tx, items: CreateItemRequest[]): Promise<Item[]> => {
+export const createItems = async (tx: Tx, businessId: number, items: CreateItemRequest[]): Promise<Item[]> => {
   const created: Item[] = [];
   for (const item of items) {
     const row = await tx.orm.public.Item.create({
       ...item,
+      business_id: businessId,
       allocated_cost: item.allocated_cost.toFixed(2),
     });
     created.push(toItem(row));
