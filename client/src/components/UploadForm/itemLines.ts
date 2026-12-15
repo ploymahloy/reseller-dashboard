@@ -1,5 +1,5 @@
 import type { CreateAcquisitionRequest } from '@server/acquisition/acquisition.schema';
-import type { Item } from '@server/item/item.schema';
+import { ItemCondition, type Item } from '@server/item/item.schema';
 
 import { readLineCost } from './money';
 
@@ -57,7 +57,7 @@ export const buildAcquisitionPayload = ({
     const item = {
       name: line.name,
       sku: line.sku,
-      condition: line.condition as Item['condition'],
+      condition: ItemCondition.parse(line.condition),
       status: 'purchased' as const,
       quantity: Number(line.quantity),
     };

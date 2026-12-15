@@ -24,7 +24,7 @@ export const fetchHttp: MarketplaceHttp = async (request) => {
 
 export const readJson = <T>(response: MarketplaceResponse): T | null => {
   try {
-    return JSON.parse(response.body) as T;
+    return JSON.parse(response.body) satisfies T;
   } catch {
     return null;
   }

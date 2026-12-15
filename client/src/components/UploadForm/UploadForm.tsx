@@ -6,7 +6,7 @@ import { cx } from "@/utils";
 import { request } from "@/api/request";
 import type { Acquisition } from "@server/acquisition/acquisition.schema";
 import type { CreateSupplierRequest, Supplier } from "@server/supplier/supplier.schema";
-import { ItemCondition, ItemConditionLabel, MAX_ITEMS_PER_ACQUISITION, type Item } from "@server/item/item.schema";
+import { ItemCondition, ItemConditionLabel, MAX_ITEMS_PER_ACQUISITION } from "@server/item/item.schema";
 import { formatCost } from "@server/shared/utils";
 import {
     landedCost as computeLandedCost,
@@ -58,7 +58,10 @@ const ItemLineRow = ({
                 label="Condition"
                 required
                 value={line.condition}
-                onChange={(event) => onChange({ condition: event.target.value as Item['condition'] })}
+                onChange={(event) => {
+                    const parsed = ItemCondition.safeParse(event.target.value);
+                    if (parsed.success) onChange({ condition: parsed.data });
+                }}
             >
                 <option value="" disabled>Select</option>
                 {ItemCondition.options.map((condition) => (
@@ -249,8 +252,8 @@ export const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
         setFormData(buildAcquisitionPayload({
             supplier_name: supplierName,
             purchase_date: String(data.purchase_date),
-            purchase_price: parseFloat(data.purchase_price as string),
-            freight_cost: parseFloat(data.freight_cost as string),
+            purchase_price: parseFloat(typeof data.purchase_price === "string" ? data.purchase_price : ""),
+            freight_cost: parseFloat(typeof data.freight_cost === "string" ? data.freight_cost : ""),
             manifest: manifestText === '' ? null : manifestText,
             notes: String(data.notes ?? ''),
             itemLines,
@@ -266,7 +269,7 @@ export const AcquisitionForm = ({ onSuccess }: { onSuccess: () => void }) => {
                         name="supplier_name"
                         required
                         value={supplierName}
-                        onChange={(event) => setSupplierName(event.target.value as Supplier['name'])}
+                        onChange={(event) => setSupplierName(event.target.value satisfies Supplier['name'])}
                     >
                         <option value="" disabled>Select</option>
                         {suppliers.length > 0

@@ -29,7 +29,7 @@ export const ListingPlatformLabel: Record<ListingPlatform, string> = {
 export const API_PLATFORMS = ['ebay', 'etsy', 'whatnot'] as const satisfies readonly ListingPlatform[];
 
 export const isApiPlatform = (platform: ListingPlatform): platform is (typeof API_PLATFORMS)[number] =>
-  (API_PLATFORMS as readonly ListingPlatform[]).includes(platform);
+  API_PLATFORMS.some((entry) => entry === platform);
 
 export const ListingStatus = z.enum(['draft', 'active', 'end_pending', 'ended', 'sold']);
 

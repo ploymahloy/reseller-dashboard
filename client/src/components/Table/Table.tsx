@@ -128,7 +128,7 @@ const rangeValue = (value: string, min: number, max: number): RangeValue => {
   return [Number.isFinite(low) ? low : min, Number.isFinite(high) ? high : max]
 }
 
-const formatFilterDisplay = (column: Column<unknown>, value: string): string => {
+const formatFilterDisplay = (column: Pick<Column<unknown>, 'filter'>, value: string): string => {
   const filter = column.filter
   if (!filter) return value
   if (filter.type === 'range') {
@@ -493,7 +493,7 @@ export const Table = <Row,>({
             const column = columns.find((entry) => entry.id === filter.columnId)
             const label = columnLabel(column?.header ?? filter.columnId, filter.columnId)
             const display = column
-              ? formatFilterDisplay(column as Column<unknown>, filter.value)
+              ? formatFilterDisplay(column, filter.value)
               : filter.value
             return (
               <span key={filter.columnId} className={chipClass}>

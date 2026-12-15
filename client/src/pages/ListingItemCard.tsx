@@ -102,7 +102,8 @@ export const ListingItemCard = ({
       onMouseLeave={() => setQuickViewOpen(false)}
       onFocusCapture={openQuickView}
       onBlurCapture={(event) => {
-        if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+        const next = event.relatedTarget;
+        if (next instanceof Node && event.currentTarget.contains(next)) return;
         setQuickViewOpen(false);
       }}
     >

@@ -34,7 +34,7 @@ describe('listing API', () => {
           notes: `listing-${stamp}`
         });
         expect(acquisitionRes.status).toBe(201);
-        const acquisition = acquisitionRes.json as { id: number };
+        const acquisition = acquisitionRes.json satisfies { id: number };
 
         const crossItem = await tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
@@ -51,7 +51,7 @@ describe('listing API', () => {
         const backfilled = await backfillListingFromItem(db, getSuiteBusinessId(), crossItem.id);
         const backfilledItem = (
           await apiRequest(baseUrl, 'GET', `/items${toQuery({ id: crossItem.id })}`)
-        ).json as ItemPage;
+        ).json satisfies ItemPage;
         expect(backfilled?.platform).toBe('ebay');
         expect(backfilled?.status).toBe('active');
         expect(backfilled?.url).toBe('https://www.ebay.com/itm/99');
@@ -75,7 +75,7 @@ describe('listing API', () => {
 
         const crossPage = (
           await apiRequest(baseUrl, 'GET', `/items${toQuery({ id: crossItem.id, listing_url: 'poshmark.com' })}`)
-        ).json as ItemPage;
+        ).json satisfies ItemPage;
         expect(crossPage.total_items).toBe(1);
         expect(crossPage.items[0]?.listing_url).toBe('');
         expect(crossPage.items[0]?.listings).toHaveLength(2);
@@ -97,9 +97,9 @@ describe('listing API', () => {
         });
         expect(onlyListing.status).toBe(200);
         // Local end (not marketplace withdraw) has no dedicated HTTP route.
-        await endListing(getSuiteBusinessId(), (onlyListing.json as Listing).id);
+        await endListing(getSuiteBusinessId(), (onlyListing.json satisfies Listing).id);
         const takenDownItem = (
-          (await apiRequest(baseUrl, 'GET', `/items${toQuery({ id: readyItem.id })}`)).json as ItemPage
+          (await apiRequest(baseUrl, 'GET', `/items${toQuery({ id: readyItem.id })}`)).json satisfies ItemPage
         ).items[0];
         expect(takenDownItem?.status).toBe('ready_to_list');
         expect(takenDownItem?.listings).toHaveLength(1);
@@ -114,18 +114,18 @@ describe('listing API', () => {
         expect(sold.json).toMatchObject({ status: 'sold' });
 
         const afterSale = (
-          (await apiRequest(baseUrl, 'GET', `/items${toQuery({ id: crossItem.id })}`)).json as ItemPage
+          (await apiRequest(baseUrl, 'GET', `/items${toQuery({ id: crossItem.id })}`)).json satisfies ItemPage
         ).items[0];
         const listedOnly = (
           await apiRequest(baseUrl, 'GET', `/items${toQuery({ id: crossItem.id, status: 'listed' })}`)
-        ).json as ItemPage;
+        ).json satisfies ItemPage;
         const withPending = (
           await apiRequest(
             baseUrl,
             'GET',
             `/items${toQuery({ id: crossItem.id, status: 'listed', pending_takedown: 'true' })}`
           )
-        ).json as ItemPage;
+        ).json satisfies ItemPage;
         const pending = afterSale?.listings.find((listing) => listing.platform === 'poshmark');
         expect(afterSale?.status).toBe('sold');
         expect(pending?.status).toBe('end_pending');
@@ -136,7 +136,7 @@ describe('listing API', () => {
           expect((await apiRequest(baseUrl, 'POST', `/listings/${pending.id}/confirm`)).status).toBe(200);
         }
         const afterEnd = (
-          (await apiRequest(baseUrl, 'GET', `/items${toQuery({ id: crossItem.id })}`)).json as ItemPage
+          (await apiRequest(baseUrl, 'GET', `/items${toQuery({ id: crossItem.id })}`)).json satisfies ItemPage
         ).items[0];
         const ended = afterEnd?.listings.find((listing) => listing.platform === 'poshmark');
         expect(afterEnd?.status).toBe('sold');

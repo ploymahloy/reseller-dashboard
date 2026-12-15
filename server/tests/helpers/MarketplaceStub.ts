@@ -22,7 +22,7 @@ export const startMarketplaceStub = async () => {
     }
 
     if (method === 'PUT' && url.includes('/sell/inventory/v1/inventory_item/')) {
-      lastInventory = JSON.parse(body) as { product?: { imageUrls?: string[] } };
+      lastInventory = JSON.parse(body) satisfies { product?: { imageUrls?: string[] } };
       return ok({});
     }
     if (method === 'POST' && url.endsWith('/sell/inventory/v1/offer')) return ok({ offerId: 'off-1' });

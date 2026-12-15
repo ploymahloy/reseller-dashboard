@@ -26,7 +26,7 @@ describe('item quantities API', () => {
           notes: `qty-${stamp}`
         });
         expect(acquisitionRes.status).toBe(201);
-        const acquisition = acquisitionRes.json as { id: number };
+        const acquisition = acquisitionRes.json satisfies { id: number };
 
         await tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
@@ -58,7 +58,7 @@ describe('item quantities API', () => {
 
         const all = await apiRequest(baseUrl, 'GET', '/items/quantities');
         expect(all.status).toBe(200);
-        const quantities = (all.json as Quantity[]).filter((row) => row.sku === skuA || row.sku === skuB);
+        const quantities = (all.json satisfies Quantity[]).filter((row) => row.sku === skuA || row.sku === skuB);
         expect(quantities).toEqual([
           { name: 'Widget', sku: skuA, quantity: 2 },
           { name: 'Gadget', sku: skuB, quantity: 1 }
@@ -71,7 +71,7 @@ describe('item quantities API', () => {
             `/items/quantities${toQuery({ sortOnColumn, order })}`
           );
           expect(response.status).toBe(200);
-          return (response.json as Quantity[]).filter((row) => row.sku === skuA || row.sku === skuB);
+          return (response.json satisfies Quantity[]).filter((row) => row.sku === skuA || row.sku === skuB);
         };
 
         expect((await probe('name', 'asc')).map((row) => row.name)).toEqual(['Gadget', 'Widget']);

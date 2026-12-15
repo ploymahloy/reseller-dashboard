@@ -97,6 +97,12 @@ type ItemField = {
 
 const MONEY = /^\d+(\.\d{0,2})?$/;
 
+const isItemCondition = (value: string): value is ItemCondition =>
+  ItemCondition.options.some((option) => option === value);
+
+const isItemStatus = (value: string): value is ItemStatus =>
+  ItemStatus.options.some((option) => option === value);
+
 const itemFields: ItemField[] = [
   { id: "name", header: "Name", width: "200px" },
   { id: "sku", header: "SKU", width: "180px" },
@@ -425,13 +431,13 @@ const AcquisitionItemsPanel = ({
   const items = entry?.status === "ready" ? entry.items : [];
 
   const draftErrors = useMemo(() => {
-    if (!editing) return {} as Record<number, ItemDraftErrors>;
+    if (!editing) return {} satisfies Record<number, ItemDraftErrors>;
     return Object.fromEntries(
       items.map((item) => {
         const draft = drafts[item.id];
         return [item.id, draft ? validateDraft(draft) : {}];
       }),
-    ) as Record<number, ItemDraftErrors>;
+    ) satisfies Record<number, ItemDraftErrors>;
   }, [editing, items, drafts]);
 
   const hasDraftErrors = useMemo(
@@ -622,8 +628,8 @@ const AcquisitionItemsPanel = ({
             disabled={disabled}
             options={conditionOptions}
             onChange={(value) => {
-              if (!ItemCondition.options.includes(value as ItemCondition)) return;
-              onPatch({ condition: value as ItemCondition });
+              if (!isItemCondition(value)) return;
+              onPatch({ condition: value });
             }}
           />
         );
@@ -637,8 +643,8 @@ const AcquisitionItemsPanel = ({
             disabled={disabled}
             options={statusOptions}
             onChange={(value) => {
-              if (!ItemStatus.options.includes(value as ItemStatus)) return;
-              onPatch({ status: value as ItemStatus });
+              if (!isItemStatus(value)) return;
+              onPatch({ status: value });
             }}
           />
         );
@@ -673,8 +679,8 @@ const AcquisitionItemsPanel = ({
           disabled={addSaving}
           options={statusOptions.filter((option) => option.value !== "listed")}
           onChange={(value) => {
-            if (!ItemStatus.options.includes(value as ItemStatus) || value === "listed") return;
-            patchAddDraft({ status: value as ItemStatus });
+            if (!isItemStatus(value) || value === "listed") return;
+            patchAddDraft({ status: value });
           }}
         />
       );

@@ -17,5 +17,5 @@ export const getJson = async <T>(
   body?: unknown
 ): Promise<{ status: number; json: T }> => {
   const result = await apiRequest(baseUrl, method, path, body);
-  return { status: result.status, json: result.json as T };
+  return { status: result.status, json: result.json satisfies T };
 };

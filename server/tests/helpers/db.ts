@@ -5,7 +5,7 @@ import { db, type Tx } from '@/prisma/db.js';
 const ROLLBACK = Symbol('rollback');
 const als = new AsyncLocalStorage<Tx>();
 
-const client = db as {
+const client = db satisfies {
   orm: typeof db.orm;
   transaction: typeof db.transaction;
 };
@@ -37,15 +37,15 @@ export const installJoinedTransactions = () => {
 
     return realTransaction(async (tx) => {
       return als.run(tx, async () => {
-        client.orm = tx.orm;
+        Reflect.set(client, 'orm', tx.orm);
         try {
           return await fn(tx);
         } finally {
-          client.orm = realOrm;
+          Reflect.set(client, 'orm', realOrm);
         }
       });
     }, options);
-  }) as typeof db.transaction;
+  }) satisfies typeof db.transaction;
 };
 
 export const withRollback = async <T>(fn: (tx: Tx) => Promise<T>): Promise<T> => {

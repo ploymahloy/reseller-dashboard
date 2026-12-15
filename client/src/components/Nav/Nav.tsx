@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useRef, useState, type ComponentProps, type ElementType, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { createContext, useContext, useId, useRef, useState, type ComponentProps, type ElementType, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import useLineClamp from 'use-line-clamp'
 
 import { cx } from '@/utils/cx'
@@ -57,7 +57,7 @@ export const TopBar = ({ wordmark, label, actions, utility, menuUtility, classNa
   const navId = useId()
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const measureRef = useRef<HTMLDivElement>(null)
-  const wrapped = useLineClamp(measureRef as RefObject<HTMLDivElement>, { lines: 1 })
+  const wrapped = useLineClamp(measureRef, { lines: 1 })
   const closeMenu = () => setOpen(false)
 
   const onHeaderKeyDown = (event: KeyboardEvent<HTMLElement>) => {

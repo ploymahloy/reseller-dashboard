@@ -32,7 +32,7 @@ describe('acquisition API', () => {
       await withRollback(async (tx) => {
         const listedBefore = await apiRequest(baseUrl, 'GET', '/suppliers');
         expect(listedBefore.status).toBe(200);
-        expect(listedBefore.json as string[]).not.toEqual(expect.arrayContaining([name]));
+        expect(listedBefore.json satisfies string[]).not.toEqual(expect.arrayContaining([name]));
 
         const missingSupplier = await apiRequest(baseUrl, 'POST', '/acquisitions', {
           supplier_name: name,
@@ -49,7 +49,7 @@ describe('acquisition API', () => {
 
         const listedAfter = await apiRequest(baseUrl, 'GET', '/suppliers');
         expect(listedAfter.status).toBe(200);
-        expect(listedAfter.json as string[]).toEqual(expect.arrayContaining([name]));
+        expect(listedAfter.json satisfies string[]).toEqual(expect.arrayContaining([name]));
 
         await tx.execute(tx.raw.sql`SAVEPOINT inline_supplier_duplicate`.affectedCount().build());
         const duplicate = await apiRequest(baseUrl, 'POST', '/suppliers', { name: name.toUpperCase() });
@@ -64,7 +64,7 @@ describe('acquisition API', () => {
           notes: `inline-${stamp}`,
         });
         expect(createdAcquisition.status).toBe(201);
-        expect((createdAcquisition.json as Acquisition).supplier_name).toBe(name);
+        expect((createdAcquisition.json satisfies Acquisition).supplier_name).toBe(name);
       });
     });
   });
@@ -87,7 +87,7 @@ describe('acquisition API', () => {
           manifest: 'lot A qty 2'
         });
         expect(created.status).toBe(201);
-        const acquisition = created.json as Acquisition;
+        const acquisition = created.json satisfies Acquisition;
         expect(acquisition.supplier_name).toBe(canonical);
         expect(acquisition.purchase_price).toBe(10.1);
         expect(acquisition.freight_cost).toBe(2.5);
@@ -103,31 +103,31 @@ describe('acquisition API', () => {
           notes: `page-${stamp}`
         });
         expect(pricedRes.status).toBe(201);
-        const priced = pricedRes.json as Acquisition;
+        const priced = pricedRes.json satisfies Acquisition;
         const firstAcquisitionId = Math.min(acquisition.id, priced.id);
         const secondAcquisitionId = Math.max(acquisition.id, priced.id);
 
         const q = (params: string) => apiRequest(baseUrl, 'GET', `/acquisitions?supplier_name=${encodeURIComponent(canonical)}&${params}`);
 
-        const firstPage = (await q('page=1&page_size=1')).json as AcquisitionPage;
+        const firstPage = (await q('page=1&page_size=1')).json satisfies AcquisitionPage;
         expect(firstPage.page).toBe(1);
         expect(firstPage.page_size).toBe(1);
         expect(firstPage.total_items).toBe(2);
         expect(firstPage.acquisitions).toHaveLength(1);
         expect(firstPage.acquisitions[0]?.id).toBe(firstAcquisitionId);
 
-        const secondPage = (await q('page=2&page_size=1')).json as AcquisitionPage;
+        const secondPage = (await q('page=2&page_size=1')).json satisfies AcquisitionPage;
         expect(secondPage.page).toBe(2);
         expect(secondPage.acquisitions[0]?.id).toBe(secondAcquisitionId);
 
-        const emptyPage = (await q('page=3&page_size=1')).json as AcquisitionPage;
+        const emptyPage = (await q('page=3&page_size=1')).json satisfies AcquisitionPage;
         expect(emptyPage.acquisitions).toHaveLength(0);
 
-        const defaulted = (await q('page_size=1')).json as AcquisitionPage;
+        const defaulted = (await q('page_size=1')).json satisfies AcquisitionPage;
         expect(defaulted.page).toBe(1);
         expect(defaulted.acquisitions[0]?.id).toBe(firstAcquisitionId);
 
-        const cheap = (await q('purchase_price_max=10.1&page=1&page_size=1')).json as AcquisitionPage;
+        const cheap = (await q('purchase_price_max=10.1&page=1&page_size=1')).json satisfies AcquisitionPage;
         expect(cheap.acquisitions).toHaveLength(1);
         expect(cheap.acquisitions[0]?.id).toBe(acquisition.id);
         expect(cheap.total_items).toBe(1);

@@ -26,7 +26,7 @@ import {
 const clientOrigin = () => process.env['CLIENT_ORIGIN'] ?? 'http://localhost:5173';
 
 const isPlatform = (value: string): value is ApiConnectionPlatform =>
-  (API_CONNECTION_PLATFORMS as readonly string[]).includes(value);
+  API_CONNECTION_PLATFORMS.some((entry) => entry === value);
 
 export const marketplaceRouter = Router();
 

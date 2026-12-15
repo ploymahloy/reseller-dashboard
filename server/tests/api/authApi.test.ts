@@ -28,7 +28,7 @@ describe('auth API', () => {
       await withRollback(async () => {
         const created = await apiRequest(baseUrl, 'POST', '/users', registerBody(stamp));
         expect(created.status).toBe(201);
-        const body = created.json as UserBody;
+        const body = created.json satisfies UserBody;
         expect(body.email).toBe(`owner-${stamp}@example.com`);
         expect(body.business_name).toBe(`Shop ${stamp}`);
         expect(typeof body.id).toBe('number');
@@ -82,16 +82,16 @@ describe('auth API', () => {
           business_name: `Claimed ${stamp}`
         }));
         expect(claimed.status).toBe(201);
-        expect((claimed.json as UserBody).business_id).toBe(claimedId);
-        expect((claimed.json as UserBody).business_name).toBe(`Claimed ${stamp}`);
+        expect((claimed.json satisfies UserBody).business_id).toBe(claimedId);
+        expect((claimed.json satisfies UserBody).business_name).toBe(`Claimed ${stamp}`);
 
         const next = await apiRequest(baseUrl, 'POST', '/users', registerBody(stamp, {
           email: `second-${stamp}@example.com`,
           business_name: `Second ${stamp}`
         }));
         expect(next.status).toBe(201);
-        expect((next.json as UserBody).business_id).not.toBe(claimedId);
-        expect((next.json as UserBody).business_name).toBe(`Second ${stamp}`);
+        expect((next.json satisfies UserBody).business_id).not.toBe(claimedId);
+        expect((next.json satisfies UserBody).business_name).toBe(`Second ${stamp}`);
       });
     });
   });
@@ -148,7 +148,7 @@ describe('auth API', () => {
       await withRollback(async (tx) => {
         const created = await apiRequest(baseUrl, 'POST', '/users', registerBody(stamp));
         expect(created.status).toBe(201);
-        const userId = (created.json as UserBody).id;
+        const userId = (created.json satisfies UserBody).id;
         expect(typeof userId).toBe('number');
 
         const login = await apiRequest(baseUrl, 'POST', '/session', {

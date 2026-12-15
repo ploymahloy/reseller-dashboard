@@ -32,7 +32,7 @@ export const request = <T>(url: string, options: RequestOptions = {}) => {
                 return { ok: false, error: new Error(`HTTP ${response.status}`) };
             }
 
-            const data = (await response.json()) as T;
+            const data = (await response.json()) satisfies T;
             return { ok: true, data };
         } catch (error) {
             if (error instanceof Error && error.name === "AbortError") {

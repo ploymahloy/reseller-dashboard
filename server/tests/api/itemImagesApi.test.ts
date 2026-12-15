@@ -23,7 +23,7 @@ const uploadPhoto = async (baseUrl: string, itemId: number, bytes: Buffer, filen
   body.set('file', new Blob([bytes], { type }), filename);
   const response = await suiteFetch(`${baseUrl}/items/${itemId}/images`, { method: 'POST', body });
   const text = await response.text();
-  return { status: response.status, json: text ? JSON.parse(text) as Gallery : null };
+  return { status: response.status, json: text ? JSON.parse(text) satisfies Gallery : null };
 };
 
 describe('item images API', () => {
@@ -57,7 +57,7 @@ describe('item images API', () => {
           notes: `images-${stamp}`
         });
         expect(acquisitionRes.status).toBe(201);
-        const acquisition = acquisitionRes.json as { id: number };
+        const acquisition = acquisitionRes.json satisfies { id: number };
         const item = await tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
@@ -85,7 +85,7 @@ describe('item images API', () => {
 
         const page = await apiRequest(baseUrl, 'GET', `/items?sku=${encodeURIComponent(item.sku)}`);
         expect(page.status).toBe(200);
-        const listed = (page.json as { items: Array<{ id: number; thumbnail_url: string | null }> }).items.find(
+        const listed = (page.json satisfies { items: Array<{ id: number; thumbnail_url: string | null }> }).items.find(
           (row) => row.id === item.id
         );
         expect(listed?.thumbnail_url).toBe(first.json?.images[0]?.url);
@@ -137,7 +137,7 @@ describe('item images API', () => {
           freight_cost: 0,
           notes: `gallery-${stamp}`
         });
-        const acquisition = acquisitionRes.json as { id: number };
+        const acquisition = acquisitionRes.json satisfies { id: number };
         const item = await tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
@@ -176,14 +176,14 @@ describe('item images API', () => {
           ids: [lastId, coverId, middleId]
         });
         expect(reordered.status).toBe(200);
-        expect((reordered.json as Gallery).images.map((image) => image.id)).toEqual([lastId, coverId, middleId]);
-        expect((reordered.json as Gallery).images.map((image) => image.position)).toEqual([0, 1, 2]);
+        expect((reordered.json satisfies Gallery).images.map((image) => image.id)).toEqual([lastId, coverId, middleId]);
+        expect((reordered.json satisfies Gallery).images.map((image) => image.position)).toEqual([0, 1, 2]);
 
         const afterReorder = await apiRequest(baseUrl, 'GET', `/items?sku=${encodeURIComponent(item.sku)}`);
-        const listed = (afterReorder.json as { items: Array<{ id: number; thumbnail_url: string | null }> }).items.find(
+        const listed = (afterReorder.json satisfies { items: Array<{ id: number; thumbnail_url: string | null }> }).items.find(
           (row) => row.id === item.id
         );
-        expect(listed?.thumbnail_url).toBe((reordered.json as Gallery).images[0]?.url);
+        expect(listed?.thumbnail_url).toBe((reordered.json satisfies Gallery).images[0]?.url);
 
         const foreign = await apiRequest(
           baseUrl,
@@ -194,13 +194,13 @@ describe('item images API', () => {
 
         const deletedCover = await apiRequest(baseUrl, 'DELETE', `/items/${item.id}/images/${lastId}`);
         expect(deletedCover.status).toBe(200);
-        expect((deletedCover.json as Gallery).images.map((image) => image.id)).toEqual([coverId, middleId]);
+        expect((deletedCover.json satisfies Gallery).images.map((image) => image.id)).toEqual([coverId, middleId]);
 
         const afterDelete = await apiRequest(baseUrl, 'GET', `/items?sku=${encodeURIComponent(item.sku)}`);
-        const nextCover = (afterDelete.json as { items: Array<{ id: number; thumbnail_url: string | null }> }).items.find(
+        const nextCover = (afterDelete.json satisfies { items: Array<{ id: number; thumbnail_url: string | null }> }).items.find(
           (row) => row.id === item.id
         );
-        expect(nextCover?.thumbnail_url).toBe((deletedCover.json as Gallery).images[0]?.url);
+        expect(nextCover?.thumbnail_url).toBe((deletedCover.json satisfies Gallery).images[0]?.url);
 
         expect((await apiRequest(baseUrl, 'DELETE', `/items/${item.id}/images/${coverId}`)).status).toBe(200);
         const lastDelete = await apiRequest(baseUrl, 'DELETE', `/items/${item.id}/images/${middleId}`);
@@ -208,7 +208,7 @@ describe('item images API', () => {
         expect(lastDelete.json).toEqual({ images: [], urls: [] });
 
         const empty = await apiRequest(baseUrl, 'GET', `/items?sku=${encodeURIComponent(item.sku)}`);
-        const bare = (empty.json as { items: Array<{ id: number; thumbnail_url: string | null }> }).items.find(
+        const bare = (empty.json satisfies { items: Array<{ id: number; thumbnail_url: string | null }> }).items.find(
           (row) => row.id === item.id
         );
         expect(bare?.thumbnail_url).toBeNull();

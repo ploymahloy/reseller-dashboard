@@ -34,7 +34,7 @@ type ItemPage = {
 const getItems = async (baseUrl: string, filter: Record<string, string | number | Date | undefined> = {}) => {
   const response = await apiRequest(baseUrl, 'GET', `/items${toQuery(filter)}`);
   expect(response.status).toBe(200);
-  return response.json as ItemPage;
+  return response.json satisfies ItemPage;
 };
 
 describe('item list API', () => {
@@ -59,7 +59,7 @@ describe('item list API', () => {
           notes: `items-${stamp}`
         });
         expect(acquisitionRes.status).toBe(201);
-        const acquisition = acquisitionRes.json as { id: number };
+        const acquisition = acquisitionRes.json satisfies { id: number };
 
         await tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
@@ -252,7 +252,7 @@ const listed = (await getItems(baseUrl)).items;
           notes: `thumbs-${stamp}`
         });
         expect(acquisitionRes.status).toBe(201);
-        const acquisition = acquisitionRes.json as { id: number };
+        const acquisition = acquisitionRes.json satisfies { id: number };
 
         const bare = await tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
@@ -314,7 +314,7 @@ const listed = (await getItems(baseUrl)).items;
           notes: `date-listed-${stamp}`
         });
         expect(acquisitionRes.status).toBe(201);
-        const acquisition = acquisitionRes.json as { id: number };
+        const acquisition = acquisitionRes.json satisfies { id: number };
 
         const createListed = (name: string, sku: string) => tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),

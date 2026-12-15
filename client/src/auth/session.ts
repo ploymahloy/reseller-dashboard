@@ -9,7 +9,7 @@ type AuthErrorBody = { error?: string };
 
 const readError = async (response: Response, fallback: string) => {
   try {
-    const body = (await response.json()) as AuthErrorBody;
+    const body = (await response.json()) satisfies AuthErrorBody;
     return body.error ?? fallback;
   } catch {
     return fallback;
@@ -19,7 +19,7 @@ const readError = async (response: Response, fallback: string) => {
 export const readSession = async (): Promise<Session | null> => {
   const response = await fetch(`${BASE_URL}/session`, { credentials: "include" });
   if (!response.ok) return null;
-  return (await response.json()) as Session;
+  return (await response.json()) satisfies Session;
 };
 
 export const login = async (email: string, password: string): Promise<Session> => {
@@ -32,7 +32,7 @@ export const login = async (email: string, password: string): Promise<Session> =
   if (!response.ok) {
     throw new Error(await readError(response, "Could not log in."));
   }
-  return (await response.json()) as Session;
+  return (await response.json()) satisfies Session;
 };
 
 export const registerAccount = async (

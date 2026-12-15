@@ -38,7 +38,7 @@ export type StoredConnection = {
 };
 
 const isApiPlatform = (platform: ListingPlatform): platform is ApiConnectionPlatform =>
-  (API_CONNECTION_PLATFORMS as readonly string[]).includes(platform);
+  API_CONNECTION_PLATFORMS.some((entry) => entry === platform);
 
 const toStored = (row: ConnectionRow): StoredConnection | null => {
   if (!isApiPlatform(row.platform)) return null;

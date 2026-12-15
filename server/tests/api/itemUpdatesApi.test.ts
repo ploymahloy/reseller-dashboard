@@ -41,7 +41,7 @@ describe('item updates API', () => {
           notes: `update-${stamp}`
         });
         expect(acquisitionRes.status).toBe(201);
-        const acquisition = acquisitionRes.json as { id: number };
+        const acquisition = acquisitionRes.json satisfies { id: number };
 
         const listedA = await tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
@@ -117,7 +117,7 @@ describe('item updates API', () => {
           ]
         });
         expect(batchUpdated.status).toBe(200);
-        const batchItems = (batchUpdated.json as { items: Item[] }).items;
+        const batchItems = (batchUpdated.json satisfies { items: Item[] }).items;
         expect(batchItems).toHaveLength(2);
         expect(batchItems[0]).toMatchObject({
           id: listedA.id,
@@ -139,14 +139,14 @@ describe('item updates API', () => {
           ]
         });
         expect(batchMissingUrl.status).toBe(400);
-        expect((batchMissingUrl.json as { id: number }).id).toBe(listedB.id);
+        expect((batchMissingUrl.json satisfies { id: number }).id).toBe(listedB.id);
 
         const byUrl = await apiRequest(
           baseUrl,
           'GET',
           `/items${toQuery({ acquisition_id: acquisition.id, listing_url: 'shop.example', sort: 'listing_url', order: 'asc' })}`
         );
-        expect(((byUrl.json as ItemPage).items).map((item) => item.listing_url)).toEqual([
+        expect(((byUrl.json satisfies ItemPage).items).map((item) => item.listing_url)).toEqual([
           'https://shop.example/a',
           'https://shop.example/b'
         ]);
@@ -156,21 +156,21 @@ describe('item updates API', () => {
           'GET',
           `/items${toQuery({ acquisition_id: acquisition.id, list_price: 0, sort: 'list_price', order: 'asc' })}`
         );
-        expect(((byPriceAsc.json as ItemPage).items).map((item) => item.sku)).toEqual([skuB, skuA]);
+        expect(((byPriceAsc.json satisfies ItemPage).items).map((item) => item.sku)).toEqual([skuB, skuA]);
 
         const byPriceDesc = await apiRequest(
           baseUrl,
           'GET',
           `/items${toQuery({ acquisition_id: acquisition.id, list_price: 0, sort: 'list_price', order: 'desc' })}`
         );
-        expect(((byPriceDesc.json as ItemPage).items).map((item) => item.sku)).toEqual([skuA, skuB]);
+        expect(((byPriceDesc.json satisfies ItemPage).items).map((item) => item.sku)).toEqual([skuA, skuB]);
 
         const pricedPage = await apiRequest(
           baseUrl,
           'GET',
           `/items${toQuery({ acquisition_id: acquisition.id, list_price_max: 10, page: 1, page_size: 1 })}`
         );
-        const page = pricedPage.json as ItemPage;
+        const page = pricedPage.json satisfies ItemPage;
         expect(page.items).toHaveLength(1);
         expect(page.items[0]?.sku).toBe(skuB);
         expect(page.items[0]?.list_price).toBe(9.5);

@@ -73,12 +73,12 @@ describe('tenancy API', () => {
           notes: `tenancy-a-${stamp}`
         }, { cookie: cookieA });
         expect(acquisitionA.status).toBe(201);
-        const acquisitionId = (acquisitionA.json as { id: number }).id;
+        const acquisitionId = (acquisitionA.json satisfies { id: number }).id;
 
         const listedAcquisitionsB = await apiRequest(baseUrl, 'GET', '/acquisitions', undefined, { cookie: cookieB });
         expect(listedAcquisitionsB.status).toBe(200);
         expect(
-          (listedAcquisitionsB.json as AcquisitionPage).acquisitions.map((row) => row.id)
+          (listedAcquisitionsB.json satisfies AcquisitionPage).acquisitions.map((row) => row.id)
         ).not.toEqual(expect.arrayContaining([acquisitionId]));
 
         const foreign = await apiRequest(
@@ -112,13 +112,13 @@ describe('tenancy API', () => {
           items: [{ name: `Camera ${stamp}`, sku: `cam-${stamp}`, condition: 'used_good', quantity: 1 }]
         }, { cookie: cookieA });
         expect(acquisition.status).toBe(201);
-        const itemId = (acquisition.json as { items: Array<{ id: number }> }).items[0]?.id;
+        const itemId = (acquisition.json satisfies { items: Array<{ id: number }> }).items[0]?.id;
         expect(typeof itemId).toBe('number');
 
         const listedB = await apiRequest(baseUrl, 'GET', '/items', undefined, { cookie: cookieB });
         expect(listedB.status).toBe(200);
         expect(
-          ((listedB.json as { items: Array<{ id: number }> }).items).map((item) => item.id)
+          ((listedB.json satisfies { items: Array<{ id: number }> }).items).map((item) => item.id)
         ).not.toEqual(expect.arrayContaining([itemId]));
 
         const patched = await apiRequest(baseUrl, 'PATCH', `/items/${itemId}`, { status: 'inspecting' }, { cookie: cookieB });
@@ -128,7 +128,7 @@ describe('tenancy API', () => {
         expect(gallery.status).toBe(404);
 
         const row = await tx.orm.public.Item.where({ id: itemId }).first();
-        const acquisitionRow = await tx.orm.public.Acquisition.where({ id: (acquisition.json as { id: number }).id }).first();
+        const acquisitionRow = await tx.orm.public.Acquisition.where({ id: (acquisition.json satisfies { id: number }).id }).first();
         expect(row?.business_id).toBe(acquisitionRow?.business_id);
       });
     });
@@ -153,7 +153,7 @@ describe('tenancy API', () => {
           items: [{ name: `Lamp ${stamp}`, sku: `lamp-${stamp}`, condition: 'used_good', quantity: 1 }]
         }, { cookie: cookieA });
         expect(acquisition.status).toBe(201);
-        const itemId = (acquisition.json as { items: Array<{ id: number }> }).items[0]?.id;
+        const itemId = (acquisition.json satisfies { items: Array<{ id: number }> }).items[0]?.id;
         expect(typeof itemId).toBe('number');
 
         const created = await apiRequest(baseUrl, 'POST', `/items/${itemId}/listings`, {
@@ -162,7 +162,7 @@ describe('tenancy API', () => {
           url: 'https://poshmark.com/listing/tenancy'
         }, { cookie: cookieA });
         expect(created.status).toBe(200);
-        const listingId = (created.json as { id: number }).id;
+        const listingId = (created.json satisfies { id: number }).id;
 
         const foreignCreate = await apiRequest(baseUrl, 'POST', `/items/${itemId}/listings`, {
           platform: 'depop',
@@ -210,7 +210,7 @@ describe('tenancy API', () => {
 
           const startEbay = await apiRequest(baseUrl, 'GET', '/marketplace/ebay/start', undefined, { cookie: cookieA });
           expect(startEbay.status).toBe(200);
-          const ebayUrl = (startEbay.json as { url: string }).url;
+          const ebayUrl = (startEbay.json satisfies { url: string }).url;
           const ebayState = new URL(ebayUrl).searchParams.get('state') ?? '';
           const savedEbay = takeState(ebayState, 'ebay');
           expect(savedEbay?.business_id).toBeTypeOf('number');
@@ -219,7 +219,7 @@ describe('tenancy API', () => {
 
           const startEtsy = await apiRequest(baseUrl, 'GET', '/marketplace/etsy/start', undefined, { cookie: cookieA });
           expect(startEtsy.status).toBe(200);
-          const etsyUrl = (startEtsy.json as { url: string }).url;
+          const etsyUrl = (startEtsy.json satisfies { url: string }).url;
           const etsyState = new URL(etsyUrl).searchParams.get('state') ?? '';
           const savedEtsy = takeState(etsyState, 'etsy');
           expect(savedEtsy?.business_id).toBe(businessA);
@@ -247,7 +247,7 @@ describe('tenancy API', () => {
           });
 
           const startEbayB = await apiRequest(baseUrl, 'GET', '/marketplace/ebay/start', undefined, { cookie: cookieB });
-          const ebayStateB = new URL((startEbayB.json as { url: string }).url).searchParams.get('state') ?? '';
+          const ebayStateB = new URL((startEbayB.json satisfies { url: string }).url).searchParams.get('state') ?? '';
           const savedEbayB = takeState(ebayStateB, 'ebay');
           const businessB = savedEbayB?.business_id;
           expect(businessB).not.toBe(businessA);
@@ -263,8 +263,8 @@ describe('tenancy API', () => {
           const marketB = await apiRequest(baseUrl, 'GET', '/marketplace', undefined, { cookie: cookieB });
           expect(marketA.status).toBe(200);
           expect(marketB.status).toBe(200);
-          const connectionsA = (marketA.json as { connections: Array<{ platform: string; connected: boolean }> }).connections;
-          const connectionsB = (marketB.json as { connections: Array<{ platform: string; connected: boolean }> }).connections;
+          const connectionsA = (marketA.json satisfies { connections: Array<{ platform: string; connected: boolean }> }).connections;
+          const connectionsB = (marketB.json satisfies { connections: Array<{ platform: string; connected: boolean }> }).connections;
           expect(connectionsA.find((row) => row.platform === 'ebay')?.connected).toBe(true);
           expect(connectionsA.find((row) => row.platform === 'etsy')?.connected).toBe(true);
           expect(connectionsA.find((row) => row.platform === 'whatnot')?.connected).toBe(true);
@@ -328,8 +328,8 @@ describe('tenancy API', () => {
 
           const afterA = await apiRequest(baseUrl, 'GET', `/items?id=${itemA!.id}`, undefined, { cookie: cookieA });
           const afterB = await apiRequest(baseUrl, 'GET', `/items?id=${itemB!.id}`, undefined, { cookie: cookieB });
-          expect((afterA.json as { items: Array<{ status: string; listings: Array<{ status: string }> }> }).items[0]?.status).toBe('sold');
-          expect((afterB.json as { items: Array<{ status: string; listings: Array<{ status: string }> }> }).items[0]?.status).not.toBe('sold');
+          expect((afterA.json satisfies { items: Array<{ status: string; listings: Array<{ status: string }> }> }).items[0]?.status).toBe('sold');
+          expect((afterB.json satisfies { items: Array<{ status: string; listings: Array<{ status: string }> }> }).items[0]?.status).not.toBe('sold');
         });
       });
     } finally {

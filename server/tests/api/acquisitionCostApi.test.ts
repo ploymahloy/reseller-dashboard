@@ -49,7 +49,7 @@ describe('acquisition cost API', () => {
           ]
         });
         expect(bulkRes.status).toBe(201);
-        const bulk = bulkRes.json as AcquisitionCreated;
+        const bulk = bulkRes.json satisfies AcquisitionCreated;
         const bulkPeanuts = bulk.items.filter((item) => item.sku === skuBulk);
         expect(bulk.items).toHaveLength(16);
         expect(bulkPeanuts).toHaveLength(15);
@@ -58,7 +58,7 @@ describe('acquisition cost API', () => {
 
         const quantities = await apiRequest(baseUrl, 'GET', '/items/quantities');
         expect(quantities.status).toBe(200);
-        const peanutQuantity = (quantities.json as Array<{ sku: string; quantity: number }>).find(
+        const peanutQuantity = (quantities.json satisfies Array<{ sku: string; quantity: number }>).find(
           (row) => row.sku === skuBulk
         );
         expect(peanutQuantity?.quantity).toBe(15);
@@ -68,7 +68,7 @@ describe('acquisition cost API', () => {
           notes: `bulk-none-${stamp}`
         });
         expect(noItemsRes.status).toBe(201);
-        expect((noItemsRes.json as AcquisitionCreated).items).toHaveLength(0);
+        expect((noItemsRes.json satisfies AcquisitionCreated).items).toHaveLength(0);
 
         const failingNote = `bulk-fail-${stamp}`;
         await tx.execute(tx.raw.sql`SAVEPOINT acquisition_items_failure`.affectedCount().build());
@@ -86,12 +86,12 @@ describe('acquisition cost API', () => {
 
         const afterFailure = await apiRequest(baseUrl, 'GET', '/acquisitions');
         expect(
-          (afterFailure.json as { acquisitions: Array<{ notes: string | null }> }).acquisitions.some(
+          (afterFailure.json satisfies { acquisitions: Array<{ notes: string | null }> }).acquisitions.some(
             (row) => row.notes === failingNote
           )
         ).toBe(false);
         const failedQuantity = (
-          (await apiRequest(baseUrl, 'GET', '/items/quantities')).json as Array<{ sku: string }>
+          (await apiRequest(baseUrl, 'GET', '/items/quantities')).json satisfies Array<{ sku: string }>
         ).find((row) => row.sku === skuBulkFail);
         expect(failedQuantity).toBeUndefined();
 
@@ -106,7 +106,7 @@ describe('acquisition cost API', () => {
           ]
         });
         expect(evenRes.status).toBe(201);
-        const even = evenRes.json as AcquisitionCreated;
+        const even = evenRes.json satisfies AcquisitionCreated;
         expect(even.items.map((item) => item.allocated_cost).join()).toBe('6.25,6.25');
 
         const mixedRes = await apiRequest(baseUrl, 'POST', '/acquisitions', {
@@ -121,7 +121,7 @@ describe('acquisition cost API', () => {
           ]
         });
         expect(mixedRes.status).toBe(201);
-        expect((mixedRes.json as AcquisitionCreated).items.map((item) => item.allocated_cost).join()).toBe(
+        expect((mixedRes.json satisfies AcquisitionCreated).items.map((item) => item.allocated_cost).join()).toBe(
           '3.33,3.34,3.33'
         );
 
@@ -136,7 +136,7 @@ describe('acquisition cost API', () => {
           ]
         });
         expect(zeroRes.status).toBe(201);
-        expect((zeroRes.json as AcquisitionCreated).items.map((item) => item.allocated_cost).join()).toBe('0,10');
+        expect((zeroRes.json satisfies AcquisitionCreated).items.map((item) => item.allocated_cost).join()).toBe('0,10');
       });
     });
   });

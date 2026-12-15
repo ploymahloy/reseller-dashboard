@@ -12,7 +12,7 @@ export const upload = async <T>(url: string, body: FormData): Promise<Result<T>>
       body,
     });
 
-    const payload = await response.json().catch(() => null) as { error?: string } | T | null;
+    const payload = await response.json().catch(() => null) satisfies { error?: string } | T | null;
     if (!response.ok) {
       const message = payload && typeof payload === "object" && "error" in payload && payload.error
         ? payload.error
@@ -20,7 +20,7 @@ export const upload = async <T>(url: string, body: FormData): Promise<Result<T>>
       return { ok: false, error: new Error(message) };
     }
 
-    return { ok: true, data: payload as T };
+    return { ok: true, data: payload satisfies T };
   } catch (error) {
     return {
       ok: false,

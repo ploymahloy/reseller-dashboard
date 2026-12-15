@@ -14,14 +14,14 @@ describe('supplier API', () => {
     await withTestServer(app, async (baseUrl) => {
       const before = await apiRequest(baseUrl, 'GET', '/suppliers');
       expect(before.status).toBe(200);
-      const beforeNames = before.json as string[];
+      const beforeNames = before.json satisfies string[];
 
       await withRollback(async (tx) => {
         const created = await apiRequest(baseUrl, 'POST', '/suppliers', { name: canonical });
         expect(created.status).toBe(201);
         expect(created.json).toMatchObject({ name: canonical });
-        expect(typeof (created.json as { created_at: string }).created_at).toBe('string');
-        expect(typeof (created.json as { updated_at: string }).updated_at).toBe('string');
+        expect(typeof (created.json satisfies { created_at: string }).created_at).toBe('string');
+        expect(typeof (created.json satisfies { updated_at: string }).updated_at).toBe('string');
 
         await apiRequest(baseUrl, 'POST', '/suppliers', { name: wild });
         await apiRequest(baseUrl, 'POST', '/suppliers', { name: decoy });
@@ -37,7 +37,7 @@ describe('supplier API', () => {
 
         const afterDuplicate = await apiRequest(baseUrl, 'GET', '/suppliers');
         expect(
-          (afterDuplicate.json as string[]).filter((name) => name.toLowerCase() === canonical.toLowerCase())
+          (afterDuplicate.json satisfies string[]).filter((name) => name.toLowerCase() === canonical.toLowerCase())
         ).toHaveLength(1);
       });
 
