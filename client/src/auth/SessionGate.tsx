@@ -1,7 +1,14 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, Outlet } from "react-router";
 
-import { readSession, type Session } from "./session";
+import {
+  clearStoredSession,
+  readSession,
+  readStoredSession,
+  writeStoredSession,
+  type Session,
+} from "./session";
+import { Icon, SpinnerIcon } from "@/components";
 
 type SessionState = {
   session: Session | null;
@@ -17,13 +24,31 @@ export const useSession = () => {
 };
 
 export const SessionProvider = ({ children }: { children: ReactNode }) => {
-  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [session, setSessionState] = useState<Session | null | undefined>(() => readStoredSession() ?? undefined);
+  const writes = useRef(0);
+
+  const setSession = useCallback((next: Session | null) => {
+    writes.current += 1;
+    if (next) writeStoredSession(next);
+    else clearStoredSession();
+    setSessionState(next);
+  }, []);
 
   useEffect(() => {
+    const seen = writes.current;
     let cancelled = false;
-    void readSession().then((next) => {
-      if (!cancelled) setSession(next);
-    });
+    void readSession()
+      .then((next) => {
+        if (cancelled || writes.current !== seen) return;
+        if (next) writeStoredSession(next);
+        else clearStoredSession();
+        setSessionState(next);
+      })
+      .catch(() => {
+        if (cancelled || writes.current !== seen) return;
+        if (readStoredSession()) return;
+        setSessionState(null);
+      });
     return () => {
       cancelled = true;
     };
@@ -31,8 +56,8 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
 
   if (session === undefined) {
     return (
-      <div className="flex min-h-svh items-center justify-center bg-canvas text-fg-muted">
-        Loading
+      <div className="flex min-h-svh items-center justify-center bg-canvas">
+        <Icon className="size-10"><SpinnerIcon /></Icon>
       </div>
     );
   }

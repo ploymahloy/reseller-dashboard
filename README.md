@@ -55,7 +55,7 @@ Because every item stays linked to the purchase it came from, cost and profit ro
 
 **Launch**
 
-- [ ] User accounts and authentication
+- [x] User accounts and authentication
 - [ ] Per-business data isolation (multi-tenancy)
 - [ ] Production server build and environment-based CORS configuration
 - [ ] Hosted production and staging environments
