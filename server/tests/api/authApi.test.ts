@@ -4,7 +4,7 @@ import { adoptExistingBusiness } from '@/auth/adopt-business.js';
 import { bindTenant } from '@/auth/tenant.js';
 import type { Tx } from '@/prisma/db.js';
 
-import { db, uniqueStamp, withRollback } from '../helpers/db.js';
+import { db, uniqueStamp, withColdTenantRollback, withRollback } from '../helpers/db.js';
 import { apiRequest, cookieHeader, createTestApp, withTestServer } from '../helpers/http.js';
 
 type UserBody = {
@@ -101,36 +101,41 @@ describe('auth API', () => {
 
   it('adopts the single unowned business only through adoptExistingBusiness', async () => {
     const stamp = uniqueStamp();
-    await withRollback(async (tx) => {
-      await tx.orm.public.Session.deleteAll();
-      await tx.orm.public.User.deleteAll();
-      await tx.orm.public.ItemImage.deleteAll();
-      await tx.orm.public.Listing.deleteAll();
-      await tx.orm.public.Item.deleteAll();
-      await tx.orm.public.Acquisition.deleteAll();
-      await tx.orm.public.Supplier.deleteAll();
-      await tx.orm.public.MarketplaceConnection.deleteAll();
-      const businesses = await tx.orm.public.Business.all();
-      for (const business of businesses) {
-        if (business.id === businesses[0]?.id) continue;
-        await tx.orm.public.Business.where({ id: business.id }).delete();
+    let onlyId = 0;
+    await withColdTenantRollback(
+      async (tx) => {
+        await tx.orm.public.Session.deleteAll();
+        await tx.orm.public.User.deleteAll();
+        await tx.orm.public.ItemImage.deleteAll();
+        await tx.orm.public.Listing.deleteAll();
+        await tx.orm.public.Item.deleteAll();
+        await tx.orm.public.Acquisition.deleteAll();
+        await tx.orm.public.Supplier.deleteAll();
+        await tx.orm.public.MarketplaceConnection.deleteAll();
+        const businesses = await tx.orm.public.Business.all();
+        for (const business of businesses) {
+          if (business.id === businesses[0]?.id) continue;
+          await tx.orm.public.Business.where({ id: business.id }).delete();
+        }
+        const only = businesses[0] ?? await insertVisibleBusiness(tx, `Unowned ${stamp}`);
+        onlyId = only.id;
+      },
+      async () => {
+        const adopted = await adoptExistingBusiness({
+          email: `owner-${stamp}@example.com`,
+          password: 'correct-horse',
+          businessName: `Claimed ${stamp}`
+        });
+        expect(adopted.business_id).toBe(onlyId);
+        expect(adopted.business_name).toBe(`Claimed ${stamp}`);
+
+        await expect(adoptExistingBusiness({
+          email: `second-${stamp}@example.com`,
+          password: 'correct-horse',
+          businessName: `Second ${stamp}`
+        })).rejects.toThrow(/zero users and exactly one business/);
       }
-      const only = businesses[0] ?? await insertVisibleBusiness(tx, `Unowned ${stamp}`);
-
-      const adopted = await adoptExistingBusiness({
-        email: `owner-${stamp}@example.com`,
-        password: 'correct-horse',
-        businessName: `Claimed ${stamp}`
-      });
-      expect(adopted.business_id).toBe(only.id);
-      expect(adopted.business_name).toBe(`Claimed ${stamp}`);
-
-      await expect(adoptExistingBusiness({
-        email: `second-${stamp}@example.com`,
-        password: 'correct-horse',
-        businessName: `Second ${stamp}`
-      })).rejects.toThrow(/zero users and exactly one business/);
-    });
+    );
   });
 
   it('logs in, reads the session, and logs out', async () => {

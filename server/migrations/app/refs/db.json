@@ -1,4 +1,7 @@
 {
   "hash": "ad73af3c6bcfed7b44ff5986b66d5668cea20093e2bf4779ee48978358653711",
-  "invariants": ["security.tenant-definer-grants"]
+  "invariants": [
+    "security.tenant-definer-grants",
+    "security.app-claimable-business-grant"
+  ]
 }
