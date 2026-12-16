@@ -43,7 +43,8 @@ tasks/
 
 # Uploaded listing photos
 server/data/images/
-server/data/dumps/
+server/data/dumps/*
+!server/data/dumps/.gitkeep
 
 # OS & Editor files
 .DS_Store
