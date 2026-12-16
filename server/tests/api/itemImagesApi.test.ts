@@ -4,8 +4,11 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { hashPassword } from '@/auth/password.js';
+import { SESSION_MAX_AGE_MS, createSessionToken, hashSessionToken } from '@/auth/session.js';
+
 import { uniqueStamp, withRollback } from '../helpers/db.js';
-import { getSuiteBusinessId } from '../helpers/SuiteAuth.js';
+import { getSuiteBusinessId, getSuiteCookie } from '../helpers/SuiteAuth.js';
 import { apiRequest, createTestApp, suiteFetch, withTestServer } from '../helpers/http.js';
 
 const PNG_1X1 = Buffer.from(
@@ -94,8 +97,28 @@ describe('item images API', () => {
         expect(stored[0]?.storage_key).toMatch(/^[A-Za-z0-9_-]+\.png$/);
         expect(stored[1]?.position).toBe(1);
 
-        const media = await fetch(`${baseUrl}/media/${stored[0]?.storage_key}`);
+        const otherBusiness = await tx.orm.public.Business.create({ name: `Other ${stamp}` });
+        const otherUser = await tx.orm.public.User.create({
+          business_id: otherBusiness.id,
+          email: `other-${stamp}@example.invalid`,
+          password_hash: await hashPassword('other-password')
+        });
+        const otherToken = createSessionToken();
+        await tx.orm.public.Session.create({
+          user_id: otherUser.id,
+          token_hash: hashSessionToken(otherToken),
+          expires_at: new Date(Date.now() + SESSION_MAX_AGE_MS)
+        });
+
+        const media = await fetch(`${baseUrl}/media/${stored[0]?.storage_key}`, {
+          headers: { cookie: getSuiteCookie() ?? '' }
+        });
         expect(media.status).toBe(200);
+
+        const foreignMedia = await fetch(`${baseUrl}/media/${stored[0]?.storage_key}`, {
+          headers: { cookie: `sid=${otherToken}` }
+        });
+        expect(foreignMedia.status).toBe(404);
 
         const badType = await uploadPhoto(baseUrl, item.id, Buffer.from('not-an-image'), 'notes.txt', 'text/plain');
         expect(badType.status).toBe(400);

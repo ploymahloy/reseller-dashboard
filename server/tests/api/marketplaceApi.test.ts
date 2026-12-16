@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createAcquisition } from '@/acquisition/acquisition.service.js';
 import { appendUploadedImage, replaceItemImages } from '@/item/image.service.js';
+import { verifyMediaSignature } from '@/item/media-signature.js';
 import { getItems } from '@/item/item.service.js';
 import { createListing, endListing, updateListing } from '@/listing/listing.service.js';
 import {
@@ -295,8 +296,20 @@ describe('marketplace API', () => {
         });
         const published = await publishListing(businessId, listing.id, fetchHttp, { ebay: stub.url });
         expect(published.status).toBe('active');
-        expect(stub.lastInventory()?.product?.imageUrls).toEqual(gallery.urls);
         expect(gallery.urls[0]).toMatch(/^http:\/\/media\.test\/media\/[A-Za-z0-9_-]+\.png$/);
+        const publishedUrls = stub.lastInventory()?.product?.imageUrls ?? [];
+        expect(publishedUrls).toHaveLength(gallery.urls.length);
+        for (const [index, publishedUrl] of publishedUrls.entries()) {
+          const stored = gallery.urls[index] ?? '';
+          expect(publishedUrl.startsWith(stored)).toBe(true);
+          const url = new URL(publishedUrl);
+          expect(verifyMediaSignature({
+            businessId: getSuiteBusinessId(),
+            storageKey: url.pathname.slice('/media/'.length),
+            exp: url.searchParams.get('exp') ?? '',
+            sig: url.searchParams.get('sig') ?? ''
+          })).toBe(true);
+        }
       });
     } finally {
       delete process.env['IMAGE_DIR'];

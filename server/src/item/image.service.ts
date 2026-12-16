@@ -6,6 +6,7 @@ import {
   deleteStoredImage,
   writeStoredImage
 } from './image.store.js';
+import { signMediaUrl } from './media-signature.js';
 
 type ImageClient = typeof db | Tx;
 
@@ -53,8 +54,12 @@ export const listItemImageUrls = async (
   businessId: number,
   itemId: number
 ): Promise<string[]> => {
-  const gallery = await listItemImages(client, businessId, itemId);
-  return gallery.urls;
+  await requireItem(client, businessId, itemId);
+  const rows = await client.orm.public.ItemImage
+    .where({ item_id: itemId, business_id: businessId })
+    .orderBy((image) => image.position.asc())
+    .all();
+  return rows.map((row) => (row.storage_key ? signMediaUrl(businessId, row.storage_key) : row.url));
 };
 
 /** First image URL per item (lowest position). Missing items are omitted from the map. */

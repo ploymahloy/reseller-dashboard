@@ -221,7 +221,7 @@ describe('auth API', () => {
     });
   });
 
-  it('requires a session on business routes and leaves media public', async () => {
+  it('requires a session on business routes and media', async () => {
     const app = createTestApp();
 
     await withTestServer(app, async (baseUrl) => {
@@ -234,7 +234,7 @@ describe('auth API', () => {
       expect(allowed.status).toBe(200);
 
       const media = await fetch(`${baseUrl}/media/missing-file.png`);
-      expect(media.status).not.toBe(401);
+      expect(media.status).toBe(401);
     });
   });
 

@@ -16,10 +16,19 @@ declare global {
   }
 }
 
+const queryText = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null);
+
+const isSignedMediaRequest = (req: Request) => {
+  if (req.method !== 'GET' || !req.path.startsWith('/media/')) return false;
+  return queryText(req.query['b']) !== null
+    && queryText(req.query['exp']) !== null
+    && queryText(req.query['sig']) !== null;
+};
+
 const isPublic = (req: Request) => {
   if (req.method === 'POST' && req.path === '/users') return true;
   if (req.method === 'POST' && req.path === '/session') return true;
-  if (req.method === 'GET' && req.path.startsWith('/media/')) return true;
+  if (isSignedMediaRequest(req)) return true;
   return false;
 };
 
