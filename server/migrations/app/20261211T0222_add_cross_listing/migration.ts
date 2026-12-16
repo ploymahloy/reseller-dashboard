@@ -21,6 +21,36 @@ export default class M extends Migration<Start, End> {
 
   override get operations() {
     return [
+      rawSql({
+        id: 'function.set_updated_at',
+        label: 'Create function set_updated_at()',
+        operationClass: 'additive',
+        target: { id: 'postgres' },
+        precheck: [],
+        execute: [
+          {
+            description: 'create function set_updated_at',
+            sql: `CREATE OR REPLACE FUNCTION set_updated_at()
+                  RETURNS TRIGGER AS $$
+                  BEGIN
+                    NEW.updated_at = NOW();
+                    RETURN NEW;
+                  END;
+                  $$ LANGUAGE plpgsql`,
+          },
+        ],
+        postcheck: [
+          {
+            description: 'function set_updated_at exists',
+            sql: `SELECT EXISTS (
+                    SELECT 1 FROM pg_proc p
+                    JOIN pg_namespace n ON n.oid = p.pronamespace
+                    WHERE n.nspname = 'public' AND p.proname = 'set_updated_at'
+                  )`,
+            expectation: { expects: 'present', object: 'function set_updated_at()' },
+          },
+        ],
+      }),
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'listing_platform',

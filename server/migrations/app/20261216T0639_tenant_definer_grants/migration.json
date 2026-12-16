@@ -1,9 +1,0 @@
-{
-  "from": "ad73af3c6bcfed7b44ff5986b66d5668cea20093e2bf4779ee48978358653711",
-  "to": "ad73af3c6bcfed7b44ff5986b66d5668cea20093e2bf4779ee48978358653711",
-  "providedInvariants": [
-    "security.tenant-definer-grants"
-  ],
-  "createdAt": "2026-12-16T06:39:26.323Z",
-  "migrationHash": "f52ad93ec64825084d91f2626c20684d93c8ed32c62a58b50d46aafb91be51b8"
-}
