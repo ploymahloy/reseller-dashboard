@@ -1,0 +1,803 @@
+[
+  {
+    "id": "rowLevelSecurity.public.acquisition",
+    "label": "Enable row-level security on \"acquisition\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "acquisition"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"acquisition\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "acquisition"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"acquisition\"",
+        "sql": "ALTER TABLE \"public\".\"acquisition\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"acquisition\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "acquisition"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.app_user",
+    "label": "Enable row-level security on \"app_user\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "app_user"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"app_user\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "app_user"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"app_user\"",
+        "sql": "ALTER TABLE \"public\".\"app_user\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"app_user\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "app_user"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.business",
+    "label": "Enable row-level security on \"business\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "business"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"business\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "business"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"business\"",
+        "sql": "ALTER TABLE \"public\".\"business\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"business\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "business"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.item",
+    "label": "Enable row-level security on \"item\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"item\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "item"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"item\"",
+        "sql": "ALTER TABLE \"public\".\"item\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"item\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "item"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.item_image",
+    "label": "Enable row-level security on \"item_image\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "item_image"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"item_image\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "item_image"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"item_image\"",
+        "sql": "ALTER TABLE \"public\".\"item_image\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"item_image\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "item_image"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.listing",
+    "label": "Enable row-level security on \"listing\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "listing"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"listing\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "listing"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"listing\"",
+        "sql": "ALTER TABLE \"public\".\"listing\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"listing\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "listing"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.marketplace_connection",
+    "label": "Enable row-level security on \"marketplace_connection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "marketplace_connection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"marketplace_connection\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketplace_connection"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"marketplace_connection\"",
+        "sql": "ALTER TABLE \"public\".\"marketplace_connection\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"marketplace_connection\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "marketplace_connection"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.session",
+    "label": "Enable row-level security on \"session\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "session"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"session\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "session"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"session\"",
+        "sql": "ALTER TABLE \"public\".\"session\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"session\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "session"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.supplier",
+    "label": "Enable row-level security on \"supplier\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "supplier"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"supplier\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "supplier"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"supplier\"",
+        "sql": "ALTER TABLE \"public\".\"supplier\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"supplier\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "supplier"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.acquisition.acquisition_tenant_a1ea8898",
+    "label": "Create RLS policy \"acquisition_tenant_a1ea8898\" on \"acquisition\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "acquisition_tenant_a1ea8898",
+        "table": "acquisition"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"acquisition_tenant_a1ea8898\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "acquisition",
+          "acquisition_tenant_a1ea8898"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "RLS policy \"acquisition_tenant_a1ea8898\" on \"acquisition\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"acquisition_tenant_a1ea8898\"",
+        "sql": "CREATE POLICY \"acquisition_tenant_a1ea8898\" ON \"public\".\"acquisition\" AS PERMISSIVE FOR ALL TO app_tenant USING (business_id = NULLIF(current_setting('app.business_id', true), '')::bigint) WITH CHECK (business_id = NULLIF(current_setting('app.business_id', true), '')::bigint)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"acquisition_tenant_a1ea8898\" exists with the planned command, roles and permissiveness",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
+        "params": [
+          "public",
+          "acquisition",
+          "acquisition_tenant_a1ea8898",
+          "ALL",
+          "PERMISSIVE",
+          "[\"app_tenant\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.app_user.app_user_tenant_a1ea8898",
+    "label": "Create RLS policy \"app_user_tenant_a1ea8898\" on \"app_user\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "app_user_tenant_a1ea8898",
+        "table": "app_user"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"app_user_tenant_a1ea8898\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "app_user",
+          "app_user_tenant_a1ea8898"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "RLS policy \"app_user_tenant_a1ea8898\" on \"app_user\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"app_user_tenant_a1ea8898\"",
+        "sql": "CREATE POLICY \"app_user_tenant_a1ea8898\" ON \"public\".\"app_user\" AS PERMISSIVE FOR ALL TO app_tenant USING (business_id = NULLIF(current_setting('app.business_id', true), '')::bigint) WITH CHECK (business_id = NULLIF(current_setting('app.business_id', true), '')::bigint)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"app_user_tenant_a1ea8898\" exists with the planned command, roles and permissiveness",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
+        "params": [
+          "public",
+          "app_user",
+          "app_user_tenant_a1ea8898",
+          "ALL",
+          "PERMISSIVE",
+          "[\"app_tenant\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.business.business_tenant_080ce75e",
+    "label": "Create RLS policy \"business_tenant_080ce75e\" on \"business\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "business_tenant_080ce75e",
+        "table": "business"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"business_tenant_080ce75e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "business",
+          "business_tenant_080ce75e"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "RLS policy \"business_tenant_080ce75e\" on \"business\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"business_tenant_080ce75e\"",
+        "sql": "CREATE POLICY \"business_tenant_080ce75e\" ON \"public\".\"business\" AS PERMISSIVE FOR ALL TO app_tenant USING (id = NULLIF(current_setting('app.business_id', true), '')::bigint) WITH CHECK (id = NULLIF(current_setting('app.business_id', true), '')::bigint)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"business_tenant_080ce75e\" exists with the planned command, roles and permissiveness",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
+        "params": [
+          "public",
+          "business",
+          "business_tenant_080ce75e",
+          "ALL",
+          "PERMISSIVE",
+          "[\"app_tenant\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.item.item_tenant_a1ea8898",
+    "label": "Create RLS policy \"item_tenant_a1ea8898\" on \"item\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "item_tenant_a1ea8898",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"item_tenant_a1ea8898\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "item_tenant_a1ea8898"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "RLS policy \"item_tenant_a1ea8898\" on \"item\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"item_tenant_a1ea8898\"",
+        "sql": "CREATE POLICY \"item_tenant_a1ea8898\" ON \"public\".\"item\" AS PERMISSIVE FOR ALL TO app_tenant USING (business_id = NULLIF(current_setting('app.business_id', true), '')::bigint) WITH CHECK (business_id = NULLIF(current_setting('app.business_id', true), '')::bigint)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"item_tenant_a1ea8898\" exists with the planned command, roles and permissiveness",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "item_tenant_a1ea8898",
+          "ALL",
+          "PERMISSIVE",
+          "[\"app_tenant\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.item_image.item_image_tenant_a1ea8898",
+    "label": "Create RLS policy \"item_image_tenant_a1ea8898\" on \"item_image\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "item_image_tenant_a1ea8898",
+        "table": "item_image"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"item_image_tenant_a1ea8898\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item_image",
+          "item_image_tenant_a1ea8898"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "RLS policy \"item_image_tenant_a1ea8898\" on \"item_image\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"item_image_tenant_a1ea8898\"",
+        "sql": "CREATE POLICY \"item_image_tenant_a1ea8898\" ON \"public\".\"item_image\" AS PERMISSIVE FOR ALL TO app_tenant USING (business_id = NULLIF(current_setting('app.business_id', true), '')::bigint) WITH CHECK (business_id = NULLIF(current_setting('app.business_id', true), '')::bigint)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"item_image_tenant_a1ea8898\" exists with the planned command, roles and permissiveness",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
+        "params": [
+          "public",
+          "item_image",
+          "item_image_tenant_a1ea8898",
+          "ALL",
+          "PERMISSIVE",
+          "[\"app_tenant\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.listing.listing_tenant_a1ea8898",
+    "label": "Create RLS policy \"listing_tenant_a1ea8898\" on \"listing\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "listing_tenant_a1ea8898",
+        "table": "listing"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"listing_tenant_a1ea8898\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "listing",
+          "listing_tenant_a1ea8898"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "RLS policy \"listing_tenant_a1ea8898\" on \"listing\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"listing_tenant_a1ea8898\"",
+        "sql": "CREATE POLICY \"listing_tenant_a1ea8898\" ON \"public\".\"listing\" AS PERMISSIVE FOR ALL TO app_tenant USING (business_id = NULLIF(current_setting('app.business_id', true), '')::bigint) WITH CHECK (business_id = NULLIF(current_setting('app.business_id', true), '')::bigint)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"listing_tenant_a1ea8898\" exists with the planned command, roles and permissiveness",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
+        "params": [
+          "public",
+          "listing",
+          "listing_tenant_a1ea8898",
+          "ALL",
+          "PERMISSIVE",
+          "[\"app_tenant\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.marketplace_connection.marketplace_connection_tenant_a1ea8898",
+    "label": "Create RLS policy \"marketplace_connection_tenant_a1ea8898\" on \"marketplace_connection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "marketplace_connection_tenant_a1ea8898",
+        "table": "marketplace_connection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"marketplace_connection_tenant_a1ea8898\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketplace_connection",
+          "marketplace_connection_tenant_a1ea8898"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "RLS policy \"marketplace_connection_tenant_a1ea8898\" on \"marketplace_connection\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"marketplace_connection_tenant_a1ea8898\"",
+        "sql": "CREATE POLICY \"marketplace_connection_tenant_a1ea8898\" ON \"public\".\"marketplace_connection\" AS PERMISSIVE FOR ALL TO app_tenant USING (business_id = NULLIF(current_setting('app.business_id', true), '')::bigint) WITH CHECK (business_id = NULLIF(current_setting('app.business_id', true), '')::bigint)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"marketplace_connection_tenant_a1ea8898\" exists with the planned command, roles and permissiveness",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
+        "params": [
+          "public",
+          "marketplace_connection",
+          "marketplace_connection_tenant_a1ea8898",
+          "ALL",
+          "PERMISSIVE",
+          "[\"app_tenant\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.session.session_tenant_5e4e18dc",
+    "label": "Create RLS policy \"session_tenant_5e4e18dc\" on \"session\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "session_tenant_5e4e18dc",
+        "table": "session"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"session_tenant_5e4e18dc\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "session",
+          "session_tenant_5e4e18dc"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "RLS policy \"session_tenant_5e4e18dc\" on \"session\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"session_tenant_5e4e18dc\"",
+        "sql": "CREATE POLICY \"session_tenant_5e4e18dc\" ON \"public\".\"session\" AS PERMISSIVE FOR ALL TO app_tenant USING (user_id IN (SELECT id FROM app_user WHERE business_id = NULLIF(current_setting('app.business_id', true), '')::bigint)) WITH CHECK (user_id IN (SELECT id FROM app_user WHERE business_id = NULLIF(current_setting('app.business_id', true), '')::bigint))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"session_tenant_5e4e18dc\" exists with the planned command, roles and permissiveness",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
+        "params": [
+          "public",
+          "session",
+          "session_tenant_5e4e18dc",
+          "ALL",
+          "PERMISSIVE",
+          "[\"app_tenant\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.supplier.supplier_tenant_a1ea8898",
+    "label": "Create RLS policy \"supplier_tenant_a1ea8898\" on \"supplier\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "supplier_tenant_a1ea8898",
+        "table": "supplier"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"supplier_tenant_a1ea8898\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "supplier",
+          "supplier_tenant_a1ea8898"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "RLS policy \"supplier_tenant_a1ea8898\" on \"supplier\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"supplier_tenant_a1ea8898\"",
+        "sql": "CREATE POLICY \"supplier_tenant_a1ea8898\" ON \"public\".\"supplier\" AS PERMISSIVE FOR ALL TO app_tenant USING (business_id = NULLIF(current_setting('app.business_id', true), '')::bigint) WITH CHECK (business_id = NULLIF(current_setting('app.business_id', true), '')::bigint)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"supplier_tenant_a1ea8898\" exists with the planned command, roles and permissiveness",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
+        "params": [
+          "public",
+          "supplier",
+          "supplier_tenant_a1ea8898",
+          "ALL",
+          "PERMISSIVE",
+          "[\"app_tenant\"]"
+        ]
+      }
+    ]
+  }
+]

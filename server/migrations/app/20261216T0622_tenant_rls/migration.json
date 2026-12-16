@@ -1,9 +1,0 @@
-{
-  "from": "2b900630759c137894ae108c0947dc47d91c9e9926a3e6453f56b76179505342",
-  "to": "2b900630759c137894ae108c0947dc47d91c9e9926a3e6453f56b76179505342",
-  "providedInvariants": [
-    "security.tenant-rls"
-  ],
-  "createdAt": "2026-12-16T06:22:48.708Z",
-  "migrationHash": "0d78ff9d4560645e925358ef63c5db8a7c6bece5ceba1f8148dab1c0c12663d6"
-}

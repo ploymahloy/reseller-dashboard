@@ -1332,6 +1332,21 @@
   },
   "storage": {
     "namespaces": {
+      "__unbound__": {
+        "entries": {
+          "role": {
+            "app_tenant": {
+              "control": "external",
+              "kind": "role",
+              "name": "app_tenant",
+              "namespaceId": "__unbound__"
+            }
+          },
+          "table": {}
+        },
+        "id": "__unbound__",
+        "kind": "postgres-unbound-schema"
+      },
       "public": {
         "entries": {
           "native_enum": {
@@ -1388,6 +1403,181 @@
                 "sold"
               ],
               "typeName": "listing_status"
+            }
+          },
+          "policy": {
+            "acquisition_tenant": {
+              "kind": "policy",
+              "name": "acquisition_tenant_a1ea8898",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "acquisition_tenant",
+              "roles": [
+                "app_tenant"
+              ],
+              "tableName": "acquisition",
+              "using": "business_id = NULLIF(current_setting('app.business_id', true), '')::bigint",
+              "withCheck": "business_id = NULLIF(current_setting('app.business_id', true), '')::bigint"
+            },
+            "app_user_tenant": {
+              "kind": "policy",
+              "name": "app_user_tenant_a1ea8898",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "app_user_tenant",
+              "roles": [
+                "app_tenant"
+              ],
+              "tableName": "app_user",
+              "using": "business_id = NULLIF(current_setting('app.business_id', true), '')::bigint",
+              "withCheck": "business_id = NULLIF(current_setting('app.business_id', true), '')::bigint"
+            },
+            "business_tenant": {
+              "kind": "policy",
+              "name": "business_tenant_080ce75e",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "business_tenant",
+              "roles": [
+                "app_tenant"
+              ],
+              "tableName": "business",
+              "using": "id = NULLIF(current_setting('app.business_id', true), '')::bigint",
+              "withCheck": "id = NULLIF(current_setting('app.business_id', true), '')::bigint"
+            },
+            "item_image_tenant": {
+              "kind": "policy",
+              "name": "item_image_tenant_a1ea8898",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "item_image_tenant",
+              "roles": [
+                "app_tenant"
+              ],
+              "tableName": "item_image",
+              "using": "business_id = NULLIF(current_setting('app.business_id', true), '')::bigint",
+              "withCheck": "business_id = NULLIF(current_setting('app.business_id', true), '')::bigint"
+            },
+            "item_tenant": {
+              "kind": "policy",
+              "name": "item_tenant_a1ea8898",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "item_tenant",
+              "roles": [
+                "app_tenant"
+              ],
+              "tableName": "item",
+              "using": "business_id = NULLIF(current_setting('app.business_id', true), '')::bigint",
+              "withCheck": "business_id = NULLIF(current_setting('app.business_id', true), '')::bigint"
+            },
+            "listing_tenant": {
+              "kind": "policy",
+              "name": "listing_tenant_a1ea8898",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "listing_tenant",
+              "roles": [
+                "app_tenant"
+              ],
+              "tableName": "listing",
+              "using": "business_id = NULLIF(current_setting('app.business_id', true), '')::bigint",
+              "withCheck": "business_id = NULLIF(current_setting('app.business_id', true), '')::bigint"
+            },
+            "marketplace_connection_tenant": {
+              "kind": "policy",
+              "name": "marketplace_connection_tenant_a1ea8898",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "marketplace_connection_tenant",
+              "roles": [
+                "app_tenant"
+              ],
+              "tableName": "marketplace_connection",
+              "using": "business_id = NULLIF(current_setting('app.business_id', true), '')::bigint",
+              "withCheck": "business_id = NULLIF(current_setting('app.business_id', true), '')::bigint"
+            },
+            "session_tenant": {
+              "kind": "policy",
+              "name": "session_tenant_5e4e18dc",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "session_tenant",
+              "roles": [
+                "app_tenant"
+              ],
+              "tableName": "session",
+              "using": "user_id IN (SELECT id FROM app_user WHERE business_id = NULLIF(current_setting('app.business_id', true), '')::bigint)",
+              "withCheck": "user_id IN (SELECT id FROM app_user WHERE business_id = NULLIF(current_setting('app.business_id', true), '')::bigint)"
+            },
+            "supplier_tenant": {
+              "kind": "policy",
+              "name": "supplier_tenant_a1ea8898",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "supplier_tenant",
+              "roles": [
+                "app_tenant"
+              ],
+              "tableName": "supplier",
+              "using": "business_id = NULLIF(current_setting('app.business_id', true), '')::bigint",
+              "withCheck": "business_id = NULLIF(current_setting('app.business_id', true), '')::bigint"
+            }
+          },
+          "rls": {
+            "acquisition": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "acquisition"
+            },
+            "app_user": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "app_user"
+            },
+            "business": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "business"
+            },
+            "item": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "item"
+            },
+            "item_image": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "item_image"
+            },
+            "listing": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "listing"
+            },
+            "marketplace_connection": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "marketplace_connection"
+            },
+            "session": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "session"
+            },
+            "supplier": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "supplier"
             }
           },
           "table": {
@@ -2730,7 +2920,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "2b900630759c137894ae108c0947dc47d91c9e9926a3e6453f56b76179505342"
+    "storageHash": "ad73af3c6bcfed7b44ff5986b66d5668cea20093e2bf4779ee48978358653711"
   },
   "execution": {
     "executionHash": "5c10c35cd202284d0a72c8fe0cd727f0555af7e8c291a0f475272a45f7c6b437",

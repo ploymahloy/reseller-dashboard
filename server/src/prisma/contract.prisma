@@ -61,6 +61,7 @@ model Supplier {
   @@check(expression: sql`TRIM(name) <> ''`, name: "supplier_name_not_blank")
   @@index(expression: sql`business_id, LOWER(name)`, unique: true, name: "supplier_business_id_name_lower_idx")
   @@map("supplier")
+  @@rls
 }
 
 model Acquisition {
@@ -82,6 +83,7 @@ model Acquisition {
   @@unique([id, business_id], map: "acquisition_id_business_id_key")
   @@index([business_id, supplier_name], map: "acquisition_business_id_supplier_name_idx")
   @@map("acquisition")
+  @@rls
 }
 
 model Item {
@@ -113,6 +115,7 @@ model Item {
   @@index([acquisition_id, status], map: "item_acquisition_id_status_idx")
   @@index([status], map: "item_status_idx")
   @@map("item")
+  @@rls
 }
 
 model Listing {
@@ -139,6 +142,7 @@ model Listing {
   @@check(expression: sql`url = '' OR url ~ '^https?://[^[:space:]]+$'`, name: "listing_url_http")
   @@check(expression: sql`category_id IS NULL OR TRIM(category_id) <> ''`, name: "listing_category_id_not_blank")
   @@map("listing")
+  @@rls
 }
 
 model ItemImage {
@@ -159,6 +163,7 @@ model ItemImage {
   @@index([business_id], map: "item_image_business_id_idx")
   @@index([item_id, position], map: "item_image_item_id_position_idx")
   @@map("item_image")
+  @@rls
 }
 
 model Business {
@@ -176,6 +181,7 @@ model Business {
 
   @@check(expression: sql`TRIM(name) <> ''`, name: "business_name_not_blank")
   @@map("business")
+  @@rls
 }
 
 model User {
@@ -193,6 +199,7 @@ model User {
   @@check(expression: sql`TRIM(password_hash) <> ''`, name: "app_user_password_hash_not_blank")
   @@index([business_id], map: "app_user_business_id_idx")
   @@map("app_user")
+  @@rls
 }
 
 model Session {
@@ -208,6 +215,7 @@ model Session {
   @@check(expression: sql`TRIM(token_hash) <> ''`, name: "session_token_hash_not_blank")
   @@index([user_id], map: "session_user_id_idx")
   @@map("session")
+  @@rls
 }
 
 model MarketplaceConnection {
@@ -226,4 +234,72 @@ model MarketplaceConnection {
   @@check(expression: sql`TRIM(access_token) <> ''`, name: "marketplace_connection_token_not_blank")
   @@index([business_id], map: "marketplace_connection_business_id_idx")
   @@map("marketplace_connection")
+  @@rls
+}
+
+namespace unbound {
+  role app_tenant {}
+}
+
+policy_all supplier_tenant {
+  target    = Supplier
+  roles     = [app_tenant]
+  using     = sql`business_id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+  withCheck = sql`business_id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+}
+
+policy_all acquisition_tenant {
+  target    = Acquisition
+  roles     = [app_tenant]
+  using     = sql`business_id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+  withCheck = sql`business_id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+}
+
+policy_all item_tenant {
+  target    = Item
+  roles     = [app_tenant]
+  using     = sql`business_id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+  withCheck = sql`business_id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+}
+
+policy_all item_image_tenant {
+  target    = ItemImage
+  roles     = [app_tenant]
+  using     = sql`business_id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+  withCheck = sql`business_id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+}
+
+policy_all listing_tenant {
+  target    = Listing
+  roles     = [app_tenant]
+  using     = sql`business_id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+  withCheck = sql`business_id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+}
+
+policy_all marketplace_connection_tenant {
+  target    = MarketplaceConnection
+  roles     = [app_tenant]
+  using     = sql`business_id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+  withCheck = sql`business_id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+}
+
+policy_all business_tenant {
+  target    = Business
+  roles     = [app_tenant]
+  using     = sql`id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+  withCheck = sql`id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+}
+
+policy_all app_user_tenant {
+  target    = User
+  roles     = [app_tenant]
+  using     = sql`business_id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+  withCheck = sql`business_id = NULLIF(current_setting('app.business_id', true), '')::bigint`
+}
+
+policy_all session_tenant {
+  target    = Session
+  roles     = [app_tenant]
+  using     = sql`user_id IN (SELECT id FROM app_user WHERE business_id = NULLIF(current_setting('app.business_id', true), '')::bigint)`
+  withCheck = sql`user_id IN (SELECT id FROM app_user WHERE business_id = NULLIF(current_setting('app.business_id', true), '')::bigint)`
 }
