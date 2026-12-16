@@ -56,7 +56,7 @@ Because every item stays linked to the purchase it came from, cost and profit ro
 **Launch**
 
 - [x] User accounts and authentication
-- [ ] Per-business data isolation (multi-tenancy)
+- [x] Per-business data isolation (multi-tenancy)
 - [ ] Production server build and environment-based CORS configuration
 - [ ] Hosted production and staging environments
 - [ ] CI pipeline running type checks, lint, and tests on every change
@@ -67,6 +67,8 @@ Because every item stays linked to the purchase it came from, cost and profit ro
   - [ ] Webhook to replace sales poller
 
 ## Engineering
+
+The app role is `app_tenant`; tenant tables use row-level security on `app.business_id`, and the migration role bypasses those policies.
 
 ### Tech stack
 
