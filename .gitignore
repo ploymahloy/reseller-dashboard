@@ -12,6 +12,7 @@ build/
 .env
 .env.local
 .env.*.local
+server/.env.prisma.backup
 
 # Logs & runtime data
 logs/
@@ -42,6 +43,7 @@ tasks/
 
 # Uploaded listing photos
 server/data/images/
+server/data/dumps/
 
 # OS & Editor files
 .DS_Store
