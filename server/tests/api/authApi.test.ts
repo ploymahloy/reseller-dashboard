@@ -62,16 +62,29 @@ describe('auth API', () => {
       await withRollback(async (tx) => {
         await tx.orm.public.Session.deleteAll();
         await tx.orm.public.User.deleteAll();
-        const existing = await tx.orm.public.Business.create({ name: `Existing inventory ${stamp}` });
+        await tx.orm.public.ItemImage.deleteAll();
+        await tx.orm.public.Listing.deleteAll();
+        await tx.orm.public.Item.deleteAll();
+        await tx.orm.public.Acquisition.deleteAll();
+        await tx.orm.public.Supplier.deleteAll();
+        await tx.orm.public.MarketplaceConnection.deleteAll();
+        const businesses = await tx.orm.public.Business.all();
+        for (const business of businesses) {
+          if (business.id === businesses[0]?.id) continue;
+          await tx.orm.public.Business.where({ id: business.id }).delete();
+        }
+        const remaining = businesses[0] ?? await tx.orm.public.Business.create({ name: `Existing inventory ${stamp}` });
+        const remainingCount = await tx.orm.public.Business.select('id').all();
+        expect(remainingCount).toHaveLength(1);
 
         const created = await apiRequest(baseUrl, 'POST', '/users', registerBody(stamp));
         expect(created.status).toBe(201);
         const body = created.json satisfies UserBody;
-        expect(body.business_id).not.toBe(existing.id);
+        expect(body.business_id).not.toBe(remaining.id);
         expect(body.business_name).toBe(`Shop ${stamp}`);
 
-        const stillThere = await tx.orm.public.Business.where({ id: existing.id }).first();
-        expect(stillThere?.name).toBe(`Existing inventory ${stamp}`);
+        const stillThere = await tx.orm.public.Business.where({ id: remaining.id }).first();
+        expect(stillThere?.name).toBe(remaining.name);
       });
     });
   });

@@ -45,8 +45,10 @@ if (isDirectRun) {
     process.exit(1);
   }
   adoptExistingBusiness({ email, password, businessName })
-    .then((user) => {
+    .then(async (user) => {
       console.log(`Adopted business ${user.business_id} as ${user.email}`);
+      await db.close();
+      process.exit(0);
     })
     .catch((error: unknown) => {
       console.error(error instanceof Error ? error.message : error);
