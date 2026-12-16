@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 
 import { requestBusinessId } from '@/auth/require-session.js';
+import { withBusiness } from '@/auth/tenant.js';
 import { db } from '@/prisma/db.js';
 
 import { isSafeStorageKey, readStoredImage } from './image.store.js';
@@ -51,7 +52,9 @@ mediaRouter.get('/:storageKey', async (req: Request, res: Response) => {
     businessId = requestBusinessId(req);
   }
 
-  const image = await db.orm.public.ItemImage.where({ storage_key: storageKey, business_id: businessId }).first();
+  const image = await withBusiness(businessId, () =>
+    db.orm.public.ItemImage.where({ storage_key: storageKey, business_id: businessId }).first()
+  );
   if (!image) {
     res.status(404).json({ error: 'Image does not exist.' });
     return;

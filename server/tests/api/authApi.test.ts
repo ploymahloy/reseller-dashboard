@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { adoptExistingBusiness } from '@/auth/adopt-business.js';
+import { bindTenant } from '@/auth/tenant.js';
+import type { Tx } from '@/prisma/db.js';
 
 import { db, uniqueStamp, withRollback } from '../helpers/db.js';
 import { apiRequest, cookieHeader, createTestApp, withTestServer } from '../helpers/http.js';
@@ -20,6 +22,13 @@ const registerBody = (stamp: string, extra: Record<string, unknown> = {}) => ({
   business_name: `Shop ${stamp}`,
   ...extra
 });
+
+const insertVisibleBusiness = async (tx: Tx, name: string) => {
+  await tx.execute(tx.raw.sql`SELECT app_insert_business(${name})`.affectedCount().build());
+  const created = await tx.orm.public.Business.first();
+  if (!created) throw new Error('Failed to create business.');
+  return created;
+};
 
 describe('auth API', () => {
   it('registers an account without returning the password hash', async () => {
@@ -73,7 +82,7 @@ describe('auth API', () => {
           if (business.id === businesses[0]?.id) continue;
           await tx.orm.public.Business.where({ id: business.id }).delete();
         }
-        const remaining = businesses[0] ?? await tx.orm.public.Business.create({ name: `Existing inventory ${stamp}` });
+        const remaining = businesses[0] ?? await insertVisibleBusiness(tx, `Existing inventory ${stamp}`);
         const remainingCount = await tx.orm.public.Business.select('id').all();
         expect(remainingCount).toHaveLength(1);
 
@@ -83,6 +92,7 @@ describe('auth API', () => {
         expect(body.business_id).not.toBe(remaining.id);
         expect(body.business_name).toBe(`Shop ${stamp}`);
 
+        await bindTenant(tx, remaining.id);
         const stillThere = await tx.orm.public.Business.where({ id: remaining.id }).first();
         expect(stillThere?.name).toBe(remaining.name);
       });
@@ -105,7 +115,7 @@ describe('auth API', () => {
         if (business.id === businesses[0]?.id) continue;
         await tx.orm.public.Business.where({ id: business.id }).delete();
       }
-      const only = businesses[0] ?? await tx.orm.public.Business.create({ name: `Unowned ${stamp}` });
+      const only = businesses[0] ?? await insertVisibleBusiness(tx, `Unowned ${stamp}`);
 
       const adopted = await adoptExistingBusiness({
         email: `owner-${stamp}@example.com`,

@@ -1,5 +1,6 @@
 import { db } from '@/prisma/db.js';
 import { hashPassword } from './password.js';
+import { bindTenant, queryRows } from './tenant.js';
 
 export class AdoptBusinessError extends Error {
   constructor() {
@@ -14,7 +15,19 @@ export const adoptExistingBusiness = async (input: {
   businessName: string;
 }) => {
   const passwordHash = await hashPassword(input.password);
+  const email = input.email.trim().toLowerCase();
   return db.transaction(async (tx) => {
+    const prior = await queryRows(
+      tx,
+      tx.raw.sql`SELECT COALESCE(NULLIF(current_setting('app.business_id', true), ''), '0') AS business_id`,
+      { business_id: 'pg/text@1' }
+    );
+    const priorId = Number(prior[0]?.business_id ?? '0');
+    await tx.execute(tx.raw.sql`SELECT app_open_user(${email})`.affectedCount().build());
+    const existing = await tx.orm.public.User.where({ email }).first();
+    if (existing) throw new AdoptBusinessError();
+    if (priorId > 0) await bindTenant(tx, priorId);
+
     const users = await tx.orm.public.User.select('id').all();
     const businesses = await tx.orm.public.Business.all();
     const only = businesses[0];
@@ -24,7 +37,7 @@ export const adoptExistingBusiness = async (input: {
     if (!business) throw new AdoptBusinessError();
     const user = await tx.orm.public.User.create({
       business_id: business.id,
-      email: input.email.trim().toLowerCase(),
+      email,
       password_hash: passwordHash
     });
     return { id: user.id, email: user.email, business_id: business.id, business_name: business.name };

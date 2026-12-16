@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { createAcquisition } from '@/acquisition/acquisition.service.js';
+import { bindTenant } from '@/auth/tenant.js';
 import { appendUploadedImage, replaceItemImages } from '@/item/image.service.js';
 import { verifyMediaSignature } from '@/item/media-signature.js';
 import { getItems } from '@/item/item.service.js';
@@ -74,7 +75,7 @@ describe('marketplace API', () => {
         expect(await getConnection(businessId, 'ebay')).not.toBeNull();
         expect(await getConnection(businessId, 'etsy')).not.toBeNull();
 
-        const marketItem = await tx.orm.public.Item.create({
+        const marketItem = await bindTenant(tx, businessId).then(() => tx.orm.public.Item.create({
           business_id: businessId,
           acquisition_id: acquisition.id,
           name: 'Camera',
@@ -83,7 +84,7 @@ describe('marketplace API', () => {
           allocated_cost: '5.00',
           list_price: '40.00',
           status: 'ready_to_list'
-        });
+        }));
         await expect(replaceItemImages(businessId, marketItem.id, ['http://images.example/camera.jpg'])).rejects.toThrow();
         const images = await replaceItemImages(businessId, marketItem.id, ['https://images.example/camera.jpg']);
         expect(images[0]).toBe('https://images.example/camera.jpg');
@@ -114,7 +115,7 @@ describe('marketplace API', () => {
         const savedDefaults = await getConnection(businessId, 'ebay');
         expect(savedDefaults?.settings.ebay?.merchant_location_key).toBe('home');
 
-        const bareItem = await tx.orm.public.Item.create({
+        const bareItem = await bindTenant(tx, businessId).then(() => tx.orm.public.Item.create({
           business_id: businessId,
           acquisition_id: acquisition.id,
           name: 'Bare',
@@ -123,7 +124,7 @@ describe('marketplace API', () => {
           allocated_cost: '1.00',
           list_price: '10.00',
           status: 'ready_to_list'
-        });
+        }));
         const bareListing = await createListing(businessId, {
           item_id: bareItem.id,
           platform: 'ebay',
@@ -189,7 +190,7 @@ describe('marketplace API', () => {
         expect(publishedWhatnot.external_id).toBe('wn-prod');
         expect(publishedWhatnot.url.includes('wn-prod')).toBe(true);
 
-        const retryItem = await tx.orm.public.Item.create({
+        const retryItem = await bindTenant(tx, businessId).then(() => tx.orm.public.Item.create({
           business_id: businessId,
           acquisition_id: acquisition.id,
           name: 'Retry camera',
@@ -198,7 +199,7 @@ describe('marketplace API', () => {
           allocated_cost: '5.00',
           list_price: '20.00',
           status: 'ready_to_list'
-        });
+        }));
         await replaceItemImages(businessId, retryItem.id, ['https://images.example/retry.jpg']);
         const retryListingRow = await createListing(businessId, {
           item_id: retryItem.id,
@@ -276,7 +277,7 @@ describe('marketplace API', () => {
           }
         });
 
-        const item = await tx.orm.public.Item.create({
+        const item = await bindTenant(tx, businessId).then(() => tx.orm.public.Item.create({
           business_id: businessId,
           acquisition_id: acquisition.id,
           name: 'Uploaded camera',
@@ -285,7 +286,7 @@ describe('marketplace API', () => {
           allocated_cost: '5.00',
           list_price: '40.00',
           status: 'ready_to_list'
-        });
+        }));
         const gallery = await appendUploadedImage(businessId, item.id, png);
         const listing = await createListing(businessId, {
           item_id: item.id,

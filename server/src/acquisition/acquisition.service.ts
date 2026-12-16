@@ -1,3 +1,4 @@
+import { withBusiness } from '@/auth/tenant.js';
 import { allocateAcquisitionCosts } from '@/item/allocate.js';
 import { createItems, expandItemLines } from '@/item/item.service.js';
 import { db, type Tx } from '@/prisma/db.js';
@@ -55,15 +56,14 @@ const insertAcquisition = async (
   };
 };
 
-export const createAcquisition = async (businessId: number, body: CreateAcquisitionRequest) => {
-  return db.transaction(async (tx) => {
+export const createAcquisition = async (businessId: number, body: CreateAcquisitionRequest) =>
+  withBusiness(businessId, () => db.transaction(async (tx) => {
     const supplierName = await getSupplierName(tx, businessId, body.supplier_name);
     const acquisition = await insertAcquisition(tx, businessId, body, supplierName);
     const pricedLines = allocateAcquisitionCosts(body.purchase_price, body.freight_cost ?? 0, body.items ?? []);
     const items = await createItems(tx, businessId, expandItemLines(pricedLines, acquisition.id));
     return { ...acquisition, items };
-  });
-};
+  }));
 
 const direction = <Result>(column: { asc(): Result; desc(): Result }, order: SortOrder): Result =>
   order === 'desc' ? column.desc() : column.asc();
@@ -114,7 +114,7 @@ const sortAcquisitions = (
 export const getAcquisitions = async (
   businessId: number,
   filter: AcquisitionListQuery = {}
-): Promise<AcquisitionPage> => {
+): Promise<AcquisitionPage> => withBusiness(businessId, async () => {
   let query = db.orm.public.Acquisition.where({ business_id: businessId });
 
   const id = filter.id;
@@ -199,4 +199,4 @@ export const getAcquisitions = async (
     highest_purchase_price: highestPurchasePrice,
     highest_freight_cost: highestFreightCost
   };
-};
+});

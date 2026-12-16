@@ -1,3 +1,4 @@
+import { withBusiness } from '@/auth/tenant.js';
 import { db, type Tx } from '@/prisma/db.js';
 import type { CreateSupplierRequest, Supplier } from './supplier.schema.js';
 
@@ -8,10 +9,11 @@ const escapeIlike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${c
 export const isSupplierNotFoundError = (error: unknown): error is Error =>
   error instanceof Error && error.message === supplierNotFoundMessage;
 
-export const listSupplierNames = async (businessId: number): Promise<string[]> => {
-  const rows = await db.orm.public.Supplier.where({ business_id: businessId }).select('name').all();
-  return rows.map((row) => row.name);
-};
+export const listSupplierNames = async (businessId: number): Promise<string[]> =>
+  withBusiness(businessId, async () => {
+    const rows = await db.orm.public.Supplier.where({ business_id: businessId }).select('name').all();
+    return rows.map((row) => row.name);
+  });
 
 export const getSupplierName = async (tx: Tx, businessId: number, requestedName: string): Promise<string> => {
   const found = await tx.orm.public.Supplier
@@ -36,6 +38,5 @@ const insertSupplier = async (tx: Tx, businessId: number, body: CreateSupplierRe
   }
 };
 
-export const createSupplier = async (businessId: number, body: CreateSupplierRequest): Promise<Supplier> => {
-  return db.transaction(async (tx) => insertSupplier(tx, businessId, body));
-};
+export const createSupplier = async (businessId: number, body: CreateSupplierRequest): Promise<Supplier> =>
+  withBusiness(businessId, () => db.transaction(async (tx) => insertSupplier(tx, businessId, body)));

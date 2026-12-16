@@ -3,6 +3,7 @@ import { Router, type Request, type Response } from 'express';
 import { ChangePasswordRequest, LoginRequest } from './auth.schema.js';
 import { isInvalidCredentialsError, isWrongPasswordError } from './auth.errors.js';
 import { changePassword, loginUser, logoutSession, readSession } from './auth.service.js';
+import { requestBusinessId } from './require-session.js';
 import { SESSION_COOKIE, clearSessionCookie, readCookie, setSessionCookie } from './session.js';
 
 export const sessionRouter = Router();
@@ -70,7 +71,7 @@ sessionRouter.post('/password', async (req: Request, res: Response) => {
   }
 
   try {
-    await changePassword(session.user_id, parsed.data);
+    await changePassword(requestBusinessId(req), session.user_id, parsed.data);
     clearSessionCookie(res);
     res.status(204).end();
   } catch (error) {

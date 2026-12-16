@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { bindTenant } from '@/auth/tenant.js';
+
 import { uniqueStamp, withRollback } from '../helpers/db.js';
 import { getSuiteBusinessId } from '../helpers/SuiteAuth.js';
 import { toQuery } from '../helpers/ApiQuery.js';
@@ -43,7 +45,7 @@ describe('item updates API', () => {
         expect(acquisitionRes.status).toBe(201);
         const acquisition = acquisitionRes.json satisfies { id: number };
 
-        const listedA = await tx.orm.public.Item.create({
+        const listedA = await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Widget',
@@ -51,8 +53,8 @@ describe('item updates API', () => {
           condition: 'used_good',
           allocated_cost: '12.50',
           status: 'purchased'
-        });
-        const listedB = await tx.orm.public.Item.create({
+        }));
+        const listedB = await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Gadget',
@@ -60,7 +62,7 @@ describe('item updates API', () => {
           condition: 'new',
           allocated_cost: '0.00',
           status: 'listed'
-        });
+        }));
 
         const statusOnly = await apiRequest(baseUrl, 'PATCH', `/items/${listedA.id}`, { status: 'inspecting' });
         expect(statusOnly.status).toBe(200);

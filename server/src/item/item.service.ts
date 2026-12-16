@@ -1,5 +1,7 @@
 import { or } from '@prisma/orm-postgres/orm-client';
 
+import { withBusiness } from '@/auth/tenant.js';
+
 import { type AllocatedLine } from '@/item/allocate.js';
 import { thumbnailsForItems } from '@/item/image.service.js';
 import { mirroredListingUrl } from '@/listing/listing.schema.js';
@@ -157,7 +159,8 @@ const sortItems = (query: typeof db.orm.public.Item, sort: ItemListQuery['sort']
   }
 };
 
-export const getItems = async (businessId: number, filter: ItemListQuery = {}): Promise<ItemPage> => {
+export const getItems = async (businessId: number, filter: ItemListQuery = {}): Promise<ItemPage> =>
+  withBusiness(businessId, async () => {
   let query = db.orm.public.Item.where({ business_id: businessId });
 
   const id = filter.id;
@@ -275,13 +278,13 @@ export const getItems = async (businessId: number, filter: ItemListQuery = {}): 
     available_statuses: availableStatuses,
     available_conditions: availableConditions,
   };
-};
+});
 
 export const getItemQuantities = async (
   businessId: number,
   sortOnColumn: ItemQuantitySortField = 'sku',
   order: SortOrder = 'asc'
-): Promise<ItemQuantity[]> => {
+): Promise<ItemQuantity[]> => withBusiness(businessId, async () => {
   const rows = await db.orm.public.Item
     .where({ business_id: businessId })
     .groupBy('sku')
@@ -308,7 +311,7 @@ export const getItemQuantities = async (
         return compareInOrder(left.sku, right.sku, order, (a, b) => a.localeCompare(b));
     }
   });
-};
+});
 
 const updateItemWith = async (
   client: ItemClient,
@@ -361,13 +364,13 @@ const updateItemWith = async (
 };
 
 export const updateItem = async (businessId: number, id: Item['id'], data: Partial<Item>): Promise<Item> =>
-  updateItemWith(db, businessId, id, data);
+  withBusiness(businessId, () => updateItemWith(db, businessId, id, data));
 
 export const updateItems = async (
   businessId: number,
   entries: ReadonlyArray<BatchUpdateItemEntry>
 ): Promise<Item[]> =>
-  db.transaction(async (tx) => {
+  withBusiness(businessId, () => db.transaction(async (tx) => {
     const results: Item[] = [];
     for (const entry of entries) {
       const { id, ...data } = entry;
@@ -378,9 +381,10 @@ export const updateItems = async (
       }
     }
     return results;
-  });
+  }));
 
-export const createItem = async (businessId: number, data: CreateItemRequest): Promise<Item> => {
+export const createItem = async (businessId: number, data: CreateItemRequest): Promise<Item> =>
+  withBusiness(businessId, async () => {
   const acquisition = await db.orm.public.Acquisition.where({ id: data.acquisition_id, business_id: businessId }).first();
   if (!acquisition) throw new Error('Item does not exist');
   const newitem = await db.orm.public.Item.create({
@@ -391,7 +395,7 @@ export const createItem = async (businessId: number, data: CreateItemRequest): P
 
   if (newitem === null) throw new Error('Failed to create item');
   return toItem(newitem);
-};
+});
 
 export const expandItemLines = (
   lines: ReadonlyArray<AllocatedLine<AcquisitionItemLine>>,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { bindTenant } from '@/auth/tenant.js';
 import { backfillListingFromItem, endListing } from '@/listing/listing.service.js';
 
 import { db, uniqueStamp, withRollback } from '../helpers/db.js';
@@ -36,7 +37,7 @@ describe('listing API', () => {
         expect(acquisitionRes.status).toBe(201);
         const acquisition = acquisitionRes.json satisfies { id: number };
 
-        const crossItem = await tx.orm.public.Item.create({
+        const crossItem = await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Cross list probe',
@@ -46,7 +47,7 @@ describe('listing API', () => {
           list_price: '15.00',
           listing_url: 'https://www.ebay.com/itm/99',
           status: 'listed'
-        });
+        }));
         // No HTTP backfill route — seed listing row via service, assert through GET /items.
         const backfilled = await backfillListingFromItem(db, getSuiteBusinessId(), crossItem.id);
         const backfilledItem = (
@@ -80,7 +81,7 @@ describe('listing API', () => {
         expect(crossPage.items[0]?.listing_url).toBe('');
         expect(crossPage.items[0]?.listings).toHaveLength(2);
 
-        const readyItem = await tx.orm.public.Item.create({
+        const readyItem = await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Take down probe',
@@ -89,7 +90,7 @@ describe('listing API', () => {
           allocated_cost: '1.00',
           list_price: '12.00',
           status: 'ready_to_list'
-        });
+        }));
         const onlyListing = await apiRequest(baseUrl, 'POST', `/items/${readyItem.id}/listings`, {
           platform: 'depop',
           price: 12,

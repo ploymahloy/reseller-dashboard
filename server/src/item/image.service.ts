@@ -1,3 +1,4 @@
+import { withBusiness } from '@/auth/tenant.js';
 import { db, type Tx } from '@/prisma/db.js';
 import { HttpsUrl } from '@/shared/url.js';
 
@@ -40,27 +41,27 @@ export const listItemImages = async (
   client: ImageClient,
   businessId: number,
   itemId: number
-): Promise<ItemImageGallery> => {
+): Promise<ItemImageGallery> => withBusiness(businessId, async () => {
   await requireItem(client, businessId, itemId);
   const rows = await client.orm.public.ItemImage
     .where({ item_id: itemId, business_id: businessId })
     .orderBy((image) => image.position.asc())
     .all();
   return toGallery(rows);
-};
+});
 
 export const listItemImageUrls = async (
   client: ImageClient,
   businessId: number,
   itemId: number
-): Promise<string[]> => {
+): Promise<string[]> => withBusiness(businessId, async () => {
   await requireItem(client, businessId, itemId);
   const rows = await client.orm.public.ItemImage
     .where({ item_id: itemId, business_id: businessId })
     .orderBy((image) => image.position.asc())
     .all();
   return rows.map((row) => (row.storage_key ? signMediaUrl(businessId, row.storage_key) : row.url));
-};
+});
 
 /** First image URL per item (lowest position). Missing items are omitted from the map. */
 export const thumbnailsForItems = async (
@@ -98,7 +99,7 @@ export const replaceItemImages = async (
   businessId: number,
   itemId: number,
   urls: readonly string[]
-): Promise<string[]> => {
+): Promise<string[]> => withBusiness(businessId, async () => {
   for (const url of urls) {
     if (!HttpsUrl.safeParse(url).success) {
       throw new Error('Image URL must be an https URL.');
@@ -124,7 +125,7 @@ export const replaceItemImages = async (
 
   await deleteStoredKeys(previousKeys);
   return gallery.urls;
-};
+});
 
 export class ItemImageLimitError extends Error {
   constructor() {
@@ -151,8 +152,7 @@ export const reorderItemImages = async (
   businessId: number,
   itemId: number,
   ids: readonly number[]
-): Promise<ItemImageGallery> => {
-  return db.transaction(async (tx) => {
+): Promise<ItemImageGallery> => withBusiness(businessId, async () => db.transaction(async (tx) => {
     await requireItem(tx, businessId, itemId);
 
     const rows = await tx.orm.public.ItemImage.where({ item_id: itemId, business_id: businessId }).all();
@@ -166,14 +166,13 @@ export const reorderItemImages = async (
       await tx.orm.public.ItemImage.where({ id, business_id: businessId }).update({ position });
     }
     return listItemImages(tx, businessId, itemId);
-  });
-};
+  }));
 
 export const deleteItemImage = async (
   businessId: number,
   itemId: number,
   imageId: number
-): Promise<ItemImageGallery> => {
+): Promise<ItemImageGallery> => withBusiness(businessId, async () => {
   let storageKey: string | null = null;
 
   const gallery = await db.transaction(async (tx) => {
@@ -198,13 +197,13 @@ export const deleteItemImage = async (
 
   if (storageKey) await deleteStoredKeys([storageKey]);
   return gallery;
-};
+});
 
 export const appendUploadedImage = async (
   businessId: number,
   itemId: number,
   bytes: Buffer
-): Promise<ItemImageGallery> => {
+): Promise<ItemImageGallery> => withBusiness(businessId, async () => {
   const stored = await writeStoredImage(bytes);
 
   try {
@@ -228,4 +227,4 @@ export const appendUploadedImage = async (
     await deleteStoredImage(stored.storageKey);
     throw error;
   }
-};
+});

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { hashPassword } from '@/auth/password.js';
 import { SESSION_MAX_AGE_MS, createSessionToken, hashSessionToken } from '@/auth/session.js';
+import { bindTenant } from '@/auth/tenant.js';
 
 import { uniqueStamp, withRollback } from '../helpers/db.js';
 import { getSuiteBusinessId, getSuiteCookie } from '../helpers/SuiteAuth.js';
@@ -61,7 +62,7 @@ describe('item images API', () => {
         });
         expect(acquisitionRes.status).toBe(201);
         const acquisition = acquisitionRes.json satisfies { id: number };
-        const item = await tx.orm.public.Item.create({
+        const item = await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Camera',
@@ -69,7 +70,7 @@ describe('item images API', () => {
           condition: 'used_good',
           allocated_cost: '8.00',
           status: 'ready_to_list'
-        });
+        }));
 
         const first = await uploadPhoto(baseUrl, item.id, PNG_1X1, 'cover.png', 'image/png');
         expect(first.status).toBe(201);
@@ -97,7 +98,9 @@ describe('item images API', () => {
         expect(stored[0]?.storage_key).toMatch(/^[A-Za-z0-9_-]+\.png$/);
         expect(stored[1]?.position).toBe(1);
 
-        const otherBusiness = await tx.orm.public.Business.create({ name: `Other ${stamp}` });
+        await tx.execute(tx.raw.sql`SELECT app_insert_business(${`Other ${stamp}`})`.affectedCount().build());
+        const otherBusiness = await tx.orm.public.Business.first();
+        if (!otherBusiness) throw new Error('Failed to create business.');
         const otherUser = await tx.orm.public.User.create({
           business_id: otherBusiness.id,
           email: `other-${stamp}@example.invalid`,
@@ -161,7 +164,7 @@ describe('item images API', () => {
           notes: `gallery-${stamp}`
         });
         const acquisition = acquisitionRes.json satisfies { id: number };
-        const item = await tx.orm.public.Item.create({
+        const item = await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Lens',
@@ -169,8 +172,8 @@ describe('item images API', () => {
           condition: 'used_good',
           allocated_cost: '8.00',
           status: 'ready_to_list'
-        });
-        const other = await tx.orm.public.Item.create({
+        }));
+        const other = await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Body',
@@ -178,7 +181,7 @@ describe('item images API', () => {
           condition: 'used_good',
           allocated_cost: '8.00',
           status: 'ready_to_list'
-        });
+        }));
 
         const first = await uploadPhoto(baseUrl, item.id, PNG_1X1, 'a.png', 'image/png');
         const second = await uploadPhoto(baseUrl, item.id, PNG_1X1, 'b.png', 'image/png');

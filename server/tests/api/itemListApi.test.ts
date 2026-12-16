@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { bindTenant } from '@/auth/tenant.js';
+
 import { sameUtcDay, uniqueStamp, withRollback } from '../helpers/db.js';
 import { getSuiteBusinessId } from '../helpers/SuiteAuth.js';
 import { toQuery } from '../helpers/ApiQuery.js';
@@ -61,7 +63,7 @@ describe('item list API', () => {
         expect(acquisitionRes.status).toBe(201);
         const acquisition = acquisitionRes.json satisfies { id: number };
 
-        await tx.orm.public.Item.create({
+        await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Widget',
@@ -69,8 +71,8 @@ describe('item list API', () => {
           condition: 'used_good',
           allocated_cost: '12.50',
           status: 'purchased'
-        });
-        await tx.orm.public.Item.create({
+        }));
+        await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Gadget',
@@ -78,7 +80,7 @@ describe('item list API', () => {
           condition: 'new',
           allocated_cost: '0.00',
           status: 'listed'
-        });
+        }));
 const listed = (await getItems(baseUrl)).items;
       const listedA = listed.find((item) => item.sku === skuA);
       const listedB = listed.find((item) => item.sku === skuB);
@@ -254,7 +256,7 @@ const listed = (await getItems(baseUrl)).items;
         expect(acquisitionRes.status).toBe(201);
         const acquisition = acquisitionRes.json satisfies { id: number };
 
-        const bare = await tx.orm.public.Item.create({
+        const bare = await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Bare',
@@ -262,8 +264,8 @@ const listed = (await getItems(baseUrl)).items;
           condition: 'new',
           allocated_cost: '5.00',
           status: 'listed'
-        });
-        const imaged = await tx.orm.public.Item.create({
+        }));
+        const imaged = await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name: 'Imaged',
@@ -271,19 +273,19 @@ const listed = (await getItems(baseUrl)).items;
           condition: 'new',
           allocated_cost: '5.00',
           status: 'listed'
-        });
-        await tx.orm.public.ItemImage.create({
+        }));
+        await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.ItemImage.create({
           business_id: getSuiteBusinessId(),
           item_id: imaged.id,
           url: firstUrl,
           position: 0
-        });
-        await tx.orm.public.ItemImage.create({
+        }));
+        await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.ItemImage.create({
           business_id: getSuiteBusinessId(),
           item_id: imaged.id,
           url: secondUrl,
           position: 1
-        });
+        }));
 
         const page = await getItems(baseUrl, { acquisition_id: acquisition.id });
         const bareItem = page.items.find((item) => item.id === bare.id);
@@ -316,7 +318,7 @@ const listed = (await getItems(baseUrl)).items;
         expect(acquisitionRes.status).toBe(201);
         const acquisition = acquisitionRes.json satisfies { id: number };
 
-        const createListed = (name: string, sku: string) => tx.orm.public.Item.create({
+        const createListed = (name: string, sku: string) => bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
           name,
@@ -325,45 +327,45 @@ const listed = (await getItems(baseUrl)).items;
           allocated_cost: '4.00',
           list_price: '10.00',
           status: 'listed'
-        });
+        }));
 
         const early = await createListed('Cross listed first', skuEarly);
         const mid = await createListed('Listed second', skuMid);
         const late = await createListed('Listed third', skuLate);
         const bare = await createListed('No listing date', skuBare);
 
-        const earlyEbay = await tx.orm.public.Listing.create({
+        const earlyEbay = await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Listing.create({
           business_id: getSuiteBusinessId(),
           item_id: early.id,
           platform: 'ebay',
           status: 'active',
           price: '10.00',
           url: `https://www.ebay.com/itm/${stamp}-early`
-        });
-        const earlyPosh = await tx.orm.public.Listing.create({
+        }));
+        const earlyPosh = await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Listing.create({
           business_id: getSuiteBusinessId(),
           item_id: early.id,
           platform: 'poshmark',
           status: 'active',
           price: '11.00',
           url: `https://poshmark.com/listing/${stamp}-early`
-        });
-        const midListing = await tx.orm.public.Listing.create({
+        }));
+        const midListing = await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Listing.create({
           business_id: getSuiteBusinessId(),
           item_id: mid.id,
           platform: 'ebay',
           status: 'active',
           price: '10.00',
           url: `https://www.ebay.com/itm/${stamp}-mid`
-        });
-        const lateListing = await tx.orm.public.Listing.create({
+        }));
+        const lateListing = await bindTenant(tx, getSuiteBusinessId()).then(() => tx.orm.public.Listing.create({
           business_id: getSuiteBusinessId(),
           item_id: late.id,
           platform: 'ebay',
           status: 'active',
           price: '10.00',
           url: `https://www.ebay.com/itm/${stamp}-late`
-        });
+        }));
 
         expect((await tx.orm.public.Listing.where({ id: earlyEbay.id }).update({
           created_at: new Date('2026-01-01T12:00:00.000Z')

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { bindTenant } from '@/auth/tenant.js';
+
 import { db, uniqueStamp, withRollback } from '../helpers/db.js';
 import { getSuiteBusinessId } from '../helpers/SuiteAuth.js';
 
@@ -13,6 +15,7 @@ describe('joined transactions', () => {
       expect(nested).toBe(outer);
 
       const businessId = getSuiteBusinessId();
+      await bindTenant(outer, businessId);
       await outer.orm.public.Supplier.create({ business_id: businessId, name });
       const found = await db.transaction(async (tx) =>
         tx.orm.public.Supplier.where({ business_id: businessId, name }).first()

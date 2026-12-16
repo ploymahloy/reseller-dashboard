@@ -1,3 +1,4 @@
+import { withBusiness } from '@/auth/tenant.js';
 import { db } from '@/prisma/db.js';
 
 import type { ListingPlatform } from '../listing/listing.schema.js';
@@ -60,13 +61,14 @@ export const toMarketplaceView = (connection: StoredConnection | null, platform:
   settings: connection?.settings ?? {}
 });
 
-export const listConnections = async (businessId: number): Promise<StoredConnection[]> => {
-  const rows = await db.orm.public.MarketplaceConnection.where({ business_id: businessId }).all();
-  return rows.flatMap((row) => {
-    const stored = toStored(row);
-    return stored ? [stored] : [];
+export const listConnections = async (businessId: number): Promise<StoredConnection[]> =>
+  withBusiness(businessId, async () => {
+    const rows = await db.orm.public.MarketplaceConnection.where({ business_id: businessId }).all();
+    return rows.flatMap((row) => {
+      const stored = toStored(row);
+      return stored ? [stored] : [];
+    });
   });
-};
 
 export const listAllConnections = async (): Promise<StoredConnection[]> => {
   const rows = await db.orm.public.MarketplaceConnection.all();
@@ -79,10 +81,11 @@ export const listAllConnections = async (): Promise<StoredConnection[]> => {
 export const getConnection = async (
   businessId: number,
   platform: ApiConnectionPlatform
-): Promise<StoredConnection | null> => {
-  const row = await db.orm.public.MarketplaceConnection.where({ business_id: businessId, platform }).first();
-  return row ? toStored(row) : null;
-};
+): Promise<StoredConnection | null> =>
+  withBusiness(businessId, async () => {
+    const row = await db.orm.public.MarketplaceConnection.where({ business_id: businessId, platform }).first();
+    return row ? toStored(row) : null;
+  });
 
 export const saveConnection = async (input: {
   business_id: number;
@@ -92,7 +95,7 @@ export const saveConnection = async (input: {
   expires_at?: Date | null;
   external_account_id?: string;
   settings?: ConnectionSettings;
-}): Promise<StoredConnection> => {
+}): Promise<StoredConnection> => withBusiness(input.business_id, async () => {
   const settings = JSON.stringify(input.settings ?? {});
   const existing = await db.orm.public.MarketplaceConnection
     .where({ business_id: input.business_id, platform: input.platform })
@@ -118,13 +121,13 @@ export const saveConnection = async (input: {
   const stored = toStored(row);
   if (!stored) throw new Error('Failed to save marketplace connection');
   return stored;
-};
+});
 
 export const updateConnectionSettings = async (
   businessId: number,
   platform: ApiConnectionPlatform,
   settings: ConnectionSettings
-): Promise<StoredConnection> => {
+): Promise<StoredConnection> => withBusiness(businessId, async () => {
   const current = await getConnection(businessId, platform);
   if (!current) throw new MarketplaceNotConnectedError(platform);
   const merged = { ...current.settings, ...settings };
@@ -135,11 +138,11 @@ export const updateConnectionSettings = async (
   const stored = toStored(row);
   if (!stored) throw new MarketplaceNotConnectedError(platform);
   return stored;
-};
+});
 
 export const disconnectMarketplace = async (
   businessId: number,
   platform: ApiConnectionPlatform
-): Promise<void> => {
+): Promise<void> => withBusiness(businessId, async () => {
   await db.orm.public.MarketplaceConnection.where({ business_id: businessId, platform }).deleteAll();
-};
+});

@@ -1,3 +1,4 @@
+import { withBusiness } from '@/auth/tenant.js';
 import { db, type Tx } from '@/prisma/db.js';
 import { asMoney } from '@/shared/utils.js';
 import { isListingUrl } from '@/shared/url.js';
@@ -83,18 +84,18 @@ export const refreshListingMirror = async (
   client: ListingClient,
   businessId: number,
   itemId: number
-): Promise<void> => {
+): Promise<void> => withBusiness(businessId, async () => {
   const listings = await client.orm.public.Listing.where({ item_id: itemId, business_id: businessId }).all();
   await client.orm.public.Item.where({ id: itemId, business_id: businessId }).update({
     listing_url: mirroredListingUrl(listings)
   });
-};
+});
 
 export const backfillListingFromItem = async (
   client: ListingClient,
   businessId: number,
   itemId: number
-): Promise<Listing | null> => {
+): Promise<Listing | null> => withBusiness(businessId, async () => {
   const item = await client.orm.public.Item.where({ id: itemId, business_id: businessId }).first();
   if (!item || item.listing_url === '') return null;
   const existing = await client.orm.public.Listing.where({ item_id: itemId, business_id: businessId }).all();
@@ -110,7 +111,7 @@ export const backfillListingFromItem = async (
   });
   await refreshListingMirror(client, businessId, itemId);
   return toListing(row);
-};
+});
 
 export const syncListingFromUrl = async (
   client: ListingClient,
@@ -118,7 +119,7 @@ export const syncListingFromUrl = async (
   itemId: number,
   url: string,
   price: number | null
-): Promise<void> => {
+): Promise<void> => withBusiness(businessId, async () => {
   const trimmed = url.trim();
   const existing = await client.orm.public.Listing.where({ item_id: itemId, business_id: businessId }).all();
   if (existing.length > 1) {
@@ -156,20 +157,21 @@ export const syncListingFromUrl = async (
     });
   }
   await refreshListingMirror(client, businessId, itemId);
-};
+});
 
 const assertActiveUrl = (status: ListingStatus, url: string) => {
   if (status === 'active' && !isListingUrl(url)) throw new ActiveListingRequiresUrlError();
 };
 
-export const getListing = async (businessId: number, id: Listing['id']): Promise<Listing> => {
-  const row = await db.orm.public.Listing.where({ id, business_id: businessId }).first();
-  if (!row) throw new ListingNotFoundError();
-  return toListing(row);
-};
+export const getListing = async (businessId: number, id: Listing['id']): Promise<Listing> =>
+  withBusiness(businessId, async () => {
+    const row = await db.orm.public.Listing.where({ id, business_id: businessId }).first();
+    if (!row) throw new ListingNotFoundError();
+    return toListing(row);
+  });
 
 export const createListing = async (businessId: number, input: CreateListingRequest): Promise<Listing> =>
-  db.transaction(async (tx) => {
+  withBusiness(businessId, () => db.transaction(async (tx) => {
     const item = await tx.orm.public.Item.where({ id: input.item_id, business_id: businessId }).first();
     if (!item) throw new Error('Item does not exist');
 
@@ -194,14 +196,14 @@ export const createListing = async (businessId: number, input: CreateListingRequ
     });
     await reconcileItemListingStatus(tx, businessId, input.item_id);
     return toListing(row);
-  });
+  }));
 
 export const updateListing = async (
   businessId: number,
   id: Listing['id'],
   patch: UpdateListingRequest
 ): Promise<Listing> =>
-  db.transaction(async (tx) => {
+  withBusiness(businessId, () => db.transaction(async (tx) => {
     const current = await tx.orm.public.Listing.where({ id, business_id: businessId }).first();
     if (!current) throw new ListingNotFoundError();
 
@@ -230,7 +232,7 @@ export const updateListing = async (
     if (!updated) throw new ListingNotFoundError();
     await reconcileItemListingStatus(tx, businessId, current.item_id);
     return toListing(updated);
-  });
+  }));
 
 const listingStatusForItem = (
   itemStatus: string,
@@ -247,7 +249,7 @@ export const reconcileItemListingStatus = async (
   client: ListingClient,
   businessId: number,
   itemId: number
-): Promise<void> => {
+): Promise<void> => withBusiness(businessId, async () => {
   const item = await client.orm.public.Item.where({ id: itemId, business_id: businessId }).first();
   if (!item) throw new Error('Item does not exist');
   const listings = await client.orm.public.Listing.where({ item_id: itemId, business_id: businessId }).all();
@@ -257,10 +259,10 @@ export const reconcileItemListingStatus = async (
     await client.orm.public.Item.where({ id: itemId, business_id: businessId }).update({ status: next });
   }
   await refreshListingMirror(client, businessId, itemId);
-};
+});
 
 export const endListing = async (businessId: number, id: Listing['id']): Promise<Listing> =>
-  db.transaction(async (tx) => {
+  withBusiness(businessId, () => db.transaction(async (tx) => {
     const current = await tx.orm.public.Listing.where({ id, business_id: businessId }).first();
     if (!current) throw new ListingNotFoundError();
     const updated = await tx.orm.public.Listing.where({ id, business_id: businessId }).update({
@@ -270,10 +272,10 @@ export const endListing = async (businessId: number, id: Listing['id']): Promise
     if (!updated) throw new ListingNotFoundError();
     await reconcileItemListingStatus(tx, businessId, current.item_id);
     return toListing(updated);
-  });
+  }));
 
 export const confirmListingEnded = async (businessId: number, id: Listing['id']): Promise<Listing> =>
-  db.transaction(async (tx) => {
+  withBusiness(businessId, () => db.transaction(async (tx) => {
     const current = await tx.orm.public.Listing.where({ id, business_id: businessId }).first();
     if (!current) throw new ListingNotFoundError();
     if (current.status !== 'end_pending' && current.status !== 'active') {
@@ -286,10 +288,10 @@ export const confirmListingEnded = async (businessId: number, id: Listing['id'])
     if (!updated) throw new ListingNotFoundError();
     await reconcileItemListingStatus(tx, businessId, current.item_id);
     return toListing(updated);
-  });
+  }));
 
 export const markListingSold = async (businessId: number, id: Listing['id']): Promise<Listing> =>
-  db.transaction(async (tx) => {
+  withBusiness(businessId, () => db.transaction(async (tx) => {
     const current = await tx.orm.public.Listing.where({ id, business_id: businessId }).first();
     if (!current) throw new ListingNotFoundError();
 
@@ -309,4 +311,4 @@ export const markListingSold = async (businessId: number, id: Listing['id']): Pr
 
     await reconcileItemListingStatus(tx, businessId, current.item_id);
     return toListing(updated);
-  });
+  }));

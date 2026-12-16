@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { bindTenant } from '@/auth/tenant.js';
+
 import { uniqueStamp, withRollback } from '../helpers/db.js';
 import { getSuiteBusinessId } from '../helpers/SuiteAuth.js';
 import { toQuery } from '../helpers/ApiQuery.js';
@@ -28,6 +30,7 @@ describe('item quantities API', () => {
         expect(acquisitionRes.status).toBe(201);
         const acquisition = acquisitionRes.json satisfies { id: number };
 
+        await bindTenant(tx, getSuiteBusinessId());
         await tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
@@ -37,6 +40,7 @@ describe('item quantities API', () => {
           allocated_cost: '12.50',
           status: 'purchased'
         });
+        await bindTenant(tx, getSuiteBusinessId());
         await tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,
@@ -46,6 +50,7 @@ describe('item quantities API', () => {
           allocated_cost: '0.00',
           status: 'listed'
         });
+        await bindTenant(tx, getSuiteBusinessId());
         await tx.orm.public.Item.create({
           business_id: getSuiteBusinessId(),
           acquisition_id: acquisition.id,

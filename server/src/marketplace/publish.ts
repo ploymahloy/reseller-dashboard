@@ -1,5 +1,6 @@
 import { db } from '@/prisma/db.js';
 import { listItemImageUrls } from '@/item/image.service.js';
+import { withBusiness } from '@/auth/tenant.js';
 
 import { isApiPlatform, type Listing, type ListingPlatform } from '../listing/listing.schema.js';
 import {
@@ -85,15 +86,19 @@ export const publishListing = async (
   http: MarketplaceHttp = fetchHttp,
   origins: MarketplaceOrigins = {}
 ): Promise<Listing> => {
-  const listing = await loadListing(businessId, id);
+  const listing = await withBusiness(businessId, () => loadListing(businessId, id));
   if (!isApiPlatform(listing.platform)) throw new Error('This platform is tracked by hand.');
+  const platform = listing.platform;
   if (listing.url !== '' && listing.external_id === null && listing.status === 'active') {
     throw new PublishBlockedError();
   }
 
   try {
-    const adapter = await adapterFor(businessId, listing.platform, http, origins);
-    const published = await adapter.publish(await contextFor(businessId, listing));
+    const prepared = await withBusiness(businessId, async () => ({
+      adapter: await adapterFor(businessId, platform, http, origins),
+      context: await contextFor(businessId, listing)
+    }));
+    const published = await prepared.adapter.publish(prepared.context);
     return await updateListing(businessId, id, {
       status: 'active',
       url: published.url,
@@ -117,11 +122,15 @@ export const reviseListing = async (
   http: MarketplaceHttp = fetchHttp,
   origins: MarketplaceOrigins = {}
 ): Promise<void> => {
-  const listing = await loadListing(businessId, id);
+  const listing = await withBusiness(businessId, () => loadListing(businessId, id));
   if (!isApiPlatform(listing.platform) || !listing.external_id || listing.status !== 'active') return;
+  const platform = listing.platform;
   try {
-    const adapter = await adapterFor(businessId, listing.platform, http, origins);
-    await adapter.revise(await contextFor(businessId, listing));
+    const prepared = await withBusiness(businessId, async () => ({
+      adapter: await adapterFor(businessId, platform, http, origins),
+      context: await contextFor(businessId, listing)
+    }));
+    await prepared.adapter.revise(prepared.context);
     await updateListing(businessId, id, { last_error: null });
   } catch (error) {
     await updateListing(businessId, id, { last_error: failureMessage(error) });
@@ -135,11 +144,15 @@ export const endOnMarketplace = async (
   http: MarketplaceHttp = fetchHttp,
   origins: MarketplaceOrigins = {}
 ): Promise<Listing> => {
-  const listing = await loadListing(businessId, id);
+  const listing = await withBusiness(businessId, () => loadListing(businessId, id));
   if (!isApiPlatform(listing.platform) || !listing.external_id) return endListing(businessId, id);
+  const platform = listing.platform;
   try {
-    const adapter = await adapterFor(businessId, listing.platform, http, origins);
-    await adapter.end(await contextFor(businessId, listing));
+    const prepared = await withBusiness(businessId, async () => ({
+      adapter: await adapterFor(businessId, platform, http, origins),
+      context: await contextFor(businessId, listing)
+    }));
+    await prepared.adapter.end(prepared.context);
     return await endListing(businessId, id);
   } catch (error) {
     await rememberFailure(businessId, id, error, 'end_pending');
@@ -153,13 +166,19 @@ export const endApiSiblings = async (
   http: MarketplaceHttp = fetchHttp,
   origins: MarketplaceOrigins = {}
 ): Promise<void> => {
-  const rows = await db.orm.public.Listing.where({ item_id: itemId, business_id: businessId }).all();
+  const rows = await withBusiness(businessId, async () =>
+    db.orm.public.Listing.where({ item_id: itemId, business_id: businessId }).all()
+  );
   for (const row of rows) {
     const listing = toListing(row);
     if (listing.status !== 'end_pending' || !isApiPlatform(listing.platform) || !listing.external_id) continue;
+    const platform = listing.platform;
     try {
-      const adapter = await adapterFor(businessId, listing.platform, http, origins);
-      await adapter.end(await contextFor(businessId, listing));
+      const prepared = await withBusiness(businessId, async () => ({
+        adapter: await adapterFor(businessId, platform, http, origins),
+        context: await contextFor(businessId, listing)
+      }));
+      await prepared.adapter.end(prepared.context);
       await confirmListingEnded(businessId, listing.id);
     } catch (error) {
       await updateListing(businessId, listing.id, { last_error: failureMessage(error) });
@@ -175,7 +194,7 @@ export const completeSale = async (
 ): Promise<Listing> => {
   const sold = await markListingSold(businessId, id);
   await endApiSiblings(businessId, sold.item_id, http, origins);
-  return loadListing(businessId, id);
+  return withBusiness(businessId, () => loadListing(businessId, id));
 };
 
 export const retryListing = async (
@@ -184,7 +203,7 @@ export const retryListing = async (
   http: MarketplaceHttp = fetchHttp,
   origins: MarketplaceOrigins = {}
 ): Promise<Listing> => {
-  const listing = await loadListing(businessId, id);
+  const listing = await withBusiness(businessId, () => loadListing(businessId, id));
   if (listing.status === 'end_pending') return endOnMarketplace(businessId, id, http, origins);
   return publishListing(businessId, id, http, origins);
 };
@@ -193,7 +212,7 @@ export const findListingByExternalId = async (
   businessId: number,
   platform: ListingPlatform,
   externalId: string
-) => {
+) => withBusiness(businessId, async () => {
   const row = await db.orm.public.Listing.where({ business_id: businessId, platform, external_id: externalId }).first();
   return row ? toListing(row) : null;
-};
+});

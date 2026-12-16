@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createAcquisition } from '@/acquisition/acquisition.service.js';
+import { bindTenant } from '@/auth/tenant.js';
 import { writeStoredImage } from '@/item/image.store.js';
 import { signMediaUrl } from '@/item/media-signature.js';
 import { createSupplier } from '@/supplier/supplier.service.js';
@@ -59,7 +60,7 @@ describe('media API', () => {
           freight_cost: 0,
           notes: `media-${stamp}`
         });
-        const item = await tx.orm.public.Item.create({
+        const item = await bindTenant(tx, businessId).then(() => tx.orm.public.Item.create({
           business_id: businessId,
           acquisition_id: acquisition.id,
           name: 'Photo',
@@ -67,7 +68,8 @@ describe('media API', () => {
           condition: 'used_good',
           allocated_cost: '1.00',
           status: 'ready_to_list'
-        });
+        }));
+        await bindTenant(tx, businessId);
         await tx.orm.public.ItemImage.create({
           business_id: businessId,
           item_id: item.id,
