@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { adoptExistingBusiness } from '@/auth/adopt-business.js';
+
 import { db, uniqueStamp, withRollback } from '../helpers/db.js';
 import { apiRequest, cookieHeader, createTestApp, withTestServer } from '../helpers/http.js';
 
@@ -52,7 +54,7 @@ describe('auth API', () => {
     });
   });
 
-  it('claims the single unowned business, then creates a new business after a user exists', async () => {
+  it('creates a new business when an unowned business already exists', async () => {
     const stamp = uniqueStamp();
     const app = createTestApp();
 
@@ -60,39 +62,51 @@ describe('auth API', () => {
       await withRollback(async (tx) => {
         await tx.orm.public.Session.deleteAll();
         await tx.orm.public.User.deleteAll();
+        const existing = await tx.orm.public.Business.create({ name: `Existing inventory ${stamp}` });
 
-        const businesses = await tx.orm.public.Business.all();
-        let claimedId = businesses[0]?.id;
-        if (businesses.length === 0) {
-          const createdBusiness = await tx.orm.public.Business.create({ name: `Unowned ${stamp}` });
-          claimedId = createdBusiness.id;
-        } else if (businesses.length > 1) {
-          const suppliers = await tx.orm.public.Supplier.all();
-          const owned = new Set(suppliers.map((row) => row.business_id));
-          const claimTarget = businesses.find((business) => owned.has(business.id)) ?? businesses[0];
-          for (const business of businesses) {
-            if (business.id === claimTarget?.id) continue;
-            if (owned.has(business.id)) continue;
-            await tx.orm.public.Business.where({ id: business.id }).delete();
-          }
-          claimedId = claimTarget?.id;
-        }
+        const created = await apiRequest(baseUrl, 'POST', '/users', registerBody(stamp));
+        expect(created.status).toBe(201);
+        const body = created.json satisfies UserBody;
+        expect(body.business_id).not.toBe(existing.id);
+        expect(body.business_name).toBe(`Shop ${stamp}`);
 
-        const claimed = await apiRequest(baseUrl, 'POST', '/users', registerBody(stamp, {
-          business_name: `Claimed ${stamp}`
-        }));
-        expect(claimed.status).toBe(201);
-        expect((claimed.json satisfies UserBody).business_id).toBe(claimedId);
-        expect((claimed.json satisfies UserBody).business_name).toBe(`Claimed ${stamp}`);
-
-        const next = await apiRequest(baseUrl, 'POST', '/users', registerBody(stamp, {
-          email: `second-${stamp}@example.com`,
-          business_name: `Second ${stamp}`
-        }));
-        expect(next.status).toBe(201);
-        expect((next.json satisfies UserBody).business_id).not.toBe(claimedId);
-        expect((next.json satisfies UserBody).business_name).toBe(`Second ${stamp}`);
+        const stillThere = await tx.orm.public.Business.where({ id: existing.id }).first();
+        expect(stillThere?.name).toBe(`Existing inventory ${stamp}`);
       });
+    });
+  });
+
+  it('adopts the single unowned business only through adoptExistingBusiness', async () => {
+    const stamp = uniqueStamp();
+    await withRollback(async (tx) => {
+      await tx.orm.public.Session.deleteAll();
+      await tx.orm.public.User.deleteAll();
+      await tx.orm.public.ItemImage.deleteAll();
+      await tx.orm.public.Listing.deleteAll();
+      await tx.orm.public.Item.deleteAll();
+      await tx.orm.public.Acquisition.deleteAll();
+      await tx.orm.public.Supplier.deleteAll();
+      await tx.orm.public.MarketplaceConnection.deleteAll();
+      const businesses = await tx.orm.public.Business.all();
+      for (const business of businesses) {
+        if (business.id === businesses[0]?.id) continue;
+        await tx.orm.public.Business.where({ id: business.id }).delete();
+      }
+      const only = businesses[0] ?? await tx.orm.public.Business.create({ name: `Unowned ${stamp}` });
+
+      const adopted = await adoptExistingBusiness({
+        email: `owner-${stamp}@example.com`,
+        password: 'correct-horse',
+        businessName: `Claimed ${stamp}`
+      });
+      expect(adopted.business_id).toBe(only.id);
+      expect(adopted.business_name).toBe(`Claimed ${stamp}`);
+
+      await expect(adoptExistingBusiness({
+        email: `second-${stamp}@example.com`,
+        password: 'correct-horse',
+        businessName: `Second ${stamp}`
+      })).rejects.toThrow(/zero users and exactly one business/);
     });
   });
 

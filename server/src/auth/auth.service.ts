@@ -26,13 +26,7 @@ export const registerUser = async (body: RegisterRequest): Promise<RegisteredUse
       const existing = await tx.orm.public.User.where({ email: body.email }).first();
       if (existing) throw namedError('DuplicateEmailError', duplicateEmailMessage);
 
-      const users = await tx.orm.public.User.select('id').all();
-      const businesses = await tx.orm.public.Business.all();
-      const claimable = users.length === 0 && businesses.length === 1 ? businesses[0] : undefined;
-
-      const business = claimable
-        ? await tx.orm.public.Business.where({ id: claimable.id }).update({ name: body.business_name })
-        : await tx.orm.public.Business.create({ name: body.business_name });
+      const business = await tx.orm.public.Business.create({ name: body.business_name });
       if (!business) throw new Error('Failed to create business.');
 
       const user = await tx.orm.public.User.create({
