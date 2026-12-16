@@ -61,11 +61,10 @@ Because every item stays linked to the purchase it came from, cost and profit ro
 - [ ] Hosted production and staging environments
 - [ ] CI pipeline running type checks, lint, and tests on every change
 
-**After launch**
-
 - [ ] Profit reporting by item, acquisition, and supplier
 - [ ] Marketplace integrations to sync listings and sales
 - [ ] Cross-listing feature that manages single-product listings across multiple platforms
+  - [ ] Webhook to replace sales poller
 
 ## Engineering
 
