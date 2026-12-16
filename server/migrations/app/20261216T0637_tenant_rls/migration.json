@@ -2,8 +2,9 @@
   "from": "2b900630759c137894ae108c0947dc47d91c9e9926a3e6453f56b76179505342",
   "to": "ad73af3c6bcfed7b44ff5986b66d5668cea20093e2bf4779ee48978358653711",
   "providedInvariants": [
+    "security.app-claimable-business-grant",
     "security.tenant-definer-grants"
   ],
   "createdAt": "2026-12-16T06:37:50.039Z",
-  "migrationHash": "d55d350e45af50c148b23a957eae6efcd78450a3157c971861ccd79862b5117b"
+  "migrationHash": "d6b4e35ec96b0b9897b3a7014291f9979acdb1c41f9d028fc971dabe45289bd6"
 }
