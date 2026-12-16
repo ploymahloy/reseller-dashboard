@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
 import { requestBusinessId } from '@/auth/require-session.js';
+import { clientOrigin } from '@/shared/client-origin.js';
 import {
   API_CONNECTION_PLATFORMS,
   disconnectMarketplace,
@@ -22,8 +23,6 @@ import {
   exchangeEtsyCode,
   takeState
 } from './oauth.js';
-
-const clientOrigin = () => process.env['CLIENT_ORIGIN'] ?? 'http://localhost:5173';
 
 const isPlatform = (value: string): value is ApiConnectionPlatform =>
   API_CONNECTION_PLATFORMS.some((entry) => entry === value);

@@ -9,11 +9,23 @@ import { supplierRouter } from './supplier/supplier.router.js';
 import { userRouter } from './auth/auth.router.js';
 import { sessionRouter } from './auth/session.router.js';
 import { requireSession } from './auth/require-session.js';
+import { clientOrigin } from './shared/client-origin.js';
 
 export const createApp = (options?: { beforeRoutes?: (app: Express) => void }) => {
   const app = express();
-  // TODO: Add proper CORS configuration
-  app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        const allowed = clientOrigin();
+        if (!origin || origin === allowed) {
+          callback(null, allowed);
+        } else {
+          callback(null, false);
+        }
+      },
+      credentials: true
+    })
+  );
   app.use(express.json());
   options?.beforeRoutes?.(app);
   app.use((req, res, next) => {

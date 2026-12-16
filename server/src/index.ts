@@ -1,3 +1,5 @@
+import 'dotenv/config';
+
 import { createApp } from './app.js';
 import { startSalesPoller } from './marketplace/sales.poller.js';
 

@@ -57,7 +57,7 @@ Because every item stays linked to the purchase it came from, cost and profit ro
 
 - [x] User accounts and authentication
 - [x] Per-business data isolation (multi-tenancy)
-- [ ] Production server build and environment-based CORS configuration
+- [x] Production server build and environment-based CORS configuration
 - [ ] Hosted production and staging environments
 - [ ] CI pipeline running type checks, lint, and tests on every change
 
@@ -79,6 +79,8 @@ The app role is `app_tenant`; tenant tables use row-level security on `app.busin
 | Database | PostgreSQL, Prisma ORM (contract-based schema and versioned migrations) |
 | Design system | Storybook 10 with accessibility checks, Vitest browser tests with Playwright |
 | Tooling | npm workspaces, oxlint, tsx |
+
+`npm run build -w server` emits JavaScript to `server/dist` (TypeScript compile plus `@/` path rewrite). `npm start` runs that build. Set `CLIENT_ORIGIN` to the browser origin that may call the API with credentials (CORS) and that marketplace OAuth should redirect back to; it defaults to `http://localhost:5173`.
 
 ### Architecture
 
