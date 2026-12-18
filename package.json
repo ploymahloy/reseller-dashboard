@@ -18,7 +18,8 @@
     "start": "npm run start -w server",
     "contract:emit": "npm run contract:emit -w server",
     "db:init": "npm run db:init -w server",
-    "db:update": "npm run db:update -w server"
+    "db:update": "npm run db:update -w server",
+    "db:seed": "npm run db:seed -w server"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
