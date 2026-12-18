@@ -17,9 +17,9 @@ import {
   TextField,
   useToast,
 } from "@/components";
-import { type Item, type ItemPage, isListingUrl } from "@server/item/item.schema";
-import { type Listing, isApiPlatform, ListingPlatform, ListingPlatformLabel } from "@server/listing/listing.schema";
-import { formatCost } from "@server/shared/utils";
+import { type Item, type ItemPage, isListingUrl } from "shared/item.schema";
+import { type Listing, isApiPlatform, ListingPlatform, ListingPlatformLabel } from "shared/listing.schema";
+import { formatCost } from "shared/utils";
 
 import { ListingPhotoGallery } from "./ListingPhotoGallery";
 import {

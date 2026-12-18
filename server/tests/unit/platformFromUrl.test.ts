@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { platformFromUrl } from '@/listing/listing.schema.js';
+import { platformFromUrl } from 'shared/listing.schema';
 
 describe('platformFromUrl', () => {
   it('maps hosts to platforms', () => {

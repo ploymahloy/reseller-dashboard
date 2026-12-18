@@ -12,7 +12,7 @@ import {
   updateConnectionSettings,
   type ApiConnectionPlatform
 } from './connection.service.js';
-import { ConnectionSettingsSchema } from './marketplace.schema.js';
+import { ConnectionSettingsSchema } from 'shared/marketplace.schema';
 import {
   acceptWhatnotToken,
   ebayAuthorizeUrl,

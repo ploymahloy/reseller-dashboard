@@ -1,4 +1,4 @@
-import { type ItemStatus } from '../item/item.schema.js';
+import { type ItemStatus } from 'shared/item.schema';
 
 export const REALIZED_STATUSES = ['sold', 'shipped', 'completed'] as const;
 export const REMAINING_STATUSES = [

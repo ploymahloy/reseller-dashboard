@@ -3,7 +3,7 @@ import {
   ItemStatusLabel,
   type ItemCondition,
   type ItemStatus,
-} from '@server/item/item.schema'
+} from 'shared/item.schema'
 
 import { Badge, type BadgeVariant } from './Badge'
 

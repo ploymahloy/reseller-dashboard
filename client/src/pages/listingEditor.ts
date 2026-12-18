@@ -1,5 +1,5 @@
-import { type Item, isListingUrl } from "@server/item/item.schema";
-import { type Listing, isApiPlatform, type ListingPlatform } from "@server/listing/listing.schema";
+import { type Item, isListingUrl } from "shared/item.schema";
+import { type Listing, isApiPlatform, type ListingPlatform } from "shared/listing.schema";
 
 const MONEY = /^\d+(\.\d{0,2})?$/;
 

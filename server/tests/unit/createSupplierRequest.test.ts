@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CreateSupplierRequest } from '@/supplier/supplier.schema.js';
+import { CreateSupplierRequest } from 'shared/supplier.schema';
 
 describe('CreateSupplierRequest', () => {
   it('accepts a trimmed non-blank name', () => {

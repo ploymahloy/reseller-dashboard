@@ -2,7 +2,7 @@ import { db } from '@/prisma/db.js';
 import { listItemImageUrls } from '@/item/image.service.js';
 import { withBusiness } from '@/auth/tenant.js';
 
-import { isApiPlatform, type Listing, type ListingPlatform } from '../listing/listing.schema.js';
+import { isApiPlatform, type Listing, type ListingPlatform } from 'shared/listing.schema';
 import {
   ListingNotFoundError,
   confirmListingEnded,

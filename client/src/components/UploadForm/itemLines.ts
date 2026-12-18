@@ -1,5 +1,5 @@
-import type { CreateAcquisitionRequest } from '@server/acquisition/acquisition.schema';
-import { ItemCondition, type Item } from '@server/item/item.schema';
+import type { CreateAcquisitionRequest } from 'shared/acquisition.schema';
+import { ItemCondition, type Item } from 'shared/item.schema';
 
 import { readLineCost } from './money';
 

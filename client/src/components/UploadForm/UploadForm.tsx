@@ -4,10 +4,10 @@ import { Checkbox, Field, FieldError, FieldLabel, Select, Textarea, Button, Text
 import { controlClass } from "@/components/styles";
 import { cx } from "@/utils";
 import { request } from "@/api/request";
-import type { Acquisition } from "@server/acquisition/acquisition.schema";
-import type { CreateSupplierRequest, Supplier } from "@server/supplier/supplier.schema";
-import { ItemCondition, ItemConditionLabel, MAX_ITEMS_PER_ACQUISITION } from "@server/item/item.schema";
-import { formatCost } from "@server/shared/utils";
+import type { Acquisition } from "shared/acquisition.schema";
+import type { CreateSupplierRequest, Supplier } from "shared/supplier.schema";
+import { ItemCondition, ItemConditionLabel, MAX_ITEMS_PER_ACQUISITION } from "shared/item.schema";
+import { formatCost } from "shared/utils";
 import {
     landedCost as computeLandedCost,
     lineCostHint,

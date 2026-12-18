@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { request } from "@/api/request";
 import { Button, TextField } from "@/components";
-import type { ConnectionSettings, MarketplaceView } from "@server/marketplace/marketplace.schema";
+import type { ConnectionSettings, MarketplaceView } from "shared/marketplace.schema";
 
 type MarketplacePage = { connections: MarketplaceView[] };
 

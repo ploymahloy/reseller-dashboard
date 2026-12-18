@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ListingDimensionsSchema } from '../listing/listing.schema.js';
+import { ListingDimensionsSchema } from './listing.schema.js';
 
 export const EbaySettingsSchema = z.object({
   fulfillment_policy_id: z.string().trim().min(1),

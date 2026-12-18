@@ -1,6 +1,6 @@
 import { withBusiness } from '@/auth/tenant.js';
 import { db, type Tx } from '@/prisma/db.js';
-import { HttpsUrl } from '@/shared/url.js';
+import { HttpsUrl } from 'shared/url';
 
 import {
   MAX_IMAGES_PER_ITEM,

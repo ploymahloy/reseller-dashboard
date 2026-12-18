@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { CreateAcquisitionRequest } from '@/acquisition/acquisition.schema.js';
-import { LINE_TOTALS_EXCEED_LANDED_COST, LINE_TOTALS_LEAVE_A_SHORTFALL } from '@/item/allocate.js';
+import { CreateAcquisitionRequest } from 'shared/acquisition.schema';
+import { LINE_TOTALS_EXCEED_LANDED_COST, LINE_TOTALS_LEAVE_A_SHORTFALL } from 'shared/allocate';
 
 describe('acquisition line totals', () => {
   it('rejects line totals that miss or exceed landed cost', () => {

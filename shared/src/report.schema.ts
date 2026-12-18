@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { ItemStatus } from '../item/item.schema.js';
-import { SafeCoercedDateSchema } from '../shared/schema.js';
+import { ItemStatus } from './item.schema.js';
+import { SafeCoercedDateSchema } from './schema.js';
 
 export const ProfitReportQuerySchema = z.object({
   sold_from: SafeCoercedDateSchema.optional(),

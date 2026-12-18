@@ -16,7 +16,14 @@ import {
 } from '@/item/image.service.js';
 import { requestBusinessId } from '@/auth/require-session.js';
 import { db } from '@/prisma/db.js';
-import { HttpsUrl } from '@/shared/url.js';
+import {
+  ItemListQuerySchema,
+  ItemQuantityQuerySchema,
+  UpdateItemRequestSchema,
+  BatchUpdateItemsRequestSchema,
+  CreateItemRequest
+} from 'shared/item.schema';
+import { HttpsUrl } from 'shared/url';
 import {
   getItems,
   getItemQuantities,
@@ -25,13 +32,6 @@ import {
   createItem,
   BatchItemUpdateError
 } from './item.service.js';
-import {
-  ItemListQuerySchema,
-  ItemQuantityQuerySchema,
-  UpdateItemRequestSchema,
-  BatchUpdateItemsRequestSchema,
-  CreateItemRequest
-} from './item.schema.js';
 
 const itemRuleMessages = new Set([
   'A listed item requires a list price.',

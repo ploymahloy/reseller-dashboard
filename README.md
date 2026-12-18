@@ -81,12 +81,13 @@ The app role is `app_tenant`; tenant tables use row-level security on `app.busin
 | Design system | Storybook 10 with accessibility checks, Vitest browser tests with Playwright |
 | Tooling | npm workspaces, oxlint, tsx |
 
-`npm run build -w server` emits JavaScript to `server/dist` (TypeScript compile plus `@/` path rewrite). `npm start` runs that build. Set `CLIENT_ORIGIN` to the browser origin that may call the API with credentials (CORS) and that marketplace OAuth should redirect back to; it defaults to `http://localhost:5173`.
+`npm run build -w shared` emits JavaScript to `shared/dist`. `npm run build -w server` emits JavaScript to `server/dist` (TypeScript compile plus `@/` path rewrite). `npm start` runs that build. Set `CLIENT_ORIGIN` to the browser origin that may call the API with credentials (CORS) and that marketplace OAuth should redirect back to; it defaults to `http://localhost:5173`.
 
 ### Architecture
 
 ```
 reseller-dashboard/
+├── shared/                 Zod schemas, inferred types, and utilities used by client and server
 ├── client/                 React single-page app
 │   └── src/
 │       ├── api/            Typed request layer returning a Result type
@@ -98,20 +99,19 @@ reseller-dashboard/
     ├── migrations/         Versioned database migrations and schema snapshots
     ├── tests/              Integration tests against a real database
     └── src/
-        ├── acquisition/    One folder per domain: router, schema, service
+        ├── acquisition/    One folder per domain: router and service
         ├── item/
         ├── supplier/
         ├── prisma/         Database schema (contract.prisma) and client
-        └── shared/
+        └── shared/         Server-only helpers such as CORS origin
 ```
 
-The server is organized by domain, and each domain is split into three layers:
+The server is organized by domain, and each domain is split into layers:
 
 - `*.router.ts` handles HTTP: parsing input, calling the service, and translating errors into status codes.
-- `*.schema.ts` defines Zod schemas and the TypeScript types inferred from them.
 - `*.service.ts` holds the business logic and database queries.
 
-The client imports the server's Zod-derived types and enums directly, so the frontend and the API share one definition of every request and response.
+Zod schemas and the TypeScript types inferred from them live in the `shared` workspace. The client and the server both import that package, so the frontend and the API share one definition of every request and response.
 
 ### Data model
 

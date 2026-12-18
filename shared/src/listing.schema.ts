@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ListingUrl } from '../shared/url.js';
+import { ListingUrl } from './url.js';
 
 export const ListingPlatform = z.enum([
   'ebay',

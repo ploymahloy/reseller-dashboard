@@ -1,9 +1,9 @@
 import { SqlQueryError } from '@prisma/orm-family-sql/errors';
 import { Router, type Request, type Response } from 'express';
 
-import { AllocationError } from '@/item/allocate.js';
+import { AcquisitionListQuerySchema, CreateAcquisitionRequest } from 'shared/acquisition.schema';
+import { AllocationError } from 'shared/allocate';
 import { isSupplierNotFoundError } from '@/supplier/supplier.service.js';
-import { AcquisitionListQuerySchema, CreateAcquisitionRequest } from './acquisition.schema.js';
 import { requestBusinessId } from '@/auth/require-session.js';
 import { createAcquisition, getAcquisitions, isAcquisitionNotFoundError } from './acquisition.service.js';
 

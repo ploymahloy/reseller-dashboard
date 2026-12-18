@@ -1,17 +1,17 @@
 import { withBusiness } from '@/auth/tenant.js';
-import { allocateAcquisitionCosts } from '@/item/allocate.js';
-import { createItems, expandItemLines } from '@/item/item.service.js';
-import { db, type Tx } from '@/prisma/db.js';
-
-import { getSupplierName } from '@/supplier/supplier.service.js';
-import type { SortOrder } from '@/shared/schema.js';
+import { allocateAcquisitionCosts } from 'shared/allocate';
 import {
   Acquisition,
   type AcquisitionListQuery,
   type AcquisitionPage,
   type CreateAcquisitionRequest
-} from './acquisition.schema.js';
-import { asMoney, escapeLike } from '@/shared/utils.js';
+} from 'shared/acquisition.schema';
+import { createItems, expandItemLines } from '@/item/item.service.js';
+import { db, type Tx } from '@/prisma/db.js';
+
+import { getSupplierName } from '@/supplier/supplier.service.js';
+import type { SortOrder } from 'shared/schema';
+import { asMoney, escapeLike } from 'shared/utils';
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;

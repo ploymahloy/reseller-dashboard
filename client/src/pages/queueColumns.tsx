@@ -1,6 +1,6 @@
 import { ItemConditionBadge, type Column } from "@/components";
-import { type Item, ItemCondition, ItemConditionLabel } from "@server/item/item.schema";
-import { formatCost } from "@server/shared/utils";
+import { type Item, ItemCondition, ItemConditionLabel } from "shared/item.schema";
+import { formatCost } from "shared/utils";
 
 const conditionOptions = ItemCondition.options.map((value) => ({
   value,

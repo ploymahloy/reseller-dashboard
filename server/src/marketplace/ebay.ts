@@ -1,6 +1,6 @@
-import type { ItemCondition } from '../item/item.schema.js';
-import type { ListingAspect, ListingDimensions } from '../listing/listing.schema.js';
-import type { ConnectionSettings } from './marketplace.schema.js';
+import type { ItemCondition } from 'shared/item.schema';
+import type { ListingAspect, ListingDimensions } from 'shared/listing.schema';
+import type { ConnectionSettings } from 'shared/marketplace.schema';
 import { fetchHttp, readJson, type MarketplaceHttp } from './http.js';
 
 export type ListingContext = {

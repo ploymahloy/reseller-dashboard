@@ -1,5 +1,5 @@
-import { allocateAcquisitionCosts, AllocationError } from '@server/item/allocate';
-import { formatCost } from '@server/shared/utils';
+import { allocateAcquisitionCosts, AllocationError } from 'shared/allocate';
+import { formatCost } from 'shared/utils';
 
 import { lineQuantity, type ItemLineDraft } from './itemLines';
 import { readLineCost } from './money';

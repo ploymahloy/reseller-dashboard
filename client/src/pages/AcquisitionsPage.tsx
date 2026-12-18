@@ -1,7 +1,7 @@
 import { Fragment, type JSX, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { request } from "@/api/request";
-import { type Acquisition, type AcquisitionPage } from "@server/acquisition/acquisition.schema";
+import { type Acquisition, type AcquisitionPage } from "shared/acquisition.schema";
 import {
   type BatchUpdateItemEntry,
   type BatchUpdateItemsResponse,
@@ -12,7 +12,7 @@ import {
   ItemStatus,
   ItemStatusLabel,
   isListingUrl,
-} from "@server/item/item.schema";
+} from "shared/item.schema";
 import {
   Button,
   ChevronDownIcon,
@@ -37,7 +37,7 @@ import {
 import { controlClass } from "@/components/styles";
 import { useDebouncedValue } from "@/hooks";
 import { cx } from "@/utils/cx";
-import { formatCost, formatDate } from "@server/shared/utils";
+import { formatCost, formatDate } from "shared/utils";
 
 const columns: Array<Column<Acquisition>> = [
   { id: "id", header: "ID", width: "80px", filter: { type: "text" }, stack: "badge", cell: (acquisition) => acquisition.id },

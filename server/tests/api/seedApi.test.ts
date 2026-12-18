@@ -4,8 +4,8 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { ItemCondition, ItemStatus } from '@/item/item.schema.js';
-import { ListingPlatform, ListingStatus } from '@/listing/listing.schema.js';
+import { ItemCondition, ItemStatus } from 'shared/item.schema';
+import { ListingPlatform, ListingStatus } from 'shared/listing.schema';
 import { seedDemoInventory, seedIfEmpty } from '@/seed/seed-inventory.js';
 
 import { withRollback } from '../helpers/db.js';

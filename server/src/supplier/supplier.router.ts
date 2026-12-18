@@ -1,7 +1,7 @@
 import { SqlQueryError } from '@prisma/orm-family-sql/errors';
 import { Router, type Request, type Response } from 'express';
 
-import { CreateSupplierRequest } from './supplier.schema.js';
+import { CreateSupplierRequest } from 'shared/supplier.schema';
 import { requestBusinessId } from '@/auth/require-session.js';
 import { createSupplier, listSupplierNames } from './supplier.service.js';
 

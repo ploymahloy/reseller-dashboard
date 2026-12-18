@@ -3,18 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "workspaces": [
+    "shared",
     "server",
     "client"
   ],
   "scripts": {
-    "dev": "concurrently -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
+    "dev": "concurrently -n shared,server,client -c yellow,blue,green \"npm run dev -w shared\" \"npm run dev -w server\" \"npm run dev -w client\"",
     "dev:server": "npm run dev -w server",
     "dev:client": "npm run dev -w client",
     "storybook": "npm run storybook -w client",
-    "test": "npm run test -w server && npm run test -w client",
+    "test": "npm run build -w shared && npm run test -w server && npm run test -w client",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "test:e2e:ui": "playwright test -c e2e/playwright.config.ts --ui",
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build -w shared && npm run build -w server && npm run build -w client",
     "start": "npm run start -w server",
     "contract:emit": "npm run contract:emit -w server",
     "db:init": "npm run db:init -w server",

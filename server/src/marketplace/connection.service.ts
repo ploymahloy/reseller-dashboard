@@ -1,12 +1,12 @@
 import { withBusiness } from '@/auth/tenant.js';
 import { db } from '@/prisma/db.js';
 
-import type { ListingPlatform } from '../listing/listing.schema.js';
+import type { ListingPlatform } from 'shared/listing.schema';
 import {
   type ConnectionSettings,
   type MarketplaceView,
   parseConnectionSettings
-} from './marketplace.schema.js';
+} from 'shared/marketplace.schema';
 
 export const API_CONNECTION_PLATFORMS = ['ebay', 'etsy', 'whatnot'] as const;
 export type ApiConnectionPlatform = (typeof API_CONNECTION_PLATFORMS)[number];

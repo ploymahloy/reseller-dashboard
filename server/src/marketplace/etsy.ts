@@ -1,5 +1,5 @@
-import type { ItemCondition } from '../item/item.schema.js';
-import type { ConnectionSettings } from './marketplace.schema.js';
+import type { ItemCondition } from 'shared/item.schema';
+import type { ConnectionSettings } from 'shared/marketplace.schema';
 import { fetchHttp, readJson, type MarketplaceHttp } from './http.js';
 import type { ListingContext, MarketplaceAdapter, PublishedListing } from './ebay.js';
 

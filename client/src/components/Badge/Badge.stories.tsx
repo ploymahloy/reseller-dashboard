@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ThemePanels } from '@/tokens/ThemePanels'
 import { Badge, type BadgeVariant } from './Badge'
 import { ItemConditionBadge, ItemStatusBadge } from './itemBadges'
-import { ItemCondition, ItemStatus } from '@server/item/item.schema'
+import { ItemCondition, ItemStatus } from 'shared/item.schema'
 
 const badgeVariants = [
   'neutral',

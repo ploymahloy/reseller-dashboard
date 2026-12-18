@@ -2,17 +2,8 @@ import { or } from '@prisma/orm-postgres/orm-client';
 
 import { withBusiness } from '@/auth/tenant.js';
 
-import { type AllocatedLine } from '@/item/allocate.js';
+import { type AllocatedLine } from 'shared/allocate';
 import { thumbnailsForItems } from '@/item/image.service.js';
-import { mirroredListingUrl } from '@/listing/listing.schema.js';
-import {
-  listingsForItems,
-  syncListingFromUrl,
-  toListing
-} from '@/listing/listing.service.js';
-import { db, Tx } from '@/prisma/db.js';
-import { isListingUrl } from '@/shared/url.js';
-
 import {
   type Item,
   ItemQuantitySchema,
@@ -24,9 +15,17 @@ import {
   type AcquisitionItemLine,
   type BatchUpdateItemEntry,
   CreateItemRequest
-} from './item.schema.js';
-import { type SortOrder } from '@/shared/schema.js';
-import { asMoney, escapeLike } from '@/shared/utils.js';
+} from 'shared/item.schema';
+import { mirroredListingUrl } from 'shared/listing.schema';
+import {
+  listingsForItems,
+  syncListingFromUrl,
+  toListing
+} from '@/listing/listing.service.js';
+import { db, Tx } from '@/prisma/db.js';
+import { type SortOrder } from 'shared/schema';
+import { isListingUrl } from 'shared/url';
+import { asMoney, escapeLike } from 'shared/utils';
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;

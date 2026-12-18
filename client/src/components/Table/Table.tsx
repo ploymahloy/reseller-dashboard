@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 
-import { SortOrder } from '@server/shared/schema'
+import { SortOrder } from 'shared/schema'
 import { cx } from '@/utils/cx'
 import { Button } from '@/components/Button'
 import { Dialog, DialogBody, DialogClose, DialogDescription, DialogTitle } from '@/components/Dialog'

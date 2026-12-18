@@ -1,4 +1,4 @@
-import type { ConnectionSettings } from './marketplace.schema.js';
+import type { ConnectionSettings } from 'shared/marketplace.schema';
 import { fetchHttp, readJson, type MarketplaceHttp } from './http.js';
 import type { ListingContext, MarketplaceAdapter } from './ebay.js';
 

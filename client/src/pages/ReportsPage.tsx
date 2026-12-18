@@ -15,9 +15,9 @@ import {
   type Column,
   type TableSort,
 } from "@/components";
-import { type ItemStatus } from "@server/item/item.schema";
-import { type ProfitReport } from "@server/report/report.schema";
-import { formatCost, formatNumericDate } from "@server/shared/utils";
+import { type ItemStatus } from "shared/item.schema";
+import { type ProfitReport } from "shared/report.schema";
+import { formatCost, formatNumericDate } from "shared/utils";
 
 type ReportTab = "items" | "acquisitions" | "suppliers";
 

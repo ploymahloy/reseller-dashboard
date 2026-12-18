@@ -1,9 +1,9 @@
 import { ItemConditionBadge, type Column } from "@/components";
 import { focusRing } from "@/components/styles";
 import { cx } from "@/utils/cx";
-import { type Item, ItemCondition, ItemConditionLabel } from "@server/item/item.schema";
-import { ListingPlatformLabel } from "@server/listing/listing.schema";
-import { formatCost } from "@server/shared/utils";
+import { type Item, ItemCondition, ItemConditionLabel } from "shared/item.schema";
+import { ListingPlatformLabel } from "shared/listing.schema";
+import { formatCost } from "shared/utils";
 
 export type ListingStatus = "ready_to_list" | "listed";
 

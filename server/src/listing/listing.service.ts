@@ -1,8 +1,5 @@
 import { withBusiness } from '@/auth/tenant.js';
 import { db, type Tx } from '@/prisma/db.js';
-import { asMoney } from '@/shared/utils.js';
-import { isListingUrl } from '@/shared/url.js';
-
 import {
   type CreateListingRequest,
   type Listing,
@@ -12,7 +9,9 @@ import {
   type UpdateListingRequest,
   mirroredListingUrl,
   platformFromUrl
-} from './listing.schema.js';
+} from 'shared/listing.schema';
+import { isListingUrl } from 'shared/url';
+import { asMoney } from 'shared/utils';
 
 type ListingClient = typeof db | Tx;
 

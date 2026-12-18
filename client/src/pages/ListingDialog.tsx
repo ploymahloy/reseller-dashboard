@@ -2,9 +2,9 @@ import { useMemo, useState } from "react";
 
 import { request } from "@/api/request";
 import { Button, Dialog, DialogBody, DialogClose, DialogDescription, DialogFooter, DialogTitle, Select, TextField } from "@/components";
-import { type Item } from "@server/item/item.schema";
-import { type Listing, ListingPlatformLabel } from "@server/listing/listing.schema";
-import { formatCost } from "@server/shared/utils";
+import { type Item } from "shared/item.schema";
+import { type Listing, ListingPlatformLabel } from "shared/listing.schema";
+import { formatCost } from "shared/utils";
 
 export type ListingAction =
   | { mode: "sold"; item: Item }

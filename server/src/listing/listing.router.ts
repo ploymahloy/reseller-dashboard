@@ -11,7 +11,7 @@ import {
   getListing,
   updateListing
 } from './listing.service.js';
-import { CreateListingRequestSchema, MarkListingSoldRequestSchema, UpdateListingRequestSchema } from './listing.schema.js';
+import { CreateListingRequestSchema, MarkListingSoldRequestSchema, UpdateListingRequestSchema } from 'shared/listing.schema';
 
 const listingId = (value: string | string[] | undefined): number | null => {
   const raw = Array.isArray(value) ? value[0] : value;

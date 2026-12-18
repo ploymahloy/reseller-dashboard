@@ -1,5 +1,5 @@
-import type { ItemCondition, ItemStatus } from '@/item/item.schema.js';
-import type { ListingDetails, ListingPlatform, ListingStatus } from '@/listing/listing.schema.js';
+import type { ItemCondition, ItemStatus } from 'shared/item.schema';
+import type { ListingDetails, ListingPlatform, ListingStatus } from 'shared/listing.schema';
 
 export type SeedListing = {
   platform: ListingPlatform;

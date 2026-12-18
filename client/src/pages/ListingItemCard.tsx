@@ -3,9 +3,9 @@ import { type KeyboardEvent, type MouseEvent, useId, useRef, useState } from "re
 import { Button, Card, CardContent, CardImage, ItemConditionBadge } from "@/components";
 import { focusRing } from "@/components/styles";
 import { cx } from "@/utils/cx";
-import { type Item, isListingUrl } from "@server/item/item.schema";
-import { type Listing, ListingPlatformLabel } from "@server/listing/listing.schema";
-import { formatCost, formatDate } from "@server/shared/utils";
+import { type Item, isListingUrl } from "shared/item.schema";
+import { type Listing, ListingPlatformLabel } from "shared/listing.schema";
+import { formatCost, formatDate } from "shared/utils";
 
 type ListingItemCardProps = {
   item: Item;

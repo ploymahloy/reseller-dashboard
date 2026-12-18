@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { type Item } from "@server/item/item.schema";
-import { type Listing } from "@server/listing/listing.schema";
+import { type Item } from "shared/item.schema";
+import { type Listing } from "shared/listing.schema";
 
 import {
   aspectPairs,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ItemListQuerySchema, UpdateItemRequestSchema } from '@/item/item.schema.js';
+import { ItemListQuerySchema, UpdateItemRequestSchema } from 'shared/item.schema';
 
 describe('item schemas', () => {
   it('accepts allocated_cost and created_at sort params', () => {

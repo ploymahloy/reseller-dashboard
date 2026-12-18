@@ -21,8 +21,8 @@ import {
 } from "@/components";
 import { focusRing } from "@/components/styles";
 import { cx } from "@/utils/cx";
-import { SortOrder } from "@server/shared/schema";
-import { type Item } from "@server/item/item.schema";
+import { SortOrder } from "shared/schema";
+import { type Item } from "shared/item.schema";
 
 const chipClass =
   "inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-caption";

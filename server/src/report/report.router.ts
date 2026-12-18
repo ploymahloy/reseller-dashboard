@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from 'express';
 
 import { requestBusinessId } from '@/auth/require-session.js';
 
-import { ProfitReportQuerySchema } from './report.schema.js';
+import { ProfitReportQuerySchema } from 'shared/report.schema';
 import { getProfitReport } from './report.service.js';
 
 export const reportRouter = Router();

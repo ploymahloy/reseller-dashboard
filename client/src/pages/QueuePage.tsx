@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { request } from "@/api/request";
 import { Badge, Icon, Pagination, SpinnerIcon, Table, type TableFilter, type TableSort } from "@/components";
 import { useDebouncedValue } from "@/hooks";
-import { type Item, type ItemPage, ItemCondition } from "@server/item/item.schema";
+import { type Item, type ItemPage, ItemCondition } from "shared/item.schema";
 import { listingEditorHref } from "@/pages/listingEditor";
 import { emptyQueueCopy, queueColumns, queueColumnsWithFilters } from "@/pages/queueColumns";
 

@@ -1,6 +1,6 @@
 import { withBusiness } from '@/auth/tenant.js';
 import { db, type Tx } from '@/prisma/db.js';
-import type { CreateSupplierRequest, Supplier } from './supplier.schema.js';
+import type { CreateSupplierRequest, Supplier } from 'shared/supplier.schema';
 
 const supplierNotFoundMessage = 'Supplier does not exist.';
 

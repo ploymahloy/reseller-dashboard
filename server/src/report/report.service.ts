@@ -1,15 +1,15 @@
 import { withBusiness } from '@/auth/tenant.js';
 import { db } from '@/prisma/db.js';
-import { asMoney } from '@/shared/utils.js';
-
-import { isRealizedStatus, isRemainingStatus, itemProfit, money } from './profit.js';
+import { asMoney } from 'shared/utils';
 import {
   type ProfitAcquisition,
   type ProfitItem,
   type ProfitReport,
   type ProfitReportQuery,
   type ProfitSupplier
-} from './report.schema.js';
+} from 'shared/report.schema';
+
+import { isRealizedStatus, isRemainingStatus, itemProfit, money } from './profit.js';
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
