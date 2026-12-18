@@ -33,7 +33,7 @@ export const emptyQueueCopy = (filtered: boolean) =>
 
 export const queueColumnsWithFilters = (
   highestAllocatedCost: number,
-  availableConditions: Array<Partial<ItemCondition>>,
+  availableConditions: ItemCondition[],
 ): Array<Column<Item>> =>
   queueColumns.map((column) => {
     if (column.id === "allocated_cost" && column.filter?.type === "range") {

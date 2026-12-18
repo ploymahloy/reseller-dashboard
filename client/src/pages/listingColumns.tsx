@@ -70,7 +70,7 @@ export const emptyListingCopy = (status: ListingStatus, filtered: boolean) => {
 export const listingColumnsWithFilters = (
   highestAllocatedCost: number,
   highestListPrice: number,
-  availableConditions: Array<Partial<ItemCondition>>,
+  availableConditions: ItemCondition[],
 ): Array<Column<Item>> => [
   ...dataColumns.map((column) => {
     if (column.id === "allocated_cost" && column.filter?.type === "range") {

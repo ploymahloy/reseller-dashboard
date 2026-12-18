@@ -1,33 +1,73 @@
 import { type ItemStatus } from 'shared/item.schema';
+import {
+  isRealizedStatus,
+  isRemainingStatus,
+  REALIZED_STATUSES,
+  REMAINING_STATUSES,
+  type RealizedStatus,
+  type RemainingStatus
+} from 'shared/item.lifecycle';
 
-export const REALIZED_STATUSES = ['sold', 'shipped', 'completed'] as const;
-export const REMAINING_STATUSES = [
-  'purchased',
-  'inspecting',
-  'prep_required',
-  'ready_to_list',
-  'listed',
-  'unlisted',
-  'returned'
-] as const;
+export {
+  isRealizedStatus,
+  isRemainingStatus,
+  REALIZED_STATUSES,
+  REMAINING_STATUSES,
+  type RealizedStatus,
+  type RemainingStatus
+};
 
-export type RealizedStatus = (typeof REALIZED_STATUSES)[number];
-export type RemainingStatus = (typeof REMAINING_STATUSES)[number];
+export type ProfitLine =
+  | { kind: 'realized'; status: RealizedStatus; sold_price: number; allocated_cost: number }
+  | { kind: 'incomplete_sale'; status: RealizedStatus; sold_price: null; allocated_cost: number }
+  | { kind: 'scrapped'; status: 'scrapped'; allocated_cost: number }
+  | { kind: 'excluded'; status: RemainingStatus; allocated_cost: number };
 
-export const isRealizedStatus = (status: string): status is RealizedStatus =>
-  REALIZED_STATUSES.some((entry) => entry === status);
-
-export const isRemainingStatus = (status: string): status is RemainingStatus =>
-  REMAINING_STATUSES.some((entry) => entry === status);
-
-export const itemProfit = (item: {
+export type ProfitLineInput = {
   status: ItemStatus | string;
   sold_price: number | null;
   allocated_cost: number;
-}): number | null => {
-  if (item.status === 'scrapped') return -item.allocated_cost;
-  if (!isRealizedStatus(item.status) || item.sold_price === null) return null;
-  return Math.round((item.sold_price - item.allocated_cost) * 100) / 100;
+};
+
+export const classifyProfitLine = (item: ProfitLineInput): ProfitLine => {
+  if (item.status === 'scrapped') {
+    return { kind: 'scrapped', status: 'scrapped', allocated_cost: item.allocated_cost };
+  }
+  if (isRealizedStatus(item.status)) {
+    if (item.sold_price === null) {
+      return {
+        kind: 'incomplete_sale',
+        status: item.status,
+        sold_price: null,
+        allocated_cost: item.allocated_cost
+      };
+    }
+    return {
+      kind: 'realized',
+      status: item.status,
+      sold_price: item.sold_price,
+      allocated_cost: item.allocated_cost
+    };
+  }
+  if (isRemainingStatus(item.status)) {
+    return { kind: 'excluded', status: item.status, allocated_cost: item.allocated_cost };
+  }
+  throw new Error(`Unhandled profit status: ${item.status}`);
+};
+
+const isProfitLine = (item: ProfitLine | ProfitLineInput): item is ProfitLine => 'kind' in item;
+
+export const itemProfit = (item: ProfitLine | ProfitLineInput): number | null => {
+  const line = isProfitLine(item) ? item : classifyProfitLine(item);
+  switch (line.kind) {
+    case 'realized':
+      return Math.round((line.sold_price - line.allocated_cost) * 100) / 100;
+    case 'scrapped':
+      return -line.allocated_cost;
+    case 'incomplete_sale':
+    case 'excluded':
+      return null;
+  }
 };
 
 export const money = (value: number): number => Math.round(value * 100) / 100;

@@ -26,18 +26,18 @@ export const MarketplaceIntegrations = () => {
       const etsy = result.data.connections.find((connection) => connection.platform === "etsy");
       const ebayConnection = result.data.connections.find((connection) => connection.platform === "ebay");
       const whatnotConnection = result.data.connections.find((connection) => connection.platform === "whatnot");
-      setEtsyProfile(etsy?.settings.etsy?.shipping_profile_id ?? "");
+      setEtsyProfile(etsy?.connected ? etsy.settings.etsy?.shipping_profile_id ?? "" : "");
       setEbay({
-        fulfillment_policy_id: ebayConnection?.settings.ebay?.fulfillment_policy_id ?? "",
-        payment_policy_id: ebayConnection?.settings.ebay?.payment_policy_id ?? "",
-        return_policy_id: ebayConnection?.settings.ebay?.return_policy_id ?? "",
-        merchant_location_key: ebayConnection?.settings.ebay?.merchant_location_key ?? "",
+        fulfillment_policy_id: ebayConnection?.connected ? ebayConnection.settings.ebay?.fulfillment_policy_id ?? "" : "",
+        payment_policy_id: ebayConnection?.connected ? ebayConnection.settings.ebay?.payment_policy_id ?? "" : "",
+        return_policy_id: ebayConnection?.connected ? ebayConnection.settings.ebay?.return_policy_id ?? "" : "",
+        merchant_location_key: ebayConnection?.connected ? ebayConnection.settings.ebay?.merchant_location_key ?? "" : "",
       });
       setWhatnot({
-        weight: whatnotConnection?.settings.whatnot ? String(whatnotConnection.settings.whatnot.weight) : "",
-        length: whatnotConnection?.settings.whatnot ? String(whatnotConnection.settings.whatnot.length) : "",
-        width: whatnotConnection?.settings.whatnot ? String(whatnotConnection.settings.whatnot.width) : "",
-        height: whatnotConnection?.settings.whatnot ? String(whatnotConnection.settings.whatnot.height) : "",
+        weight: whatnotConnection?.connected && whatnotConnection.settings.whatnot ? String(whatnotConnection.settings.whatnot.weight) : "",
+        length: whatnotConnection?.connected && whatnotConnection.settings.whatnot ? String(whatnotConnection.settings.whatnot.length) : "",
+        width: whatnotConnection?.connected && whatnotConnection.settings.whatnot ? String(whatnotConnection.settings.whatnot.width) : "",
+        height: whatnotConnection?.connected && whatnotConnection.settings.whatnot ? String(whatnotConnection.settings.whatnot.height) : "",
       });
     });
   }, [revision]);

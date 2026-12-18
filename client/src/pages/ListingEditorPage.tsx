@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
+import { type LoadState } from "@/api/loadState";
 import { request } from "@/api/request";
 import {
   Button,
@@ -50,9 +51,9 @@ export const ListingEditorPage = () => {
   const { showToast } = useToast();
   const parsedId = parseListingEditorId(itemId);
   const from = searchParams.get("from");
-  const [item, setItem] = useState<Item | null>(null);
-  const [isLoading, setIsLoading] = useState(parsedId !== null);
-  const [error, setError] = useState<string | null>(parsedId === null ? "Item not found" : null);
+  const [loadState, setLoadState] = useState<LoadState<Item>>(
+    parsedId === null ? { status: "error", error: new Error("Item not found") } : { status: "loading" },
+  );
   const [price, setPrice] = useState("");
   const [rows, setRows] = useState<ListingDraft[]>([]);
   const [baselinePrice, setBaselinePrice] = useState("");
@@ -69,9 +70,7 @@ export const ListingEditorPage = () => {
   if (loadedId !== parsedId) {
     actionGeneration.current += 1;
     setLoadedId(parsedId);
-    setItem(null);
-    setIsLoading(parsedId !== null);
-    setError(parsedId === null ? "Item not found" : null);
+    setLoadState(parsedId === null ? { status: "error", error: new Error("Item not found") } : { status: "loading" });
     setPrice("");
     setRows([]);
     setBaselinePrice("");
@@ -84,13 +83,14 @@ export const ListingEditorPage = () => {
     setLeaveOpen(false);
   }
   const saving = pending !== null;
+  const item = loadState.status === "ready" ? loadState.data : null;
   const returnPath = listingEditorReturnPath(from, item?.status ?? null);
   const returnLabel = listingEditorReturnLabel(returnPath);
 
   const applyItem = (next: Item) => {
     const drafts = listingDrafts(next);
     const nextPrice = next.list_price === null ? "" : next.list_price.toFixed(2);
-    setItem(next);
+    setLoadState({ status: "ready", data: next });
     setPrice(nextPrice);
     setRows(drafts);
     setBaselinePrice(nextPrice);
@@ -101,38 +101,32 @@ export const ListingEditorPage = () => {
   };
 
   const applyListingSnapshot = (next: Item, requestRows: ListingDraft[]) => {
-    setItem(next);
+    setLoadState({ status: "ready", data: next });
     setRows((current) => mergeListingDraftsAfterPublish(current, next.listings, baselineRows, requestRows));
   };
 
   useEffect(() => {
     const generation = actionGeneration.current;
     if (parsedId === null) {
-      setItem(null);
-      setError("Item not found");
-      setIsLoading(false);
+      setLoadState({ status: "error", error: new Error("Item not found") });
       return () => {
         actionGeneration.current += 1;
       };
     }
     setLeaveOpen(false);
-    setItem(null);
-    setIsLoading(true);
-    const abort = request<ItemPage>(`/items?id=${parsedId}`, { setLoading: setIsLoading }).then((result) => {
+    setLoadState({ status: "loading" });
+    const abort = request<ItemPage>(`/items?id=${parsedId}`).then((result) => {
       if (actionGeneration.current !== generation) return;
       if (!result.ok) {
-        setItem(null);
-        setError(result.error.message);
+        setLoadState({ status: "error", error: result.error });
         return;
       }
       const next = result.data.items[0] ?? null;
       if (!next) {
-        setItem(null);
-        setError("Item not found");
+        setLoadState({ status: "error", error: new Error("Item not found") });
         return;
       }
       applyItem(next);
-      setError(null);
     });
     return () => {
       abort();
@@ -205,7 +199,7 @@ export const ListingEditorPage = () => {
         const next = await fetchItem(generation);
         if (next === undefined) return;
         if (next) {
-          setItem(next);
+          setLoadState({ status: "ready", data: next });
           setRows((current) => mergeListingIdentity(current, next.listings));
         } else {
           setRows((current) => mergeListingIdentity(current, written));
@@ -245,7 +239,7 @@ export const ListingEditorPage = () => {
         const next = await fetchItem(generation);
         if (next === undefined) return;
         if (next) {
-          setItem(next);
+          setLoadState({ status: "ready", data: next });
           setRows((current) => mergeListingIdentity(current, next.listings));
         }
         setPending(null);
@@ -308,7 +302,7 @@ export const ListingEditorPage = () => {
     showToast({ variant: "success", title: "Listing retried", body: `${ListingPlatformLabel[listing.platform]} was submitted again.` });
   };
 
-  if (isLoading) {
+  if (loadState.status === "loading") {
     return (
       <div className="flex min-h-40 items-center justify-center">
         <Icon size="xl">
@@ -319,10 +313,10 @@ export const ListingEditorPage = () => {
     );
   }
 
-  if (!item) {
+  if (loadState.status === "error" || !item) {
     return (
       <div className="grid gap-3 rounded-lg bg-surface p-4">
-        <p>{error ?? "Item not found"}</p>
+        <p>{loadState.status === "error" ? loadState.error.message : "Item not found"}</p>
         <div>
           <Button variant="outline" onClick={() => navigate(returnPath)}>{returnLabel}</Button>
         </div>

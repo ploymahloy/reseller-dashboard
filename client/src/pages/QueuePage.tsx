@@ -1,23 +1,19 @@
 import { type JSX, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { type LoadState } from "@/api/loadState";
 import { request } from "@/api/request";
 import { Badge, Icon, Pagination, SpinnerIcon, Table, type TableFilter, type TableSort } from "@/components";
 import { useDebouncedValue } from "@/hooks";
-import { type Item, type ItemPage, ItemCondition } from "shared/item.schema";
+import { type ItemPage } from "shared/item.schema";
 import { listingEditorHref } from "@/pages/listingEditor";
 import { emptyQueueCopy, queueColumns, queueColumnsWithFilters } from "@/pages/queueColumns";
 
 export const QueuePage = () => {
   const navigate = useNavigate();
-  const [data, setData] = useState<Item[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [totalItems, setTotalItems] = useState(0);
-  const [highestAllocatedCost, setHighestAllocatedCost] = useState(0);
-  const [availableConditions, setAvailableConditions] = useState<Partial<ItemCondition>[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
+  const [loadState, setLoadState] = useState<LoadState<ItemPage>>({ status: "loading" });
   const [sort, setSort] = useState<TableSort | undefined>(undefined);
   const [filters, setFilters] = useState<TableFilter[]>([]);
   const debouncedSort = useDebouncedValue(sort);
@@ -49,26 +45,18 @@ export const QueuePage = () => {
       if (value !== "") params.set(filter.columnId, value);
     }
 
-    return request<ItemPage>(`/items?${params}`, { setLoading: setIsLoading }).then((result) => {
+    setLoadState({ status: "loading" });
+    return request<ItemPage>(`/items?${params}`).then((result) => {
       if (!result.ok) {
-        setData([]);
-        setTotalItems(0);
-        setHighestAllocatedCost(0);
-        setAvailableConditions([]);
-        setError(result.error);
+        setLoadState({ status: "error", error: result.error });
         return;
       }
-
-      setData(result.data.items);
-      setTotalItems(result.data.total_items);
-      setHighestAllocatedCost(result.data.highest_allocated_cost);
-      setAvailableConditions(result.data.available_conditions);
-      setError(null);
+      setLoadState({ status: "ready", data: result.data });
     });
   }, [page, pageSize, debouncedSort, debouncedFilters]);
 
   const spinnerOrMessage: JSX.Element =
-    isLoading
+    loadState.status === "loading"
       ? (
         <>
           <Icon size="xl">
@@ -77,11 +65,15 @@ export const QueuePage = () => {
           <span className="sr-only">Loading</span>
         </>
       )
-      : error
+      : loadState.status === "error"
         ? <span>An error occurred while loading the queue. Please refresh the page.</span>
         : <span>{emptyQueueCopy(filters.length > 0)}</span>;
 
-  const tableColumns = queueColumnsWithFilters(highestAllocatedCost, availableConditions);
+  const pageData = loadState.status === "ready" ? loadState.data : null;
+  const tableColumns = queueColumnsWithFilters(
+    pageData?.highest_allocated_cost ?? 0,
+    pageData?.available_conditions ?? [],
+  );
 
   return (
     <>
@@ -92,7 +84,7 @@ export const QueuePage = () => {
           columns={tableColumns}
           empty={spinnerOrMessage}
           getRowKey={(item) => item.id}
-          rows={data}
+          rows={pageData?.items ?? []}
           sort={sort}
           filters={filters}
           framed={false}
@@ -116,7 +108,7 @@ export const QueuePage = () => {
         <Pagination
           page={page}
           pageSize={pageSize}
-          totalItems={totalItems}
+          totalItems={pageData?.total_items ?? 0}
           onPageChange={(nextPage) => setPage(nextPage)}
           onPageSizeChange={(nextPageSize) => {
             setPageSize(nextPageSize);

@@ -10,6 +10,7 @@ import {
   mirroredListingUrl,
   platformFromUrl
 } from 'shared/listing.schema';
+import { listingKind } from 'shared/listing.lifecycle';
 import { isListingUrl } from 'shared/url';
 import { asMoney } from 'shared/utils';
 
@@ -238,7 +239,7 @@ const listingStatusForItem = (
   listings: ReadonlyArray<{ status: ListingStatus }>
 ): 'listed' | 'ready_to_list' | 'sold' | null => {
   if (listings.some((listing) => listing.status === 'sold')) return 'sold';
-  const active = listings.some((listing) => listing.status === 'active');
+  const active = listings.some((listing) => listingKind(listing.status) === 'active');
   if (active) return 'listed';
   if (itemStatus === 'listed' || itemStatus === 'sold') return 'ready_to_list';
   return null;

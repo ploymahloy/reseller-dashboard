@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ListingUrl } from './url.js';
+import { isListingUrl, ListingUrl } from './url.js';
 
 export const ListingPlatform = z.enum([
   'ebay',
@@ -86,6 +86,14 @@ export const CreateListingRequestSchema = z.object({
   status: ListingStatus.optional(),
   category_id: z.string().trim().min(1).nullable().optional(),
   details: ListingDetailsSchema.optional()
+}).superRefine((value, ctx) => {
+  if (value.status === 'active' && !isListingUrl(value.url)) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'An active listing requires an http or https URL.',
+      path: ['url']
+    });
+  }
 });
 
 export type CreateListingRequest = z.infer<typeof CreateListingRequestSchema>;
@@ -99,6 +107,14 @@ export const UpdateListingRequestSchema = z.object({
   details: ListingDetailsSchema.optional(),
   external_id: z.string().trim().min(1).nullable().optional(),
   last_error: z.string().nullable().optional()
+}).superRefine((value, ctx) => {
+  if (value.status === 'active' && value.url !== undefined && !isListingUrl(value.url)) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'An active listing requires an http or https URL.',
+      path: ['url']
+    });
+  }
 });
 
 export type UpdateListingRequest = z.infer<typeof UpdateListingRequestSchema>;

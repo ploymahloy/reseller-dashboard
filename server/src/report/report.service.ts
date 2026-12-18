@@ -9,7 +9,7 @@ import {
   type ProfitSupplier
 } from 'shared/report.schema';
 
-import { isRealizedStatus, itemProfit, money } from './profit.js';
+import { classifyProfitLine, itemProfit, money } from './profit.js';
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
@@ -75,38 +75,43 @@ export const getProfitReport = async (businessId: number, query: ProfitReportQue
       });
     }
 
-    for (const row of items as ItemRow[]) {
+    for (const item of items) {
+      const row: ItemRow = item;
       const allocatedCost = asMoney(row.allocated_cost);
       const soldPrice = row.sold_price === null ? null : asMoney(row.sold_price);
       const acquisition = acquisitionById.get(row.acquisition_id);
       const stats = acquisitionStats.get(row.acquisition_id);
-      const profit = itemProfit({ status: row.status, sold_price: soldPrice, allocated_cost: allocatedCost });
+      const line = classifyProfitLine({ status: row.status, sold_price: soldPrice, allocated_cost: allocatedCost });
+      const profit = itemProfit(line);
 
-      const saleDate = row.status === 'scrapped' ? row.updated_at : row.sold_at;
+      const saleDate = line.kind === 'scrapped' ? row.updated_at : row.sold_at;
       const includeInRange = inRange(saleDate, query.sold_from, query.sold_to);
-      const incomplete = isRealizedStatus(row.status) && soldPrice === null;
-      const realized = isRealizedStatus(row.status) && soldPrice !== null;
-      const scrapped = row.status === 'scrapped';
 
-      if (incomplete && includeInRange) {
-        incompleteSaleCount += 1;
-        if (stats) stats.incomplete_sale_count += 1;
+      switch (line.kind) {
+        case 'incomplete_sale':
+          if (includeInRange) {
+            incompleteSaleCount += 1;
+            if (stats) stats.incomplete_sale_count += 1;
+          }
+          break;
+        case 'realized':
+          if (includeInRange) {
+            revenue += line.sold_price;
+            costOfGoodsSold += allocatedCost;
+            if (stats) {
+              stats.revenue = money(stats.revenue + line.sold_price);
+              stats.cost_of_goods_sold = money(stats.cost_of_goods_sold + allocatedCost);
+            }
+          }
+          break;
+        case 'scrapped':
+          if (includeInRange) scrapLosses += allocatedCost;
+          break;
+        case 'excluded':
+          break;
       }
 
-      if (realized && includeInRange && soldPrice !== null) {
-        revenue += soldPrice;
-        costOfGoodsSold += allocatedCost;
-        if (stats) {
-          stats.revenue = money(stats.revenue + soldPrice);
-          stats.cost_of_goods_sold = money(stats.cost_of_goods_sold + allocatedCost);
-        }
-      }
-
-      if (scrapped && includeInRange) {
-        scrapLosses += allocatedCost;
-      }
-
-      if ((realized || incomplete || scrapped) && includeInRange) {
+      if (line.kind !== 'excluded' && includeInRange) {
         reportItems.push({
           id: row.id,
           name: row.name,

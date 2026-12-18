@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { ItemListQuerySchema, UpdateItemRequestSchema } from 'shared/item.schema';
+import { BatchUpdateItemEntrySchema, ItemListQuerySchema, UpdateItemRequestSchema } from 'shared/item.schema';
+import { CreateListingRequestSchema, UpdateListingRequestSchema } from 'shared/listing.schema';
 
 describe('item schemas', () => {
   it('accepts allocated_cost and created_at sort params', () => {
@@ -71,5 +72,41 @@ describe('item schemas', () => {
     expect(UpdateItemRequestSchema.safeParse({ listing_url: null }).success).toBe(false);
     expect(UpdateItemRequestSchema.safeParse({ listing_url: 'not a url' }).success).toBe(false);
     expect(UpdateItemRequestSchema.safeParse({ listing_url: 'ftp://shop.example/a' }).success).toBe(false);
+  });
+
+  it('rejects a listed patch that clears the list price', () => {
+    expect(UpdateItemRequestSchema.safeParse({ status: 'listed', list_price: null }).success).toBe(false);
+    expect(BatchUpdateItemEntrySchema.safeParse({ id: 1, status: 'listed', list_price: null }).success).toBe(false);
+  });
+
+  it('rejects a sold patch that clears the sold price', () => {
+    expect(UpdateItemRequestSchema.safeParse({ status: 'sold', sold_price: null }).success).toBe(false);
+    expect(UpdateItemRequestSchema.safeParse({ status: 'shipped', sold_price: null }).success).toBe(false);
+    expect(BatchUpdateItemEntrySchema.safeParse({ id: 1, status: 'completed', sold_price: null }).success).toBe(false);
+  });
+
+  it('accepts partial listed and sold patches that omit the required prices', () => {
+    expect(UpdateItemRequestSchema.safeParse({ status: 'listed' }).success).toBe(true);
+    expect(UpdateItemRequestSchema.safeParse({ status: 'sold' }).success).toBe(true);
+    expect(UpdateItemRequestSchema.safeParse({ list_price: null }).success).toBe(true);
+    expect(BatchUpdateItemEntrySchema.safeParse({ id: 1, status: 'listed', list_price: 12 }).success).toBe(true);
+  });
+
+  it('rejects an active listing write with an empty or invalid URL when both fields are present', () => {
+    expect(CreateListingRequestSchema.safeParse({
+      item_id: 1,
+      platform: 'ebay',
+      price: 10,
+      status: 'active',
+      url: ''
+    }).success).toBe(false);
+    expect(UpdateListingRequestSchema.safeParse({ status: 'active', url: '' }).success).toBe(false);
+    expect(UpdateListingRequestSchema.safeParse({ status: 'active' }).success).toBe(true);
+    expect(CreateListingRequestSchema.safeParse({
+      item_id: 1,
+      platform: 'ebay',
+      price: 10,
+      url: ''
+    }).success).toBe(true);
   });
 });

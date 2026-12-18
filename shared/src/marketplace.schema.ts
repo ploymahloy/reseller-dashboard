@@ -41,11 +41,33 @@ export const parseConnectionSettings = (value: string): ConnectionSettings => {
   return {};
 };
 
+export const MarketplacePlatform = z.enum(['ebay', 'etsy', 'whatnot']);
+export type MarketplacePlatform = z.infer<typeof MarketplacePlatform>;
+
 export const MarketplaceViewSchema = z.object({
-  platform: z.enum(['ebay', 'etsy', 'whatnot']),
+  platform: MarketplacePlatform,
   connected: z.boolean(),
   external_account_id: z.string(),
   settings: ConnectionSettingsSchema
 });
 
-export type MarketplaceView = z.infer<typeof MarketplaceViewSchema>;
+export type MarketplaceViewJson = z.infer<typeof MarketplaceViewSchema>;
+
+export type MarketplaceView =
+  | { platform: MarketplacePlatform; connected: false }
+  | {
+    platform: MarketplacePlatform;
+    connected: true;
+    external_account_id: string;
+    settings: ConnectionSettings;
+  };
+
+export const classifyMarketplaceView = (view: MarketplaceViewJson): MarketplaceView =>
+  view.connected
+    ? {
+      platform: view.platform,
+      connected: true,
+      external_account_id: view.external_account_id,
+      settings: view.settings
+    }
+    : { platform: view.platform, connected: false };
