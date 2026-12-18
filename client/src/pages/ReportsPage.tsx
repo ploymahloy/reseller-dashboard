@@ -53,16 +53,17 @@ const sortRows = <Row extends object>(rows: readonly Row[], sort: TableSort | un
 
 const itemColumns: Array<Column<ProfitReport["items"][number]>> = [
   { id: "name", header: "Name", stack: "title", cell: (row) => row.name },
-  { id: "supplier_name", header: "Supplier", cell: (row) => row.supplier_name },
-  { id: "acquisition_id", header: "Acquisition", width: "120px", cell: (row) => row.acquisition_id },
+  { id: "supplier_name", header: "Supplier", cell: (row) => row.supplier_name, stackCell: () => null },
+  { id: "acquisition_id", header: "Acquisition", width: "120px", stack: "badge", cell: (row) => row.acquisition_id },
   {
     id: "status",
     header: "Status",
     width: "140px",
     cell: (row) => <ItemStatusBadge status={row.status as ItemStatus} />,
+    stackCell: () => null
   },
-  { id: "allocated_cost", header: "Cost", align: "right", width: "110px", cell: (row) => formatCost(row.allocated_cost) },
-  { id: "sold_price", header: "Sold price", align: "right", width: "120px", cell: (row) => moneyCell(row.sold_price) },
+  { id: "allocated_cost", header: "Cost", align: "right", width: "110px", cell: (row) => formatCost(row.allocated_cost), stackCell: () => null },
+  { id: "sold_price", header: "Sold price", align: "right", width: "120px", cell: (row) => moneyCell(row.sold_price), stackCell: () => null },
   { id: "profit", header: "Profit", align: "right", width: "110px", cell: (row) => profitCell(row.profit) },
   {
     id: "sold_at",
@@ -73,8 +74,8 @@ const itemColumns: Array<Column<ProfitReport["items"][number]>> = [
 ];
 
 const acquisitionColumns: Array<Column<ProfitReport["acquisitions"][number]>> = [
-  { id: "id", header: "ID", width: "80px", stack: "badge", cell: (row) => row.id },
   { id: "supplier_name", header: "Supplier", stack: "title", cell: (row) => row.supplier_name },
+  { id: "id", header: "ID", width: "80px", stack: "badge", cell: (row) => row.id },
   { id: "purchase_date", header: "Purchased", width: "160px", cell: (row) => formatNumericDate(row.purchase_date) },
   { id: "cost", header: "Cost", align: "right", cell: (row) => formatCost(row.cost) },
   { id: "revenue", header: "Revenue", align: "right", cell: (row) => formatCost(row.revenue) },
@@ -83,7 +84,7 @@ const acquisitionColumns: Array<Column<ProfitReport["acquisitions"][number]>> = 
 
 const supplierColumns: Array<Column<ProfitReport["suppliers"][number]>> = [
   { id: "supplier_name", header: "Supplier", stack: "title", cell: (row) => row.supplier_name },
-  { id: "acquisition_count", header: "Lots", width: "80px", cell: (row) => row.acquisition_count },
+  { id: "acquisition_count", header: "Lots", width: "80px", cell: (row) => row.acquisition_count, stackCell: () => null },
   { id: "cost", header: "Cost", align: "right", cell: (row) => formatCost(row.cost) },
   { id: "revenue", header: "Revenue", align: "right", cell: (row) => formatCost(row.revenue) },
   { id: "profit", header: "Profit", align: "right", cell: (row) => profitCell(row.profit) },

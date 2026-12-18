@@ -15,9 +15,10 @@ test.describe("reports", () => {
     await expectToast(page, "Marked sold");
 
     await page.goto("/reports");
-    await expect(page.getByRole("table", { name: "Profit by item" })).toBeVisible();
-    await expect(page.getByRole("row").filter({ hasText: item.name })).toBeVisible();
-    await expect(page.getByText("Net profit")).toBeVisible();
+    const itemsTable = page.getByRole("table", { name: "Profit by item" });
+    await expect(itemsTable).toBeVisible();
+    await expect(itemsTable.getByRole("row").filter({ hasText: item.name })).toBeVisible();
+    await expect(itemsTable.getByRole("row").filter({ hasText: "Net profit" })).toBeVisible();
 
     await page.getByRole("tab", { name: "Acquisitions" }).click();
     await expect(page.getByRole("table", { name: "Profit by acquisition" })).toBeVisible();
