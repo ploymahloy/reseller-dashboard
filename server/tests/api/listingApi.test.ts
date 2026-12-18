@@ -110,7 +110,7 @@ describe('listing API', () => {
 
         const soldListing = crossPage.items[0]?.listings.find((listing) => listing.platform === 'ebay');
         expect(soldListing).toBeTruthy();
-        const sold = await apiRequest(baseUrl, 'POST', `/listings/${soldListing!.id}/sold`);
+        const sold = await apiRequest(baseUrl, 'POST', `/listings/${soldListing!.id}/sold`, { sold_price: 15 });
         expect(sold.status).toBe(200);
         expect(sold.json).toMatchObject({ status: 'sold' });
 

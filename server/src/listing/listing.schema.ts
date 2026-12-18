@@ -103,6 +103,12 @@ export const UpdateListingRequestSchema = z.object({
 
 export type UpdateListingRequest = z.infer<typeof UpdateListingRequestSchema>;
 
+export const MarkListingSoldRequestSchema = z.object({
+  sold_price: z.coerce.number().nonnegative({ error: 'Sold price cannot be negative.' })
+});
+
+export type MarkListingSoldRequest = z.infer<typeof MarkListingSoldRequestSchema>;
+
 const hostOf = (url: string): string => {
   try {
     return new URL(url).hostname.toLowerCase();

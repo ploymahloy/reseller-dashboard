@@ -97,6 +97,8 @@ model Item {
   condition      pg.enum(ItemCondition)
   allocated_cost Decimal(precision: 12, scale: 2)
   list_price     Decimal(precision: 12, scale: 2)?
+  sold_price     Decimal(precision: 12, scale: 2)?
+  sold_at        DateTime(precision: 6)?
   listing_url    String                            @default("")
   status         pg.enum(ItemStatus)               @default("purchased")
   created_at     DateTime(precision: 6)            @default(now()) @onCreate(now())
@@ -108,10 +110,12 @@ model Item {
   @@check(expression: sql`TRIM(sku) <> ''`, name: "item_sku_not_blank")
   @@check(expression: sql`allocated_cost >= 0`, name: "item_allocated_cost_nonnegative")
   @@check(expression: sql`list_price IS NULL OR list_price >= 0`, name: "item_list_price_nonnegative")
+  @@check(expression: sql`sold_price IS NULL OR sold_price >= 0`, name: "item_sold_price_nonnegative")
   @@check(expression: sql`listing_url = '' OR listing_url ~ '^https?://[^[:space:]]+$'`, name: "item_listing_url_http")
   @@index(expression: sql`LOWER(sku)`, name: "item_sku_lower_idx")
   @@unique([id, business_id], map: "item_id_business_id_key")
   @@index([business_id], map: "item_business_id_idx")
+  @@index([business_id, sold_at], map: "item_business_id_sold_at_idx")
   @@index([acquisition_id, status], map: "item_acquisition_id_status_idx")
   @@index([status], map: "item_status_idx")
   @@map("item")

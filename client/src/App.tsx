@@ -9,6 +9,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { QueuePage } from "./pages/QueuePage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { ReportsPage } from "./pages/ReportsPage";
 import { UploadPage } from "./pages/UploadPage";
 
 const AppLayout = () => {
@@ -51,6 +52,7 @@ const App = () => {
             <Route path="queue" element={<QueuePage />} />
             <Route path="listings" element={<ListingsPage />} />
             <Route path="listings/:itemId" element={<ListingEditorPage />} />
+            <Route path="reports" element={<ReportsPage />} />
             <Route path="upload" element={<UploadPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

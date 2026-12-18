@@ -1,0 +1,242 @@
+[
+  {
+    "id": "column.public.item.sold_at",
+    "label": "Add column \"sold_at\" to \"item\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "sold_at",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"sold_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "sold_at"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"sold_at\" on \"item\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"sold_at\"",
+        "sql": "ALTER TABLE \"public\".\"item\" ADD COLUMN \"sold_at\" timestamptz(6)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"sold_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "sold_at"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"sold_at\" on \"item\""
+        }
+      },
+      {
+        "description": "verify column \"sold_at\" has type \"timestamp(6) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "sold_at",
+          "timestamp(6) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.item.sold_price",
+    "label": "Add column \"sold_price\" to \"item\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "sold_price",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"sold_price\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "sold_price"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"sold_price\" on \"item\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"sold_price\"",
+        "sql": "ALTER TABLE \"public\".\"item\" ADD COLUMN \"sold_price\" numeric(12,2)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"sold_price\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "sold_price"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"sold_price\" on \"item\""
+        }
+      },
+      {
+        "description": "verify column \"sold_price\" has type \"numeric(12,2)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "item",
+          "sold_price",
+          "numeric(12,2)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.item.item_sold_price_nonnegative_79205855",
+    "label": "Add check constraint \"item_sold_price_nonnegative_79205855\" on \"item\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "item_sold_price_nonnegative_79205855",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"item_sold_price_nonnegative_79205855\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "item_sold_price_nonnegative_79205855",
+          "public",
+          "\"public\".\"item\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"item_sold_price_nonnegative_79205855\" on \"item\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"item_sold_price_nonnegative_79205855\"",
+        "sql": "ALTER TABLE \"public\".\"item\" ADD CONSTRAINT \"item_sold_price_nonnegative_79205855\" CHECK (sold_price IS NULL OR sold_price >= 0)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"item_sold_price_nonnegative_79205855\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "item_sold_price_nonnegative_79205855",
+          "public",
+          "\"public\".\"item\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.item.item_business_id_sold_at_idx",
+    "label": "Create index \"item_business_id_sold_at_idx\" on \"item\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "item_business_id_sold_at_idx",
+        "table": "item"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"item_business_id_sold_at_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"item_business_id_sold_at_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"item_business_id_sold_at_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"item_business_id_sold_at_idx\"",
+        "sql": "CREATE INDEX \"item_business_id_sold_at_idx\" ON \"public\".\"item\" (\"business_id\", \"sold_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"item_business_id_sold_at_idx\" exists on \"item\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"item_business_id_sold_at_idx\"",
+          "i",
+          "I",
+          "\"public\".\"item\"",
+          "btree",
+          "[\"business_id\",\"sold_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.backfill_item_sold_price",
+    "label": "Backfill sold price and sold at for existing sales",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "copy listing or list price onto sold items",
+        "sql": "UPDATE item\n                  SET sold_price = COALESCE(\n                        (\n                          SELECT listing.price\n                          FROM listing\n                          WHERE listing.item_id = item.id\n                            AND listing.business_id = item.business_id\n                            AND listing.status = 'sold'\n                          ORDER BY listing.id\n                          LIMIT 1\n                        ),\n                        item.list_price\n                      ),\n                      sold_at = COALESCE(item.sold_at, item.updated_at)\n                  WHERE item.status IN ('sold', 'shipped', 'completed')\n                    AND item.sold_price IS NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "sold items with a known price are backfilled",
+        "sql": "SELECT NOT EXISTS (\n                    SELECT 1 FROM item\n                    WHERE status IN ('sold', 'shipped', 'completed')\n                      AND sold_price IS NULL\n                      AND (\n                        list_price IS NOT NULL\n                        OR EXISTS (\n                          SELECT 1 FROM listing\n                          WHERE listing.item_id = item.id\n                            AND listing.status = 'sold'\n                        )\n                      )\n                  )",
+        "expectation": {
+          "expects": "present",
+          "object": "item sold price backfill"
+        }
+      }
+    ]
+  }
+]

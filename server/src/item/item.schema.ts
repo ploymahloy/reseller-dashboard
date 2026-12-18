@@ -57,6 +57,8 @@ export const ItemSchema = z.object({
   condition: ItemCondition,
   allocated_cost: z.number().nonnegative({ error: 'Allocated cost cannot be negative.' }),
   list_price: z.number().nonnegative({ error: 'List price cannot be negative.' }).nullable(),
+  sold_price: z.number().nonnegative({ error: 'Sold price cannot be negative.' }).nullable(),
+  sold_at: z.coerce.date().nullable(),
   listing_url: ListingUrl,
   listings: z.array(ListingSchema).default([]),
   thumbnail_url: z.union([ImageUrl, z.null()]).default(null),
@@ -72,11 +74,17 @@ const ListPriceInput = z.union([
   z.coerce.number().nonnegative({ error: 'List price cannot be negative.' })
 ]);
 
+const SoldPriceInput = z.union([
+  z.null(),
+  z.coerce.number().nonnegative({ error: 'Sold price cannot be negative.' })
+]);
+
 export const UpdateItemRequestSchema = ItemSchema.omit({ listings: true, thumbnail_url: true }).partial().extend({
   id: z.coerce.number().optional(),
   acquisition_id: z.coerce.number().optional(),
   allocated_cost: z.coerce.number().nonnegative({ error: 'Allocated cost cannot be negative.' }).optional(),
   list_price: ListPriceInput.optional(),
+  sold_price: SoldPriceInput.optional(),
   listing_url: ListingUrl.optional(),
   status: ItemStatus.optional()
 });
@@ -86,6 +94,8 @@ export type UpdateItemRequest = z.infer<typeof UpdateItemRequestSchema>;
 export const CreateItemRequest = ItemSchema.omit({
   id: true,
   list_price: true,
+  sold_price: true,
+  sold_at: true,
   listing_url: true,
   listings: true,
   thumbnail_url: true,
@@ -104,6 +114,7 @@ export const BatchUpdateItemEntrySchema = z.object({
   condition: ItemCondition.optional(),
   allocated_cost: z.coerce.number().nonnegative({ error: 'Allocated cost cannot be negative.' }).optional(),
   list_price: ListPriceInput.optional(),
+  sold_price: SoldPriceInput.optional(),
   listing_url: ListingUrl.optional(),
   status: ItemStatus.optional()
 });

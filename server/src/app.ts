@@ -5,6 +5,7 @@ import { itemRouter } from './item/item.router.js';
 import { mediaRouter } from './item/media.router.js';
 import { itemListingRouter, listingRouter } from './listing/listing.router.js';
 import { marketplaceRouter } from './marketplace/marketplace.router.js';
+import { reportRouter } from './report/report.router.js';
 import { supplierRouter } from './supplier/supplier.router.js';
 import { userRouter } from './auth/auth.router.js';
 import { sessionRouter } from './auth/session.router.js';
@@ -40,5 +41,6 @@ export const createApp = (options?: { beforeRoutes?: (app: Express) => void }) =
   app.use('/listings', listingRouter);
   app.use('/suppliers', supplierRouter);
   app.use('/marketplace', marketplaceRouter);
+  app.use('/reports', reportRouter);
   return app;
 };

@@ -33,19 +33,7 @@ const MAX_PAGE_SIZE = 100;
 
 type ItemClient = typeof db | Tx;
 
-export class ListedWithoutPriceError extends Error {
-  constructor() {
-    super('A listed item requires a list price.');
-    this.name = 'ListedWithoutPriceError';
-  }
-}
-
-export class ListedWithoutUrlError extends Error {
-  constructor() {
-    super('A listed item requires a listing URL.');
-    this.name = 'ListedWithoutUrlError';
-  }
-}
+const REALIZED_STATUSES = new Set(['sold', 'shipped', 'completed']);
 
 export class BatchItemUpdateError extends Error {
   readonly id: number;
@@ -61,9 +49,11 @@ export class BatchItemUpdateError extends Error {
 }
 
 const asListPrice = (value: string | null): number | null => (value === null ? null : asMoney(value));
+const asSoldPrice = (value: string | null | undefined): number | null =>
+  value === null || value === undefined ? null : asMoney(value);
 
 const toItem = (
-  row: { id: number; allocated_cost: string; list_price: string | null },
+  row: { id: number; allocated_cost: string; list_price: string | null; sold_price?: string | null; sold_at?: Date | null },
   listings: Parameters<typeof toListing>[0][] = [],
   thumbnailUrl: string | null = null
 ): Item => {
@@ -72,6 +62,8 @@ const toItem = (
     ...row,
     allocated_cost: asMoney(row.allocated_cost),
     list_price: asListPrice(row.list_price),
+    sold_price: asSoldPrice(row.sold_price ?? null),
+    sold_at: row.sold_at ?? null,
     listing_url: mirroredListingUrl(parsedListings),
     listings: parsedListings,
     thumbnail_url: thumbnailUrl
@@ -80,7 +72,7 @@ const toItem = (
 
 const asItems = async (
   client: ItemClient,
-  rows: ReadonlyArray<{ id: number; allocated_cost: string; list_price: string | null }>
+  rows: ReadonlyArray<{ id: number; allocated_cost: string; list_price: string | null; sold_price?: string | null; sold_at?: Date | null }>
 ): Promise<Item[]> => {
   const itemIds = rows.map((row) => row.id);
   const [listings, thumbnails] = await Promise.all([
@@ -331,21 +323,32 @@ const updateItemWith = async (
   const willHaveActiveListing = urlProvided && existingListings.length <= 1
     ? isListingUrl(trimmedUrl)
     : existingListings.some((listing) => listing.status === 'active');
-  if (nextStatus === 'listed' && nextPrice === null) throw new ListedWithoutPriceError();
-  if (nextStatus === 'listed' && !willHaveActiveListing) throw new ListedWithoutUrlError();
+  if (nextStatus === 'listed' && nextPrice === null) throw new Error('A listed item requires a list price.');
+  if (nextStatus === 'listed' && !willHaveActiveListing) throw new Error('A listed item requires a listing URL.');
+
+  const nextSoldPrice = data.sold_price !== undefined ? data.sold_price : asSoldPrice(current.sold_price);
+  if (REALIZED_STATUSES.has(nextStatus) && nextSoldPrice === null) throw new Error('A sold item requires a sold price.');
 
   const {
     allocated_cost: allocatedCost,
     list_price: listPrice,
+    sold_price: soldPrice,
     listing_url: listingUrl,
     listings: _listings,
+    sold_at: _soldAt,
     ...fields
   } = data;
   void _listings;
+  void _soldAt;
+  const becomingSold = REALIZED_STATUSES.has(nextStatus) && !REALIZED_STATUSES.has(current.status);
   const changes = {
     ...fields,
     ...(allocatedCost === undefined ? {} : { allocated_cost: allocatedCost.toFixed(2) }),
-    ...(listPrice === undefined ? {} : { list_price: listPrice === null ? null : listPrice.toFixed(2) })
+    ...(listPrice === undefined ? {} : { list_price: listPrice === null ? null : listPrice.toFixed(2) }),
+    ...(soldPrice === undefined ? {} : { sold_price: soldPrice === null ? null : soldPrice.toFixed(2) }),
+    ...(becomingSold || (soldPrice !== undefined && soldPrice !== null && current.sold_at === null)
+      ? { sold_at: current.sold_at ?? new Date() }
+      : {})
   };
 
   const updatedItem = await client.orm.public.Item.where({ id, business_id: businessId }).update(changes);

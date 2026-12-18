@@ -190,9 +190,10 @@ export const completeSale = async (
   businessId: number,
   id: number,
   http: MarketplaceHttp = fetchHttp,
-  origins: MarketplaceOrigins = {}
+  origins: MarketplaceOrigins = {},
+  soldPrice?: number
 ): Promise<Listing> => {
-  const sold = await markListingSold(businessId, id);
+  const sold = await markListingSold(businessId, id, soldPrice);
   await endApiSiblings(businessId, sold.item_id, http, origins);
   return withBusiness(businessId, () => loadListing(businessId, id));
 };

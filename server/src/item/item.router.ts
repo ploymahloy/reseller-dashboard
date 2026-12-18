@@ -23,9 +23,7 @@ import {
   updateItem,
   updateItems,
   createItem,
-  BatchItemUpdateError,
-  ListedWithoutPriceError,
-  ListedWithoutUrlError
+  BatchItemUpdateError
 } from './item.service.js';
 import {
   ItemListQuerySchema,
@@ -34,6 +32,15 @@ import {
   BatchUpdateItemsRequestSchema,
   CreateItemRequest
 } from './item.schema.js';
+
+const itemRuleMessages = new Set([
+  'A listed item requires a list price.',
+  'A listed item requires a listing URL.',
+  'A sold item requires a sold price.'
+]);
+
+const itemRuleError = (error: unknown): error is Error =>
+  error instanceof Error && itemRuleMessages.has(error.message);
 
 export const itemRouter = Router();
 
@@ -72,7 +79,7 @@ itemRouter.patch('/', async (req: Request, res: Response) => {
   } catch (error) {
     if (error instanceof BatchItemUpdateError) {
       const cause = error.cause;
-      if (cause instanceof ListedWithoutPriceError || cause instanceof ListedWithoutUrlError) {
+      if (itemRuleError(cause)) {
         res.status(400).json({ error: cause.message, id: error.id });
         return;
       }
@@ -263,7 +270,7 @@ itemRouter.patch('/:id', async (req: Request, res: Response) => {
     const item = await updateItem(requestBusinessId(req), itemId, parsed.data);
     res.status(200).json(item);
   } catch (error) {
-    if (error instanceof ListedWithoutPriceError || error instanceof ListedWithoutUrlError) {
+    if (itemRuleError(error)) {
       res.status(400).json({ error: error.message });
       return;
     }

@@ -290,10 +290,17 @@ export const confirmListingEnded = async (businessId: number, id: Listing['id'])
     return toListing(updated);
   }));
 
-export const markListingSold = async (businessId: number, id: Listing['id']): Promise<Listing> =>
+export const markListingSold = async (
+  businessId: number,
+  id: Listing['id'],
+  soldPrice?: number
+): Promise<Listing> =>
   withBusiness(businessId, () => db.transaction(async (tx) => {
     const current = await tx.orm.public.Listing.where({ id, business_id: businessId }).first();
     if (!current) throw new ListingNotFoundError();
+
+    const recordedPrice = soldPrice ?? asMoney(current.price);
+    if (recordedPrice < 0) throw new Error('A sold item requires a sold price.');
 
     const updated = await tx.orm.public.Listing.where({ id, business_id: businessId }).update({
       status: 'sold',
@@ -309,6 +316,10 @@ export const markListingSold = async (businessId: number, id: Listing['id']): Pr
       await tx.orm.public.Listing.where({ id: sibling.id, business_id: businessId }).update({ status: 'end_pending' });
     }
 
+    await tx.orm.public.Item.where({ id: current.item_id, business_id: businessId }).update({
+      sold_price: recordedPrice.toFixed(2),
+      sold_at: new Date()
+    });
     await reconcileItemListingStatus(tx, businessId, current.item_id);
     return toListing(updated);
   }));

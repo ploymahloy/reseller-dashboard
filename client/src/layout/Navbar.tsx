@@ -102,6 +102,7 @@ export const Navbar = () => {
                 <RoutedNavItem to="/acquisitions">Acquisitions</RoutedNavItem>
                 <RoutedNavItem to="/queue" end current={listingEditorNavCurrent("queue", location.pathname, from)}>Queue</RoutedNavItem>
                 <RoutedNavItem to="/listings" end current={listingEditorNavCurrent("listings", location.pathname, from)}>Listings</RoutedNavItem>
+                <RoutedNavItem to="/reports">Reports</RoutedNavItem>
             </TopBar>
             <SettingsSlideout open={settingsOpen} onClose={() => setSettingsOpen(false)} />
         </>

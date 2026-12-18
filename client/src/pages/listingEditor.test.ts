@@ -45,6 +45,8 @@ const item = (overrides: Partial<Item> = {}): Item => ({
   condition: "refurbished",
   allocated_cost: 23.75,
   list_price: 25,
+  sold_price: null,
+  sold_at: null,
   listing_url: "",
   listings: [],
   thumbnail_url: null,

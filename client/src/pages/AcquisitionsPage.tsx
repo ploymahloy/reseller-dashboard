@@ -80,6 +80,7 @@ type ItemDraft = {
   condition: ItemCondition;
   status: ItemStatus;
   list_price: string;
+  sold_price: string;
   listing_url: string;
   listing_count: number;
 };
@@ -110,6 +111,7 @@ const itemFields: ItemField[] = [
   { id: "condition", header: "Condition", width: "150px" },
   { id: "status", header: "Status", width: "170px" },
   { id: "list_price", header: "List price", align: "right", width: "110px" },
+  { id: "sold_price", header: "Sold price", align: "right", width: "110px" },
   { id: "listing_url", header: "Listing URL", width: "200px" },
 ];
 
@@ -118,8 +120,10 @@ const ITEM_TABLE_REQUIRED_WIDTH =
   itemFields.reduce((sum, field) => sum + Number.parseFloat(field.width ?? "120"), 0) + ITEM_TABLE_PADDING_X;
 
 const createItemFields = itemFields.filter(
-  (field) => field.id !== "list_price" && field.id !== "listing_url",
+  (field) => field.id !== "list_price" && field.id !== "sold_price" && field.id !== "listing_url",
 );
+
+const realizedStatus = (status: ItemStatus) => status === "sold" || status === "shipped" || status === "completed";
 
 const singleListingUrl = (item: Item) =>
   item.listings.length === 1 ? (item.listings[0]?.url ?? "") : "";
@@ -131,6 +135,7 @@ const toDraft = (item: Item): ItemDraft => ({
   condition: item.condition,
   status: item.status,
   list_price: item.list_price === null ? "" : item.list_price.toFixed(2),
+  sold_price: item.sold_price === null ? "" : item.sold_price.toFixed(2),
   listing_url: item.listings.length > 1 ? "" : singleListingUrl(item) || item.listing_url,
   listing_count: item.listings.length,
 });
@@ -142,6 +147,7 @@ const emptyCreateDraft = (): ItemDraft => ({
   condition: "new",
   status: "purchased",
   list_price: "",
+  sold_price: "",
   listing_url: "",
   listing_count: 0,
 });
@@ -175,6 +181,10 @@ const validateDraft = (draft: ItemDraft): ItemDraftErrors => {
     errors.list_price = "Enter a list price of zero or more.";
   }
 
+  if (draft.sold_price !== "" && readMoney(draft.sold_price) === undefined) {
+    errors.sold_price = "Enter a sold price of zero or more.";
+  }
+
   const url = draft.listing_url.trim();
   if (draft.listing_count <= 1 && url !== "" && !isListingUrl(url)) {
     errors.listing_url = "Enter an http or https listing URL.";
@@ -190,6 +200,10 @@ const validateDraft = (draft: ItemDraft): ItemDraftErrors => {
     }
   }
 
+  if (realizedStatus(draft.status) && (draft.sold_price === "" || readMoney(draft.sold_price) === undefined)) {
+    errors.sold_price = "Sold items require a sold price.";
+  }
+
   return errors;
 };
 
@@ -198,7 +212,9 @@ const draftToPatch = (item: Item, draft: ItemDraft): BatchUpdateItemEntry | null
   const sku = draft.sku.trim();
   const allocatedCost = readMoney(draft.allocated_cost);
   const listPrice = draft.list_price === "" ? null : readMoney(draft.list_price);
+  const soldPrice = draft.sold_price === "" ? null : readMoney(draft.sold_price);
   if (allocatedCost === undefined || (draft.list_price !== "" && listPrice === undefined)) return null;
+  if (draft.sold_price !== "" && soldPrice === undefined) return null;
 
   const listingUrl = draft.listing_url.trim();
   const currentListingUrl = item.listings.length === 1 ? (item.listings[0]?.url ?? "") : item.listing_url;
@@ -235,6 +251,11 @@ const draftToPatch = (item: Item, draft: ItemDraft): BatchUpdateItemEntry | null
     changed = true;
   }
 
+  if (soldPrice !== item.sold_price) {
+    patch.sold_price = soldPrice;
+    changed = true;
+  }
+
   if (draft.listing_count <= 1 && listingUrl !== currentListingUrl) {
     patch.listing_url = listingUrl;
     changed = true;
@@ -246,6 +267,11 @@ const draftToPatch = (item: Item, draft: ItemDraft): BatchUpdateItemEntry | null
     patch.status = "listed";
     patch.list_price = listPrice;
     if (draft.listing_count <= 1) patch.listing_url = listingUrl;
+  }
+
+  if (realizedStatus(draft.status)) {
+    patch.status = draft.status;
+    patch.sold_price = soldPrice;
   }
 
   return patch;
@@ -265,6 +291,8 @@ const readOnlyCell = (item: Item, fieldId: ItemFieldId): ReactNode => {
       return <ItemStatusBadge status={item.status} />;
     case "list_price":
       return item.list_price === null ? "" : formatCost(item.list_price);
+    case "sold_price":
+      return item.sold_price === null ? "" : formatCost(item.sold_price);
     case "listing_url":
       if (item.listings.length > 1) return `${item.listings.length} listings`;
       return item.listings.length === 1 ? (item.listings[0]?.url ?? "") : item.listing_url;
@@ -591,6 +619,7 @@ const AcquisitionItemsPanel = ({
         );
       case "allocated_cost":
       case "list_price":
+      case "sold_price":
         return (
           <CompactInput
             label={field.header}
@@ -665,7 +694,7 @@ const AcquisitionItemsPanel = ({
   };
 
   const renderAddControl = (field: ItemField) => {
-    if (field.id === "list_price" || field.id === "listing_url") {
+    if (field.id === "list_price" || field.id === "sold_price" || field.id === "listing_url") {
       return null;
     }
 

@@ -17,10 +17,19 @@ const ordinalDay = (day: number): string => {
     }
 };
 
+const utcDate = (value: Date | string): Date => (value instanceof Date ? value : new Date(value));
+
 export const formatDate = (value: Date | string): string => {
-    const date = value instanceof Date ? value : new Date(value);
+    const date = utcDate(value);
     const month = date.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' });
     return `${month} ${ordinalDay(date.getUTCDate())}, ${date.getUTCFullYear()}`;
+};
+
+export const formatNumericDate = (value: Date | string): string => {
+    const date = utcDate(value);
+    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(date.getUTCDate()).padStart(2, '0');
+    return `${month}/${day}/${date.getUTCFullYear()}`;
 };
 
 export const escapeLike = (value: string): string => value.replace(/[\\%_]/g, (char) => `\\${char}`);

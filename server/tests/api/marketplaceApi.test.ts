@@ -219,6 +219,8 @@ describe('marketplace API', () => {
         await pollSales(fetchHttp, origins);
         const afterPoll = (await getItems(businessId, { id: marketItem.id })).items[0];
         expect(afterPoll?.status).toBe('sold');
+        expect(afterPoll?.sold_price).toBe(afterPoll?.listings.find((listing) => listing.platform === 'ebay')?.price);
+        expect(afterPoll?.sold_at).toBeTruthy();
         expect(afterPoll?.listings.find((listing) => listing.platform === 'ebay')?.status).toBe('sold');
         expect(afterPoll?.listings.find((listing) => listing.platform === 'etsy')?.status).toBe('ended');
         expect(afterPoll?.listings.find((listing) => listing.platform === 'whatnot')?.status).toBe('ended');

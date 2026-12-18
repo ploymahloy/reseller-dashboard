@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'ad73af3c6bcfed7b44ff5986b66d5668cea20093e2bf4779ee48978358653711'>;
+  StorageHashBase<'cea91a197c8cfa4547999b895f6370dce6b886f0709644b161976978cfa00622'>;
 export type ExecutionHash =
   ExecutionHashBase<'5c10c35cd202284d0a72c8fe0cd727f0555af7e8c291a0f475272a45f7c6b437'>;
 export type ProfileHash =
@@ -464,6 +464,8 @@ export namespace Models {
     listing_url: FieldOutputTypes['public']['Item']['listing_url'];
     name: FieldOutputTypes['public']['Item']['name'];
     sku: FieldOutputTypes['public']['Item']['sku'];
+    sold_at: FieldOutputTypes['public']['Item']['sold_at'];
+    sold_price: FieldOutputTypes['public']['Item']['sold_price'];
     status: FieldOutputTypes['public']['Item']['status'];
     updated_at: FieldOutputTypes['public']['Item']['updated_at'];
     acquisition: public_Acquisition;
@@ -896,6 +898,20 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly sold_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly sold_price: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 12; readonly scale: 2 };
+                  readonly many: false;
+                };
                 readonly status: {
                   readonly dataType: 'pg/enum';
                   readonly codecId: 'pg/enum@1';
@@ -938,6 +954,11 @@ type ContractBase = Omit<
                 {
                   readonly name: 'item_business_id_idx';
                   readonly columns: readonly ['business_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'item_business_id_sold_at_idx';
+                  readonly columns: readonly ['business_id', 'sold_at'];
                   readonly unique: false;
                 },
                 {
@@ -1830,6 +1851,22 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly sold_at: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly sold_price: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 12; readonly scale: 2 };
+                };
+              };
               readonly status: {
                 readonly nullable: false;
                 readonly type: {
@@ -1909,6 +1946,8 @@ type ContractBase = Omit<
                 readonly listing_url: { readonly column: 'listing_url' };
                 readonly name: { readonly column: 'name' };
                 readonly sku: { readonly column: 'sku' };
+                readonly sold_at: { readonly column: 'sold_at' };
+                readonly sold_price: { readonly column: 'sold_price' };
                 readonly status: { readonly column: 'status' };
                 readonly updated_at: { readonly column: 'updated_at' };
               };

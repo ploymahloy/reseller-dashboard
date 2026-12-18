@@ -454,6 +454,27 @@
                   "kind": "scalar"
                 }
               },
+              "sold_at": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "sold_price": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 12,
+                    "scale": 2
+                  }
+                }
+              },
               "status": {
                 "nullable": false,
                 "type": {
@@ -576,6 +597,12 @@
                 },
                 "sku": {
                   "column": "sku"
+                },
+                "sold_at": {
+                  "column": "sold_at"
+                },
+                "sold_price": {
+                  "column": "sold_price"
                 },
                 "status": {
                   "column": "status"
@@ -1945,6 +1972,11 @@
                   "expression": "TRIM(sku) <> ''",
                   "name": "item_sku_not_blank_6054bf7e",
                   "prefix": "item_sku_not_blank"
+                },
+                {
+                  "expression": "sold_price IS NULL OR sold_price >= 0",
+                  "name": "item_sold_price_nonnegative_79205855",
+                  "prefix": "item_sold_price_nonnegative"
                 }
               ],
               "columns": {
@@ -2029,6 +2061,23 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "sold_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "sold_price": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 12,
+                    "scale": 2
+                  }
                 },
                 "status": {
                   "codecId": "pg/enum@1",
@@ -2128,6 +2177,14 @@
                     "business_id"
                   ],
                   "name": "item_business_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "business_id",
+                    "sold_at"
+                  ],
+                  "name": "item_business_id_sold_at_idx",
                   "unique": false
                 },
                 {
@@ -2920,7 +2977,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "ad73af3c6bcfed7b44ff5986b66d5668cea20093e2bf4779ee48978358653711"
+    "storageHash": "cea91a197c8cfa4547999b895f6370dce6b886f0709644b161976978cfa00622"
   },
   "execution": {
     "executionHash": "5c10c35cd202284d0a72c8fe0cd727f0555af7e8c291a0f475272a45f7c6b437",

@@ -11,7 +11,7 @@ import {
   getListing,
   updateListing
 } from './listing.service.js';
-import { CreateListingRequestSchema, UpdateListingRequestSchema } from './listing.schema.js';
+import { CreateListingRequestSchema, MarkListingSoldRequestSchema, UpdateListingRequestSchema } from './listing.schema.js';
 
 const listingId = (value: string | string[] | undefined): number | null => {
   const raw = Array.isArray(value) ? value[0] : value;
@@ -29,7 +29,10 @@ const sendListingError = (res: Response, error: unknown) => {
     res.status(409).json({ error: error.message });
     return;
   }
-  if (error instanceof ActiveListingRequiresUrlError) {
+  if (
+    error instanceof ActiveListingRequiresUrlError ||
+    (error instanceof Error && error.message === 'A sold item requires a sold price.')
+  ) {
     res.status(400).json({ error: error.message });
     return;
   }
@@ -120,7 +123,24 @@ const postAction = (
 };
 
 listingRouter.post('/:id/end', postAction((businessId, id) => endOnMarketplace(businessId, id)));
-listingRouter.post('/:id/sold', postAction((businessId, id) => completeSale(businessId, id)));
+listingRouter.post('/:id/sold', async (req: Request, res: Response) => {
+  try {
+    const id = listingId(req.params['id']);
+    if (id === null) {
+      res.status(400).json({ error: 'Listing ID is required.' });
+      return;
+    }
+    const parsed = MarkListingSoldRequestSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({ error: 'A sold item requires a sold price.', issues: parsed.error.issues });
+      return;
+    }
+    const listing = await completeSale(requestBusinessId(req), id, undefined, {}, parsed.data.sold_price);
+    res.status(200).json(listing);
+  } catch (error) {
+    sendListingError(res, error);
+  }
+});
 listingRouter.post('/:id/confirm', postAction((businessId, id) => confirmListingEnded(businessId, id)));
 listingRouter.post('/:id/publish', postAction((businessId, id) => publishListing(businessId, id)));
 listingRouter.post('/:id/retry', postAction((businessId, id) => retryListing(businessId, id)));

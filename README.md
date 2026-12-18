@@ -39,6 +39,7 @@ Because every item stays linked to the purchase it came from, cost and profit ro
 - **Inventory view.** A searchable, sortable, paginated table of every item in the business. Users can filter by name, SKU, acquisition, condition, status, and cost range, and the filter options adapt to what is actually in their inventory.
 - **Queue view.** Items that are ready to list, with an asking price and listing details. Listing an item saves the platform listings and moves it off the queue.
 - **Listings view.** Items that are already listed. Editing a listing saves the platform details, and taking a listing down keeps them for the next time and returns the item to Queue. Photos upload from the listing dialog and appear on each Listed card.
+- **Reports view.** Profit by item, acquisition, and supplier. Realized profit is sold price minus allocated cost. Scrap is a loss, returns reverse the sale, and unsold inventory is shown as remaining cost.
 - **Inventory and acquisition backend.** Recording a purchase creates the acquisition and all of its items in one all-or-nothing transaction, and items can be updated as they move through the pipeline.
 - **Design system.** A library of accessible, responsive UI components and design tokens that the rest of the product is built on, documented in Storybook.
 
@@ -61,7 +62,7 @@ Because every item stays linked to the purchase it came from, cost and profit ro
 - [ ] Hosted production and staging environments
 - [ ] CI pipeline running type checks, lint, and tests on every change
 
-- [ ] Profit reporting by item, acquisition, and supplier
+- [x] Profit reporting by item, acquisition, and supplier
 - [ ] Marketplace integrations to sync listings and sales
 - [ ] Cross-listing feature that manages single-product listings across multiple platforms
   - [ ] Webhook to replace sales poller
@@ -143,8 +144,10 @@ Because the product's numbers are financial, data integrity is enforced in the d
 | `GET` | `/media/:storageKey` | Serve an uploaded listing photo |
 | `GET` | `/items/quantities` | Item counts per SKU |
 | `PATCH` | `/items/:id` | Update an item, such as advancing its status or setting its list price |
+| `POST` | `/listings/:id/sold` | Mark a listing sold. Body requires `sold_price`. |
+| `GET` | `/reports/profit` | Profit summary and rollups by item, acquisition, and supplier. Optional `sold_from`, `sold_to`, `page`, and `page_size`. |
 
-`GET /items` accepts `page`, `page_size` (max 100), `sort`, `order`, and a filter for any item field, plus `allocated_cost_max` and `list_price_max` for range queries. Along with the page of items, it returns the total count, the highest cost, the highest list price, and the statuses and conditions present in the data, so the UI can build filters that match the user's actual inventory. A listed item must have a list price and a listing URL. `listing_url` is a non-null string: empty until the item is listed, then an http or https URL. `PATCH /items/:id` returns `400` when a status change to `listed` would leave either one empty.
+`GET /items` accepts `page`, `page_size` (max 100), `sort`, `order`, and a filter for any item field, plus `allocated_cost_max` and `list_price_max` for range queries. Along with the page of items, it returns the total count, the highest cost, the highest list price, and the statuses and conditions present in the data, so the UI can build filters that match the user's actual inventory. A listed item must have a list price and a listing URL. `listing_url` is a non-null string: empty until the item is listed, then an http or https URL. `PATCH /items/:id` returns `400` when a status change to `listed` would leave either one empty. A status change to `sold`, `shipped`, or `completed` requires `sold_price`. Marketplace-polled sales default `sold_price` to the listing price.
 
 Listing photos are stored on disk in `IMAGE_DIR` (default `server/data/images`). The gallery URL stored in the database is `${PUBLIC_API_URL}/media/:storageKey` and has no signature. `PUBLIC_API_URL` defaults to `http://localhost:3000`. The browser loads that URL with the session cookie. Publish appends a 15-minute signature because marketplace servers fetch the bytes themselves. Each item can have up to 8 JPEG, PNG, or WebP photos, 8 MB each. The first photo is the Listed card thumbnail.
 
@@ -154,6 +157,6 @@ Validation failures return `400`, and database constraint violations are mapped 
 
 - **Integration tests against a real database.** The server suite runs against Postgres rather than mocks. Every write happens inside a transaction that is rolled back at the end, and the suite then verifies the data matches its starting state. The tests cover case-insensitive supplier matching, search wildcard escaping, money precision, item updates, and duplicate handling.
 - **Component tests.** Design system components are tested in a real headless browser through Storybook and Vitest, with automated accessibility checks.
-- **E2E tests.** Playwright covers critical reseller workflows (acquisitions, item edits, listing, takedown, sold) against the real stack. Prerequisites: Docker Postgres on port 5433, migrations applied (`npm run db:update`), and `server/.env` configured (see `server/.env.docker.example`). The suite starts the API on `:3000` and the Vite client on `:5174` (so a separate app on `:5173` is not reused). Optional overrides live in `e2e/.env` (see `e2e/.env.example`). Install the browser once with `npx playwright install chromium`, then run `npm run test:e2e`.
+- **E2E tests.** Playwright covers critical reseller workflows (acquisitions, item edits, listing, takedown, sold, profit reports) against the real stack. Prerequisites: Docker Postgres on port 5433, migrations applied (`npm run db:update`), and `server/.env` configured (see `server/.env.docker.example`). The suite starts the API on `:3000` and the Vite client on `:5174` (so a separate app on `:5173` is not reused). Optional overrides live in `e2e/.env` (see `e2e/.env.example`). Install the browser once with `npx playwright install chromium`, then run `npm run test:e2e`.
 - **Development seed.** `npm run db:seed` fills the existing ADMIN account with demo suppliers, acquisitions, pipeline items, listings, photos, and reportable sales so every screen has something to show. The target email defaults to `patrick.mahloy@gmail.com` and can be overridden with `SEED_EMAIL`. If that business already has any supplier, acquisition, or item, the script skips and leaves the existing rows unchanged.
 - **Strict TypeScript** across the client and server, including `noUncheckedIndexedAccess`.

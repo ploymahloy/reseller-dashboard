@@ -51,6 +51,7 @@ test.describe("listings", () => {
 
     const dialog = page.getByRole("dialog").filter({ hasText: "Mark sold" });
     await expect(dialog).toBeVisible();
+    await dialog.getByLabel("Sale price").fill("25");
     await dialog.getByRole("button", { name: "Sold" }).click();
 
     await expectToast(page, "Marked sold");
