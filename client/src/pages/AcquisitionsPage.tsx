@@ -1,5 +1,6 @@
 import { Fragment, type JSX, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { type LoadState } from "@/api/loadState";
 import { request } from "@/api/request";
 import { type Acquisition, type AcquisitionPage } from "shared/acquisition.schema";
 import {
@@ -13,6 +14,7 @@ import {
   ItemStatusLabel,
   isListingUrl,
 } from "shared/item.schema";
+import { isRealizedStatus } from "shared/item.lifecycle";
 import {
   Button,
   ChevronDownIcon,
@@ -123,8 +125,6 @@ const createItemFields = itemFields.filter(
   (field) => field.id !== "list_price" && field.id !== "sold_price" && field.id !== "listing_url",
 );
 
-const realizedStatus = (status: ItemStatus) => status === "sold" || status === "shipped" || status === "completed";
-
 const singleListingUrl = (item: Item) =>
   item.listings.length === 1 ? (item.listings[0]?.url ?? "") : "";
 
@@ -200,7 +200,7 @@ const validateDraft = (draft: ItemDraft): ItemDraftErrors => {
     }
   }
 
-  if (realizedStatus(draft.status) && (draft.sold_price === "" || readMoney(draft.sold_price) === undefined)) {
+  if (isRealizedStatus(draft.status) && (draft.sold_price === "" || readMoney(draft.sold_price) === undefined)) {
     errors.sold_price = "Sold items require a sold price.";
   }
 
@@ -262,17 +262,6 @@ const draftToPatch = (item: Item, draft: ItemDraft): BatchUpdateItemEntry | null
   }
 
   if (!changed) return null;
-
-  if (draft.status === "listed") {
-    patch.status = "listed";
-    patch.list_price = listPrice;
-    if (draft.listing_count <= 1) patch.listing_url = listingUrl;
-  }
-
-  if (realizedStatus(draft.status)) {
-    patch.status = draft.status;
-    patch.sold_price = soldPrice;
-  }
 
   return patch;
 };
@@ -903,19 +892,12 @@ const AcquisitionItemsPanel = ({
 
 export const AcquisitionsPage = () => {
   // Data state
-  const [data, setData] = useState<Acquisition[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [totalItems, setTotalItems] = useState(0);
   const [selectedManifest, setSelectedManifest] = useState<string | null>(null);
-  const [highestPurchasePrice, setHighestPurchasePrice] = useState(0);
-  const [highestFreightCost, setHighestFreightCost] = useState(0);
   const [itemsCache, setItemsCache] = useState<ItemsCache>({});
   const [selectedAcquisition, setSelectedAcquisition] = useState<Acquisition | null>(null);
-
-  // Request states
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
+  const [loadState, setLoadState] = useState<LoadState<AcquisitionPage>>({ status: "loading" });
   const [sort, setSort] = useState<TableSort | undefined>(undefined);
   const [filters, setFilters] = useState<TableFilter[]>([]);
   const debouncedSort = useDebouncedValue(sort);
@@ -946,21 +928,13 @@ export const AcquisitionsPage = () => {
       if (value !== "") params.set(filter.columnId, value);
     }
 
-    return request<AcquisitionPage>(`/acquisitions?${params}`, { setLoading: setIsLoading }).then((result) => {
+    setLoadState({ status: "loading" });
+    return request<AcquisitionPage>(`/acquisitions?${params}`).then((result) => {
       if (!result.ok) {
-        setData([]);
-        setTotalItems(0);
-        setHighestPurchasePrice(0);
-        setHighestFreightCost(0);
-        setError(result.error);
+        setLoadState({ status: "error", error: result.error });
         return;
       }
-
-      setData(result.data.acquisitions);
-      setTotalItems(result.data.total_items);
-      setHighestPurchasePrice(result.data.highest_purchase_price);
-      setHighestFreightCost(result.data.highest_freight_cost);
-      setError(null);
+      setLoadState({ status: "ready", data: result.data });
     });
   }, [page, pageSize, debouncedSort, debouncedFilters]);
 
@@ -1004,7 +978,7 @@ export const AcquisitionsPage = () => {
   }, []);
 
   const spinnerOrMessage: JSX.Element =
-    isLoading
+    loadState.status === "loading"
       ? (
         <>
           <Icon size="xl">
@@ -1013,9 +987,15 @@ export const AcquisitionsPage = () => {
           <span className="sr-only">Loading</span>
         </>
       )
-      : error
+      : loadState.status === "error"
         ? <span>An error occurred while loading the acquisitions. Please refresh the page.</span>
         : <span>{filters.length > 0 ? "No acquisitions match these filters" : "No acquisitions"}</span>;
+
+  const pageData = loadState.status === "ready" ? loadState.data : null;
+  const data = pageData?.acquisitions ?? [];
+  const totalItems = pageData?.total_items ?? 0;
+  const highestPurchasePrice = pageData?.highest_purchase_price ?? 0;
+  const highestFreightCost = pageData?.highest_freight_cost ?? 0;
 
   const tableColumns: Array<Column<Acquisition>> = [
     columns[0]!,

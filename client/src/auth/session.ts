@@ -1,9 +1,7 @@
 import { BASE_URL } from "@/api/config";
+import { SessionView, type SessionView as Session } from "shared/session.schema";
 
-export type Session = {
-  email: string;
-  business_name: string;
-};
+export type { Session };
 
 const STORED_SESSION_KEY = "reseller.session";
 
@@ -15,10 +13,9 @@ const sessionStore = (): Storage | null => {
   }
 };
 
-const isSession = (value: unknown): value is Session => {
-  if (typeof value !== "object" || value === null) return false;
-  if (!("email" in value) || !("business_name" in value)) return false;
-  return typeof value.email === "string" && typeof value.business_name === "string";
+const parseSession = (value: unknown): Session | null => {
+  const parsed = SessionView.safeParse(value);
+  return parsed.success ? parsed.data : null;
 };
 
 export const readStoredSession = (): Session | null => {
@@ -27,8 +24,7 @@ export const readStoredSession = (): Session | null => {
   try {
     const raw = store.getItem(STORED_SESSION_KEY);
     if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    return isSession(parsed) ? parsed : null;
+    return parseSession(JSON.parse(raw));
   } catch {
     return null;
   }
@@ -56,7 +52,7 @@ const readError = async (response: Response, fallback: string) => {
 export const readSession = async (): Promise<Session | null> => {
   const response = await fetch(`${BASE_URL}/session`, { credentials: "include" });
   if (!response.ok) return null;
-  return (await response.json()) satisfies Session;
+  return parseSession(await response.json());
 };
 
 export const login = async (email: string, password: string): Promise<Session> => {
@@ -69,7 +65,9 @@ export const login = async (email: string, password: string): Promise<Session> =
   if (!response.ok) {
     throw new Error(await readError(response, "Could not log in."));
   }
-  return (await response.json()) satisfies Session;
+  const session = parseSession(await response.json());
+  if (!session) throw new Error("Could not log in.");
+  return session;
 };
 
 export const registerAccount = async (

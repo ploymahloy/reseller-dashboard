@@ -54,12 +54,15 @@ const toStored = (row: ConnectionRow): StoredConnection | null => {
   };
 };
 
-export const toMarketplaceView = (connection: StoredConnection | null, platform: ApiConnectionPlatform): MarketplaceView => ({
-  platform,
-  connected: connection !== null,
-  external_account_id: connection?.external_account_id ?? '',
-  settings: connection?.settings ?? {}
-});
+export const toMarketplaceView = (connection: StoredConnection | null, platform: ApiConnectionPlatform): MarketplaceView =>
+  connection === null
+    ? { platform, connected: false }
+    : {
+      platform,
+      connected: true,
+      external_account_id: connection.external_account_id,
+      settings: connection.settings
+    };
 
 export const listConnections = async (businessId: number): Promise<StoredConnection[]> =>
   withBusiness(businessId, async () => {

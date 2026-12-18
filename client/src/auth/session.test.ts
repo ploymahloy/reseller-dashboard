@@ -34,6 +34,11 @@ describe("stored session", () => {
     expect(readStoredSession()).toBeNull();
   });
 
+  it("ignores a stored value whose fields are the wrong type", () => {
+    storage.setItem("reseller.session", JSON.stringify({ email: 1, business_name: "404 Wholesale" }));
+    expect(readStoredSession()).toBeNull();
+  });
+
   it("clears the saved session view", () => {
     writeStoredSession({ email: "pat@example.com", business_name: "404 Wholesale" });
     clearStoredSession();

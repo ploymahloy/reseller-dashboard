@@ -79,6 +79,28 @@ const SoldPriceInput = z.union([
   z.coerce.number().nonnegative({ error: 'Sold price cannot be negative.' })
 ]);
 
+const REALIZED_WRITE_STATUSES = new Set(['sold', 'shipped', 'completed']);
+
+const refineItemWrite = (
+  value: { status?: ItemStatus; list_price?: number | null; sold_price?: number | null },
+  ctx: z.RefinementCtx
+) => {
+  if (value.status === 'listed' && value.list_price === null) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'A listed item requires a list price.',
+      path: ['list_price']
+    });
+  }
+  if (value.status !== undefined && REALIZED_WRITE_STATUSES.has(value.status) && value.sold_price === null) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'A sold item requires a sold price.',
+      path: ['sold_price']
+    });
+  }
+};
+
 export const UpdateItemRequestSchema = ItemSchema.omit({ listings: true, thumbnail_url: true }).partial().extend({
   id: z.coerce.number().optional(),
   acquisition_id: z.coerce.number().optional(),
@@ -87,7 +109,7 @@ export const UpdateItemRequestSchema = ItemSchema.omit({ listings: true, thumbna
   sold_price: SoldPriceInput.optional(),
   listing_url: ListingUrl.optional(),
   status: ItemStatus.optional()
-});
+}).superRefine(refineItemWrite);
 
 export type UpdateItemRequest = z.infer<typeof UpdateItemRequestSchema>;
 
@@ -117,7 +139,7 @@ export const BatchUpdateItemEntrySchema = z.object({
   sold_price: SoldPriceInput.optional(),
   listing_url: ListingUrl.optional(),
   status: ItemStatus.optional()
-});
+}).superRefine(refineItemWrite);
 
 export type BatchUpdateItemEntry = z.infer<typeof BatchUpdateItemEntrySchema>;
 
@@ -184,8 +206,8 @@ export type ItemPage = {
   total_items: number;
   highest_allocated_cost: number;
   highest_list_price: number;
-  available_statuses: Partial<ItemStatus>[];
-  available_conditions: Partial<ItemCondition>[];
+  available_statuses: ItemStatus[];
+  available_conditions: ItemCondition[];
 };
 
 export const ItemQuantitySortField = z.enum(['name', 'sku', 'quantity']);

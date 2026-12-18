@@ -26,13 +26,12 @@ import { db, Tx } from '@/prisma/db.js';
 import { type SortOrder } from 'shared/schema';
 import { isListingUrl } from 'shared/url';
 import { asMoney, escapeLike } from 'shared/utils';
+import { isRealizedStatus } from 'shared/item.lifecycle';
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
 
 type ItemClient = typeof db | Tx;
-
-const REALIZED_STATUSES = new Set(['sold', 'shipped', 'completed']);
 
 export class BatchItemUpdateError extends Error {
   readonly id: number;
@@ -326,7 +325,7 @@ const updateItemWith = async (
   if (nextStatus === 'listed' && !willHaveActiveListing) throw new Error('A listed item requires a listing URL.');
 
   const nextSoldPrice = data.sold_price !== undefined ? data.sold_price : asSoldPrice(current.sold_price);
-  if (REALIZED_STATUSES.has(nextStatus) && nextSoldPrice === null) throw new Error('A sold item requires a sold price.');
+  if (isRealizedStatus(nextStatus) && nextSoldPrice === null) throw new Error('A sold item requires a sold price.');
 
   const {
     allocated_cost: allocatedCost,
@@ -339,7 +338,7 @@ const updateItemWith = async (
   } = data;
   void _listings;
   void _soldAt;
-  const becomingSold = REALIZED_STATUSES.has(nextStatus) && !REALIZED_STATUSES.has(current.status);
+  const becomingSold = isRealizedStatus(nextStatus) && !isRealizedStatus(current.status);
   const changes = {
     ...fields,
     ...(allocatedCost === undefined ? {} : { allocated_cost: allocatedCost.toFixed(2) }),

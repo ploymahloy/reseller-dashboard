@@ -10,12 +10,22 @@ import {
 } from "./session";
 import { Icon, SpinnerIcon } from "@/components";
 
-type SessionState = {
+type SessionLoadState =
+  | { status: "loading" }
+  | { status: "anonymous" }
+  | { status: "authenticated"; session: Session };
+
+type SessionContextValue = {
   session: Session | null;
   setSession: (session: Session | null) => void;
 };
 
-const SessionContext = createContext<SessionState | null>(null);
+const SessionContext = createContext<SessionContextValue | null>(null);
+
+const sessionFromStorage = (): SessionLoadState => {
+  const stored = readStoredSession();
+  return stored ? { status: "authenticated", session: stored } : { status: "loading" };
+};
 
 export const useSession = () => {
   const value = useContext(SessionContext);
@@ -24,14 +34,14 @@ export const useSession = () => {
 };
 
 export const SessionProvider = ({ children }: { children: ReactNode }) => {
-  const [session, setSessionState] = useState<Session | null | undefined>(() => readStoredSession() ?? undefined);
+  const [state, setState] = useState<SessionLoadState>(sessionFromStorage);
   const writes = useRef(0);
 
   const setSession = useCallback((next: Session | null) => {
     writes.current += 1;
     if (next) writeStoredSession(next);
     else clearStoredSession();
-    setSessionState(next);
+    setState(next ? { status: "authenticated", session: next } : { status: "anonymous" });
   }, []);
 
   useEffect(() => {
@@ -42,25 +52,27 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
         if (cancelled || writes.current !== seen) return;
         if (next) writeStoredSession(next);
         else clearStoredSession();
-        setSessionState(next);
+        setState(next ? { status: "authenticated", session: next } : { status: "anonymous" });
       })
       .catch(() => {
         if (cancelled || writes.current !== seen) return;
         if (readStoredSession()) return;
-        setSessionState(null);
+        setState({ status: "anonymous" });
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  if (session === undefined) {
+  if (state.status === "loading") {
     return (
       <div className="flex min-h-svh items-center justify-center bg-canvas">
         <Icon className="size-10"><SpinnerIcon /></Icon>
       </div>
     );
   }
+
+  const session = state.status === "authenticated" ? state.session : null;
 
   return (
     <SessionContext.Provider value={{ session, setSession }}>

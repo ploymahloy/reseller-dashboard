@@ -1,5 +1,6 @@
 import { type JSX, useEffect, useMemo, useState } from "react";
 
+import { type LoadState } from "@/api/loadState";
 import { request } from "@/api/request";
 import {
   Button,
@@ -101,9 +102,7 @@ export const ReportsPage = (): JSX.Element => {
   const [itemSort, setItemSort] = useState<TableSort>();
   const [acquisitionSort, setAcquisitionSort] = useState<TableSort>();
   const [supplierSort, setSupplierSort] = useState<TableSort>();
-  const [report, setReport] = useState<ProfitReport | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
+  const [loadState, setLoadState] = useState<LoadState<ProfitReport>>({ status: "loading" });
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editPrice, setEditPrice] = useState("");
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -117,16 +116,16 @@ export const ReportsPage = (): JSX.Element => {
   }, [soldFrom, soldTo]);
 
   const load = async () => {
-    setIsLoading(true);
+    setLoadState({ status: "loading" });
     const result = await request<ProfitReport>(`/reports/profit${query}`);
-    setIsLoading(false);
     if (!result.ok) {
-      setError(result.error);
+      setLoadState({ status: "error", error: result.error });
       return;
     }
-    setError(null);
-    setReport(result.data);
+    setLoadState({ status: "ready", data: result.data });
   };
+
+  const report = loadState.status === "ready" ? loadState.data : null;
 
   useEffect(() => {
     void load();
@@ -196,9 +195,9 @@ export const ReportsPage = (): JSX.Element => {
       },
   );
 
-  const empty = isLoading ? (
+  const empty = loadState.status === "loading" ? (
     <SpinnerIcon />
-  ) : error ? (
+  ) : loadState.status === "error" ? (
     <span>An error occurred while loading the profit report. Please refresh the page.</span>
   ) : (
     <span>No sales or scrap losses in this range yet.</span>
