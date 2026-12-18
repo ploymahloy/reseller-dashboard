@@ -6,7 +6,21 @@ import { focusRing } from "@/components/styles";
 import { useSession } from "@/auth/SessionGate";
 import { logout } from "@/auth/session";
 import { cx } from "@/utils/cx";
+import { BrandIcon } from "./BrandIcon";
 import { SettingsSlideout } from "./SettingsSlideout";
+
+const BrandWordmark = () => (
+    <>
+        <span
+            className="inline-flex size-8 text-black lg:hidden dark:text-white"
+            role="img"
+            aria-label="Reseller Dashboard"
+        >
+            <BrandIcon />
+        </span>
+        <span className="hidden lg:inline">Reseller Dashboard</span>
+    </>
+);
 
 const menuItemClass = cx(
     "inline-flex h-9 w-full cursor-pointer items-center rounded-md px-3 font-sans text-[length:var(--text-body)] leading-[var(--text-body--line-height)] font-medium text-fg-muted",
@@ -55,7 +69,7 @@ export const Navbar = () => {
     return (
         <>
             <TopBar
-                wordmark="Reseller Dashboard"
+                wordmark={<BrandWordmark />}
                 label="Primary"
                 utility={
                     <div className="flex items-center gap-1">
