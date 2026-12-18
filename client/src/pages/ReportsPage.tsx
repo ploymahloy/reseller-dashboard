@@ -76,19 +76,17 @@ const acquisitionColumns: Array<Column<ProfitReport["acquisitions"][number]>> = 
   { id: "id", header: "ID", width: "80px", stack: "badge", cell: (row) => row.id },
   { id: "supplier_name", header: "Supplier", stack: "title", cell: (row) => row.supplier_name },
   { id: "purchase_date", header: "Purchased", width: "160px", cell: (row) => formatNumericDate(row.purchase_date) },
-  { id: "landed_cost", header: "Landed cost", align: "right", cell: (row) => formatCost(row.landed_cost) },
+  { id: "cost", header: "Cost", align: "right", cell: (row) => formatCost(row.cost) },
   { id: "revenue", header: "Revenue", align: "right", cell: (row) => formatCost(row.revenue) },
   { id: "profit", header: "Profit", align: "right", cell: (row) => profitCell(row.profit) },
-  { id: "remaining_cost", header: "Remaining cost", align: "right", cell: (row) => formatCost(row.remaining_cost) },
 ];
 
 const supplierColumns: Array<Column<ProfitReport["suppliers"][number]>> = [
   { id: "supplier_name", header: "Supplier", stack: "title", cell: (row) => row.supplier_name },
   { id: "acquisition_count", header: "Lots", width: "80px", cell: (row) => row.acquisition_count },
-  { id: "spend", header: "Spend", align: "right", cell: (row) => formatCost(row.spend) },
+  { id: "cost", header: "Cost", align: "right", cell: (row) => formatCost(row.cost) },
   { id: "revenue", header: "Revenue", align: "right", cell: (row) => formatCost(row.revenue) },
   { id: "profit", header: "Profit", align: "right", cell: (row) => profitCell(row.profit) },
-  { id: "remaining_cost", header: "Remaining cost", align: "right", cell: (row) => formatCost(row.remaining_cost) },
 ];
 
 const SummaryCard = ({ label, value, valueClass }: { label: string; value: string; valueClass?: string }) => (
@@ -224,9 +222,9 @@ export const ReportsPage = (): JSX.Element => {
       {report && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <SummaryCard label="Revenue" value={formatCost(report.summary.revenue)} />
-          <SummaryCard label="Net profit" value={formatCost(report.summary.net_profit)} />
+          <SummaryCard label="Cost" value={formatCost(report.summary.cost)} />
+          <SummaryCard label="Net profit" value={formatCost(report.summary.net_profit)} valueClass={profitTone(report.summary.net_profit)} />
           <SummaryCard label="Scrap losses" value={formatCost(report.summary.scrap_losses)} />
-          <SummaryCard label="Remaining inventory cost" value={formatCost(report.summary.remaining_inventory_cost)} />
         </div>
       )}
 

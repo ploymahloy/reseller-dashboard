@@ -27,11 +27,11 @@ type ProfitItem = {
 type ProfitReport = {
   summary: {
     revenue: number;
+    cost: number;
     cost_of_goods_sold: number;
     realized_profit: number;
     scrap_losses: number;
     net_profit: number;
-    remaining_inventory_cost: number;
     incomplete_sale_count: number;
   };
   items: ProfitItem[];
@@ -41,20 +41,18 @@ type ProfitReport = {
   acquisitions: Array<{
     id: number;
     supplier_name: string;
-    landed_cost: number;
+    cost: number;
     revenue: number;
     cost_of_goods_sold: number;
     profit: number;
-    remaining_cost: number;
     incomplete_sale_count: number;
   }>;
   suppliers: Array<{
     supplier_name: string;
     acquisition_count: number;
-    spend: number;
+    cost: number;
     revenue: number;
     profit: number;
-    remaining_cost: number;
     incomplete_sale_count: number;
   }>;
 };
@@ -95,7 +93,7 @@ const listAndSell = async (baseUrl: string, item: Item, soldPrice: number, stamp
 };
 
 describe('profit report API', () => {
-  it('rolls sold profit, scrap losses, returns, and remaining cost up by item, acquisition, and supplier', async () => {
+  it('rolls sold profit and scrap losses up by item, and profit as revenue minus cost by acquisition and supplier', async () => {
     const stamp = uniqueStamp();
     const app = createTestApp();
     await withTestServer(app, async (baseUrl) => {
@@ -122,11 +120,11 @@ describe('profit report API', () => {
 
         expect(report.summary).toMatchObject({
           revenue: 25,
+          cost: 30,
           cost_of_goods_sold: 10,
           realized_profit: 15,
           scrap_losses: 5,
-          net_profit: 10,
-          remaining_inventory_cost: 15,
+          net_profit: -5,
           incomplete_sale_count: 0
         });
 
@@ -146,21 +144,19 @@ describe('profit report API', () => {
         const acquisition = report.acquisitions.find((row) => row.id === lot.acquisition.id);
         expect(acquisition).toMatchObject({
           supplier_name: lot.supplier,
-          landed_cost: 30,
+          cost: 30,
           revenue: 25,
           cost_of_goods_sold: 10,
-          profit: 10,
-          remaining_cost: 15,
+          profit: -5,
           incomplete_sale_count: 0
         });
 
         const supplier = report.suppliers.find((row) => row.supplier_name === lot.supplier);
         expect(supplier).toMatchObject({
           acquisition_count: 1,
-          spend: 30,
+          cost: 30,
           revenue: 25,
-          profit: 10,
-          remaining_cost: 15
+          profit: -5
         });
       });
     });
@@ -192,7 +188,7 @@ describe('profit report API', () => {
     });
   });
 
-  it('filters realized sales by sold date and keeps remaining cost current', async () => {
+  it('filters realized sales by sold date', async () => {
     const stamp = uniqueStamp();
     const app = createTestApp();
     await withTestServer(app, async (baseUrl) => {
@@ -215,7 +211,8 @@ describe('profit report API', () => {
           await apiRequest(baseUrl, 'GET', `/reports/profit${toQuery({ sold_from: '2026-12-01', sold_to: '2026-12-31' })}`)
         ).json as ProfitReport;
         expect(report.summary.revenue).toBe(18);
-        expect(report.summary.remaining_inventory_cost).toBe(6);
+        expect(report.summary.cost).toBe(18);
+        expect(report.summary.net_profit).toBe(0);
         expect(report.items.some((row) => row.id === oldItem!.id)).toBe(false);
         expect(report.items.some((row) => row.id === newItem!.id)).toBe(true);
       });

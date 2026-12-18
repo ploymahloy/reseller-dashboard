@@ -9,7 +9,7 @@ import {
   type ProfitSupplier
 } from 'shared/report.schema';
 
-import { isRealizedStatus, isRemainingStatus, itemProfit, money } from './profit.js';
+import { isRealizedStatus, itemProfit, money } from './profit.js';
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
@@ -56,9 +56,9 @@ export const getProfitReport = async (businessId: number, query: ProfitReportQue
     const acquisitionById = new Map(acquisitions.map((acquisition) => [acquisition.id, acquisition]));
     const reportItems: ProfitItem[] = [];
     let revenue = 0;
+    let cost = 0;
     let costOfGoodsSold = 0;
     let scrapLosses = 0;
-    let remainingInventoryCost = 0;
     let incompleteSaleCount = 0;
 
     const acquisitionStats = new Map<number, ProfitAcquisition>();
@@ -67,11 +67,10 @@ export const getProfitReport = async (businessId: number, query: ProfitReportQue
         id: acquisition.id,
         supplier_name: acquisition.supplier_name,
         purchase_date: new Date(acquisition.purchase_date),
-        landed_cost: money(asMoney(acquisition.purchase_price) + asMoney(acquisition.freight_cost)),
+        cost: money(asMoney(acquisition.purchase_price) + asMoney(acquisition.freight_cost)),
         revenue: 0,
         cost_of_goods_sold: 0,
         profit: 0,
-        remaining_cost: 0,
         incomplete_sale_count: 0
       });
     }
@@ -82,11 +81,6 @@ export const getProfitReport = async (businessId: number, query: ProfitReportQue
       const acquisition = acquisitionById.get(row.acquisition_id);
       const stats = acquisitionStats.get(row.acquisition_id);
       const profit = itemProfit({ status: row.status, sold_price: soldPrice, allocated_cost: allocatedCost });
-
-      if (isRemainingStatus(row.status)) {
-        remainingInventoryCost += allocatedCost;
-        if (stats) stats.remaining_cost = money(stats.remaining_cost + allocatedCost);
-      }
 
       const saleDate = row.status === 'scrapped' ? row.updated_at : row.sold_at;
       const includeInRange = inRange(saleDate, query.sold_from, query.sold_to);
@@ -129,11 +123,8 @@ export const getProfitReport = async (businessId: number, query: ProfitReportQue
     }
 
     for (const stats of acquisitionStats.values()) {
-      const scrapForLot = reportItems
-        .filter((item) => item.acquisition_id === stats.id && item.status === 'scrapped')
-        .reduce((total, item) => total + item.allocated_cost, 0);
-      stats.profit = money(stats.revenue - stats.cost_of_goods_sold - scrapForLot);
-      stats.remaining_cost = money(stats.remaining_cost);
+      cost += stats.cost;
+      stats.profit = money(stats.revenue - stats.cost);
     }
 
     const suppliers = new Map<string, ProfitSupplier>();
@@ -141,17 +132,15 @@ export const getProfitReport = async (businessId: number, query: ProfitReportQue
       const current = suppliers.get(stats.supplier_name) ?? {
         supplier_name: stats.supplier_name,
         acquisition_count: 0,
-        spend: 0,
+        cost: 0,
         revenue: 0,
         profit: 0,
-        remaining_cost: 0,
         incomplete_sale_count: 0
       };
       current.acquisition_count += 1;
-      current.spend = money(current.spend + stats.landed_cost);
+      current.cost = money(current.cost + stats.cost);
       current.revenue = money(current.revenue + stats.revenue);
-      current.profit = money(current.profit + stats.profit);
-      current.remaining_cost = money(current.remaining_cost + stats.remaining_cost);
+      current.profit = money(current.revenue - current.cost);
       current.incomplete_sale_count += stats.incomplete_sale_count;
       suppliers.set(stats.supplier_name, current);
     }
@@ -163,14 +152,15 @@ export const getProfitReport = async (businessId: number, query: ProfitReportQue
     const itemsPage = paged ? reportItems.slice((page - 1) * pageSize, page * pageSize) : reportItems;
 
     const realizedProfit = money(revenue - costOfGoodsSold);
+    const totalCost = money(cost);
     return {
       summary: {
         revenue: money(revenue),
+        cost: totalCost,
         cost_of_goods_sold: money(costOfGoodsSold),
         realized_profit: realizedProfit,
         scrap_losses: money(scrapLosses),
-        net_profit: money(realizedProfit - scrapLosses),
-        remaining_inventory_cost: money(remainingInventoryCost),
+        net_profit: money(revenue - totalCost),
         incomplete_sale_count: incompleteSaleCount
       },
       items: itemsPage,

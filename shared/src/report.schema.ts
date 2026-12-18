@@ -29,11 +29,11 @@ export type ProfitItem = z.infer<typeof ProfitItemSchema>;
 
 export type ProfitSummary = {
   revenue: number;
+  cost: number;
   cost_of_goods_sold: number;
   realized_profit: number;
   scrap_losses: number;
   net_profit: number;
-  remaining_inventory_cost: number;
   incomplete_sale_count: number;
 };
 
@@ -41,21 +41,19 @@ export type ProfitAcquisition = {
   id: number;
   supplier_name: string;
   purchase_date: Date;
-  landed_cost: number;
+  cost: number;
   revenue: number;
   cost_of_goods_sold: number;
   profit: number;
-  remaining_cost: number;
   incomplete_sale_count: number;
 };
 
 export type ProfitSupplier = {
   supplier_name: string;
   acquisition_count: number;
-  spend: number;
+  cost: number;
   revenue: number;
   profit: number;
-  remaining_cost: number;
   incomplete_sale_count: number;
 };
 

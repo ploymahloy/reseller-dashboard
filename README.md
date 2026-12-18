@@ -39,7 +39,7 @@ Because every item stays linked to the purchase it came from, cost and profit ro
 - **Inventory view.** A searchable, sortable, paginated table of every item in the business. Users can filter by name, SKU, acquisition, condition, status, and cost range, and the filter options adapt to what is actually in their inventory.
 - **Queue view.** Items that are ready to list, with an asking price and listing details. Listing an item saves the platform listings and moves it off the queue.
 - **Listings view.** Items that are already listed. Editing a listing saves the platform details, and taking a listing down keeps them for the next time and returns the item to Queue. Photos upload from the listing dialog and appear on each Listed card.
-- **Reports view.** Profit by item, acquisition, and supplier. Realized profit is sold price minus allocated cost. Scrap is a loss, returns reverse the sale, and unsold inventory is shown as remaining cost.
+- **Reports view.** Profit by item, acquisition, and supplier. Item profit is sold price minus cost. Acquisition and supplier profit is revenue minus cost. Scrap is a loss, and returns reverse the sale.
 - **Inventory and acquisition backend.** Recording a purchase creates the acquisition and all of its items in one all-or-nothing transaction, and items can be updated as they move through the pipeline.
 - **Design system.** A library of accessible, responsive UI components and design tokens that the rest of the product is built on, documented in Storybook.
 

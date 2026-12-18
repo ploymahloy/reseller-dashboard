@@ -38,8 +38,9 @@ type AcquisitionPage = { acquisitions: Array<{ id: number; supplier_name: string
 type ProfitReport = {
   summary: {
     revenue: number;
+    cost: number;
     scrap_losses: number;
-    remaining_inventory_cost: number;
+    net_profit: number;
   };
   items: Array<{ status: string; sold_price: number | null; profit: number | null; sold_at: string | null }>;
   suppliers: Array<{ supplier_name: string }>;
@@ -113,8 +114,9 @@ describe('development seed', () => {
 
         const report = (await apiRequest(baseUrl, 'GET', '/reports/profit')).json as ProfitReport;
         expect(report.summary.revenue).toBeGreaterThan(0);
+        expect(report.summary.cost).toBeGreaterThan(0);
         expect(report.summary.scrap_losses).toBeGreaterThan(0);
-        expect(report.summary.remaining_inventory_cost).toBeGreaterThan(0);
+        expect(report.summary.net_profit).toBe(report.summary.revenue - report.summary.cost);
         expect(report.suppliers.length).toBeGreaterThan(1);
         expect(report.items.some((item) => item.status === 'sold' && (item.profit ?? 0) > 0)).toBe(true);
         expect(report.items.some((item) => (item.profit ?? 0) < 0 && item.status !== 'scrapped')).toBe(true);
