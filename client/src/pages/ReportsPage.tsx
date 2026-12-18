@@ -89,12 +89,7 @@ const supplierColumns: Array<Column<ProfitReport["suppliers"][number]>> = [
   { id: "profit", header: "Profit", align: "right", cell: (row) => profitCell(row.profit) },
 ];
 
-const SummaryCard = ({ label, value, valueClass }: { label: string; value: string; valueClass?: string }) => (
-  <div className="rounded-lg border border-border bg-surface p-3">
-    <p className="m-0 text-caption text-fg-muted">{label}</p>
-    <p className={`m-0 mt-1 text-title tabular-nums text-fg ${valueClass ?? ""}`}>{value}</p>
-  </div>
-);
+const dateFiltersClass = "grid min-w-0 grid-cols-1 gap-3 @min-[24rem]:grid-cols-2";
 
 export const ReportsPage = (): JSX.Element => {
   const [soldFrom, setSoldFrom] = useState("");
@@ -208,32 +203,65 @@ export const ReportsPage = (): JSX.Element => {
     <span>No sales or scrap losses in this range yet.</span>
   );
 
-  return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-end gap-3 rounded-lg bg-surface p-3">
-        <div className="w-44">
-          <TextField label="Sold from" type="date" value={soldFrom} onChange={(event) => { setSoldFrom(event.target.value); setPage(1); }} />
-        </div>
-        <div className="w-44">
-          <TextField label="Sold to" type="date" value={soldTo} onChange={(event) => { setSoldTo(event.target.value); setPage(1); }} />
-        </div>
+  const dateFilters = (
+    <div className="grid min-w-0 gap-3">
+      <div className={dateFiltersClass}>
+        <TextField
+          label="Sold from"
+          type="date"
+          value={soldFrom}
+          className="min-w-0 max-w-full"
+          onChange={(event) => { setSoldFrom(event.target.value); setPage(1); }}
+        />
+        <TextField
+          label="Sold to"
+          type="date"
+          value={soldTo}
+          className="min-w-0 max-w-full"
+          onChange={(event) => { setSoldTo(event.target.value); setPage(1); }}
+        />
       </div>
-
-      {report && (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <SummaryCard label="Revenue" value={formatCost(report.summary.revenue)} />
-          <SummaryCard label="Cost" value={formatCost(report.summary.cost)} />
-          <SummaryCard label="Net profit" value={formatCost(report.summary.net_profit)} valueClass={profitTone(report.summary.net_profit)} />
-          <SummaryCard label="Scrap losses" value={formatCost(report.summary.scrap_losses)} />
-        </div>
-      )}
-
       {report && report.summary.incomplete_sale_count > 0 && (
-        <p className="m-0 text-body-sm text-fg-muted">
+        <p className="m-0 text-body-sm text-fg-muted wrap-break-word">
           {report.summary.incomplete_sale_count} sold {report.summary.incomplete_sale_count === 1 ? "item is" : "items are"} missing a sale price and {report.summary.incomplete_sale_count === 1 ? "is" : "are"} excluded from profit.
         </p>
       )}
+    </div>
+  );
 
+  const footerLabel = report ? (
+    <span className="grid min-w-0 gap-1">
+      <span>Net profit</span>
+      <span className="text-caption font-normal text-fg-muted wrap-break-word">
+        Scrap losses {formatCost(report.summary.scrap_losses)}
+      </span>
+    </span>
+  ) : null;
+
+  const itemFooter = report && footerLabel
+    ? {
+      label: footerLabel,
+      values: {
+        allocated_cost: formatCost(report.summary.cost),
+        sold_price: formatCost(report.summary.revenue),
+        profit: profitCell(report.summary.net_profit),
+      },
+    }
+    : undefined;
+
+  const rollupFooter = report && footerLabel
+    ? {
+      label: footerLabel,
+      values: {
+        cost: formatCost(report.summary.cost),
+        revenue: formatCost(report.summary.revenue),
+        profit: profitCell(report.summary.net_profit),
+      },
+    }
+    : undefined;
+
+  return (
+    <div className="grid gap-4">
       <div className="rounded-lg bg-surface p-3">
         <Tabs value={tab} onValueChange={(value) => setTab(value as ReportTab)} label="Profit reports">
           <TabList>
@@ -246,10 +274,12 @@ export const ReportsPage = (): JSX.Element => {
               caption="Profit by item"
               columns={columns}
               empty={empty}
+              footer={itemFooter}
               getRowKey={(row) => row.id}
               rows={itemRows}
               framed={false}
               sort={itemSort}
+              toolbar={dateFilters}
               onSort={(next) => {
                 setItemSort(next);
                 setPage(1);
@@ -271,10 +301,12 @@ export const ReportsPage = (): JSX.Element => {
               caption="Profit by acquisition"
               columns={acquisitionColumns}
               empty={empty}
+              footer={rollupFooter}
               getRowKey={(row) => row.id}
               rows={acquisitionRows}
               framed={false}
               sort={acquisitionSort}
+              toolbar={dateFilters}
               onSort={setAcquisitionSort}
             />
           </TabPanel>
@@ -283,10 +315,12 @@ export const ReportsPage = (): JSX.Element => {
               caption="Profit by supplier"
               columns={supplierColumns}
               empty={empty}
+              footer={rollupFooter}
               getRowKey={(row) => row.supplier_name}
               rows={supplierRows}
               framed={false}
               sort={supplierSort}
+              toolbar={dateFilters}
               onSort={setSupplierSort}
             />
           </TabPanel>

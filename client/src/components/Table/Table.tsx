@@ -74,6 +74,13 @@ export type TableProps<Row> = {
   /** When false, omit the rounded surface shell (for nesting inside another workspace). */
   framed?: boolean
   className?: string
+  /** Full-width content under the caption, such as date filters. */
+  toolbar?: ReactNode
+  /** Totals row. `label` fills the first column that has no value. */
+  footer?: {
+    label: ReactNode
+    values: Partial<Record<string, ReactNode>>
+  }
 }
 
 type TableLayout = 'stacked' | 'table'
@@ -278,6 +285,8 @@ export const Table = <Row,>({
   onRowActivate,
   framed = true,
   className,
+  toolbar,
+  footer,
 }: TableProps<Row>) => {
   const captionId = useId()
   const sortId = useId()
@@ -487,6 +496,7 @@ export const Table = <Row,>({
           </div>
         </div>
       </div>
+      {toolbar ? <div className="mb-3 min-w-0 group-data-[layout=table]:px-3">{toolbar}</div> : null}
       {showViewStrip ? (
         <div className="mb-2 flex flex-wrap items-center gap-2 group-data-[layout=table]:px-3" aria-label="Active view">
           {activeFilters.map((filter) => {
@@ -677,6 +687,51 @@ export const Table = <Row,>({
             })
           )}
         </tbody>
+        {footer ? (
+          <tfoot role="rowgroup" className="block border-t-2 border-border-strong bg-canvas group-data-[layout=table]:table-footer-group">
+            <tr role="row" className="block bg-canvas group-data-[layout=table]:table-row">
+              <td
+                role="cell"
+                colSpan={columns.length}
+                aria-colspan={columns.length}
+                className="block bg-canvas px-1 py-3 group-data-[layout=table]:hidden"
+              >
+                <div className="grid gap-1.5">
+                  <div className="min-w-0 font-medium wrap-break-word">{footer.label}</div>
+                  {columns.map((column) => {
+                    const content = footer.values[column.id]
+                    if (content == null || content === false) return null
+                    return (
+                      <div key={column.id} className="flex min-w-0 items-baseline justify-between gap-3">
+                        <span className="min-w-0 text-label text-fg-muted wrap-break-word">{column.header}</span>
+                        <span className={cx('min-w-0 wrap-break-word', column.align === 'right' ? 'text-right font-medium tabular-nums' : 'font-medium')}>
+                          {content}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </td>
+              {columns.map((column, index) => {
+                const content = footer.values[column.id]
+                const labelIndex = columns.findIndex((entry) => footer.values[entry.id] == null)
+                const showLabel = content == null && index === labelIndex
+                return (
+                  <td
+                    key={column.id}
+                    role="cell"
+                    className={cx(
+                      'hidden min-w-0 bg-canvas px-3 py-3 font-medium group-data-[layout=table]:table-cell',
+                      column.align === 'right' ? 'text-right tabular-nums' : column.align === 'center' ? 'text-center' : 'text-left',
+                    )}
+                  >
+                    <span className="min-w-0 wrap-break-word">{content ?? (showLabel ? footer.label : null)}</span>
+                  </td>
+                )
+              })}
+            </tr>
+          </tfoot>
+        ) : null}
       </table>
     </div>
   )
