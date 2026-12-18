@@ -10,8 +10,8 @@ loadEnv({ path: path.join(e2eDir, ".env"), override: true });
 export const rootDirPath = rootDir;
 export const e2eDirPath = e2eDir;
 
-export const API_URL = process.env.API_URL ?? "http://localhost:3000";
-/** Dedicated port so local Vite on 5173 cannot be mistaken for the e2e client. */
+/** Dedicated ports so a local API on 3000 and Vite on 5173 are not reused. */
+export const API_URL = process.env.API_URL ?? "http://localhost:3001";
 export const CLIENT_URL = process.env.CLIENT_URL ?? "http://localhost:5174";
 export const DATABASE_URL =
   process.env.DATABASE_URL ?? "postgres://migrator:migrator@localhost:5433/reseller";

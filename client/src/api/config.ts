@@ -13,4 +13,9 @@ const currentEnv: Environment = isEnvironment(process.env.NODE_ENV)
     ? process.env.NODE_ENV
     : 'development';
 
-export const BASE_URL = URL_MAP[currentEnv];
+const envApiUrl = import.meta.env.VITE_API_URL;
+
+export const BASE_URL =
+    typeof envApiUrl === "string" && envApiUrl !== ""
+        ? envApiUrl
+        : URL_MAP[currentEnv];

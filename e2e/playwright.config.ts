@@ -1,8 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { AUTH_STATE_PATH, CLIENT_URL, rootDirPath } from "./env";
+import { API_URL, AUTH_STATE_PATH, CLIENT_URL, rootDirPath } from "./env";
 
 const reuse = process.env.PW_REUSE_SERVER === "1";
+const apiPort = new URL(API_URL).port;
+const clientPort = new URL(CLIENT_URL).port;
 
 export default defineConfig({
   testDir: "./tests",
@@ -26,20 +28,27 @@ export default defineConfig({
     {
       command: "npm run dev:server",
       cwd: rootDirPath,
-      url: "http://localhost:3000/session",
+      url: `${API_URL}/session`,
       reuseExistingServer: reuse,
       timeout: 120_000,
       env: {
         ...process.env,
+        PORT: apiPort,
         CLIENT_ORIGIN: CLIENT_URL,
+        PUBLIC_API_URL: API_URL,
+        SALES_POLLER: "0",
       },
     },
     {
-      command: "npm run dev -w client -- --port 5174 --strictPort",
+      command: `npm run dev -w client -- --port ${clientPort} --strictPort --bypass-lock`,
       cwd: rootDirPath,
       url: CLIENT_URL,
       reuseExistingServer: reuse,
       timeout: 120_000,
+      env: {
+        ...process.env,
+        VITE_API_URL: API_URL,
+      },
     },
   ],
 });
